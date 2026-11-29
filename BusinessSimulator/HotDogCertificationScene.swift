@@ -24,7 +24,7 @@ final class HotDogCertificationScene: SKScene {
             "topping-\(rawValue)"
         }
 
-        var ingredientTexture: SKTexture {
+        var toppingTexture: SKTexture {
             let index: CGFloat
             switch self {
             case .ketchup: index = 0
@@ -40,7 +40,7 @@ final class HotDogCertificationScene: SKScene {
                     width: 1 / 5,
                     height: 1
                 ),
-                in: SKTexture(imageNamed: "hotdog_ingredients")
+                in: SKTexture(imageNamed: "hotdog_toppings")
             )
         }
     }
@@ -295,11 +295,11 @@ final class HotDogCertificationScene: SKScene {
             )
             button.zPosition = 12
 
-            let ingredient = SKSpriteNode(texture: topping.ingredientTexture)
-            ingredient.name = topping.nodeName
-            ingredient.size = CGSize(width: 58, height: 58)
-            ingredient.zPosition = 2
-            button.addChild(ingredient)
+            let toppingIcon = SKSpriteNode(texture: topping.toppingTexture)
+            toppingIcon.name = topping.nodeName
+            toppingIcon.size = CGSize(width: 58, height: 58)
+            toppingIcon.zPosition = 2
+            button.addChild(toppingIcon)
 
             toppingButtons[topping] = button
             addChild(button)
