@@ -64,29 +64,36 @@ final class HotDogCertificationScene: SKScene {
         let revealDuration: TimeInterval
         let ordersPerRound: Int
         let availableToppings: [Topping]
-        let toppingsPerOrder: ClosedRange<Int>
+        let toppingCountProbabilities: [Int: Double]
 
         init(
             attemptDuration: TimeInterval,
             revealDuration: TimeInterval,
             ordersPerRound: Int,
             availableToppings: [Topping],
-            toppingsPerOrder: ClosedRange<Int>
+            toppingCountProbabilities: [Int: Double]
         ) {
             precondition(attemptDuration > 0)
             precondition(revealDuration >= 0)
             precondition(ordersPerRound > 0)
             precondition(!availableToppings.isEmpty)
-            precondition(toppingsPerOrder.lowerBound > 0)
             precondition(
-                toppingsPerOrder.upperBound <= availableToppings.count
+                toppingCountProbabilities.keys.allSatisfy {
+                    $0 > 0 && $0 <= availableToppings.count
+                }
+            )
+            precondition(
+                toppingCountProbabilities.values.allSatisfy { $0 >= 0 }
+            )
+            precondition(
+                abs(toppingCountProbabilities.values.reduce(0, +) - 1) < 0.0001
             )
 
             self.attemptDuration = attemptDuration
             self.revealDuration = revealDuration
             self.ordersPerRound = ordersPerRound
             self.availableToppings = availableToppings
-            self.toppingsPerOrder = toppingsPerOrder
+            self.toppingCountProbabilities = toppingCountProbabilities
         }
 
         static let levelOneDefault = Configuration(
@@ -94,7 +101,12 @@ final class HotDogCertificationScene: SKScene {
             revealDuration: 2.2,
             ordersPerRound: 3,
             availableToppings: Topping.allCases,
-            toppingsPerOrder: 1...3
+            toppingCountProbabilities: [
+                1: 0.20,
+                2: 0.50,
+                3: 0.20,
+                4: 0.10
+            ]
         )
     }
 
@@ -443,9 +455,7 @@ final class HotDogCertificationScene: SKScene {
 
     private func makeOrders() -> [Order] {
         (0..<configuration.ordersPerRound).map { _ in
-            let toppingCount = Int.random(
-                in: configuration.toppingsPerOrder
-            )
+            let toppingCount = randomToppingCount()
             let toppings = Set(
                 configuration.availableToppings
                     .shuffled()
@@ -453,6 +463,24 @@ final class HotDogCertificationScene: SKScene {
             )
             return Order(toppings: toppings)
         }
+    }
+
+    private func randomToppingCount() -> Int {
+        let probabilities = configuration.toppingCountProbabilities
+        let counts = probabilities.keys.sorted()
+        let randomValue = Double.random(in: 0..<1)
+        var cumulativeProbability = 0.0
+
+        for count in counts {
+            cumulativeProbability += probabilities[count, default: 0]
+            if randomValue < cumulativeProbability {
+                return count
+            }
+        }
+
+        // Validation ensures the probabilities total 1.0. This fallback only
+        // protects against floating-point rounding at the upper boundary.
+        return counts.last!
     }
 
     private func selectHotDog(at slot: Int) {
