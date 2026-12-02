@@ -56,9 +56,60 @@ final class HotDogCertificationScene: SKScene {
         let toppings: Set<Topping>
     }
 
-    private let attemptDuration: TimeInterval = 60
-    private let revealDuration: TimeInterval = 2.2
-    private let slotX: [CGFloat] = [55, 195, 335]
+    private struct Configuration {
+        let attemptDuration: TimeInterval
+        let revealDuration: TimeInterval
+        let ordersPerRound: Int
+        let availableToppings: [Topping]
+        let toppingsPerOrder: ClosedRange<Int>
+
+        init(
+            attemptDuration: TimeInterval,
+            revealDuration: TimeInterval,
+            ordersPerRound: Int,
+            availableToppings: [Topping],
+            toppingsPerOrder: ClosedRange<Int>
+        ) {
+            precondition(attemptDuration > 0)
+            precondition(revealDuration >= 0)
+            precondition(ordersPerRound > 0)
+            precondition(!availableToppings.isEmpty)
+            precondition(toppingsPerOrder.lowerBound > 0)
+            precondition(
+                toppingsPerOrder.upperBound <= availableToppings.count
+            )
+
+            self.attemptDuration = attemptDuration
+            self.revealDuration = revealDuration
+            self.ordersPerRound = ordersPerRound
+            self.availableToppings = availableToppings
+            self.toppingsPerOrder = toppingsPerOrder
+        }
+
+        static let levelOneDefault = Configuration(
+            attemptDuration: 60,
+            revealDuration: 2.2,
+            ordersPerRound: 3,
+            availableToppings: Topping.allCases,
+            toppingsPerOrder: 1...3
+        )
+    }
+
+    private let configuration: Configuration = .levelOneDefault
+
+    private var orderSlotXPositions: [CGFloat] {
+        guard configuration.ordersPerRound > 1 else {
+            return [size.width / 2]
+        }
+
+        let edgeInset: CGFloat = 55
+        let availableWidth = size.width - edgeInset * 2
+        let spacing = availableWidth
+            / CGFloat(configuration.ordersPerRound - 1)
+        return (0..<configuration.ordersPerRound).map {
+            edgeInset + CGFloat($0) * spacing
+        }
+    }
 
     private let timerLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
     private let phaseLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
@@ -71,15 +122,12 @@ final class HotDogCertificationScene: SKScene {
 
     private var phase: Phase = .study
     private var orders: [Order] = []
-    private var assembledToppings: [Set<Topping>] = Array(
-        repeating: [],
-        count: 3
-    )
+    private var assembledToppings: [Set<Topping>] = []
     private var ticketNodes: [HotDogTicketNode] = []
     private var hotDogNodes: [HotDogAssemblyNode] = []
     private var toppingButtons: [Topping: SKShapeNode] = [:]
     private var selectedSlot: Int?
-    private var remainingTime: TimeInterval = 60
+    private var remainingTime: TimeInterval = 0
     private var phaseRemaining: TimeInterval = 0
     private var lastUpdateTime: TimeInterval?
     private var correctCount = 0
@@ -194,12 +242,15 @@ final class HotDogCertificationScene: SKScene {
         removeAllChildren()
         phase = .study
         orders.removeAll()
-        assembledToppings = Array(repeating: [], count: 3)
+        assembledToppings = Array(
+            repeating: [],
+            count: configuration.ordersPerRound
+        )
         ticketNodes.removeAll()
         hotDogNodes.removeAll()
         toppingButtons.removeAll()
         selectedSlot = nil
-        remainingTime = attemptDuration
+        remainingTime = configuration.attemptDuration
         phaseRemaining = 0
         lastUpdateTime = nil
         correctCount = 0
@@ -275,7 +326,9 @@ final class HotDogCertificationScene: SKScene {
     }
 
     private func buildToppingButtons() {
-        for (index, topping) in Topping.allCases.enumerated() {
+        let firstButtonX = size.width / 2
+            - CGFloat(configuration.availableToppings.count - 1) * 40
+        for (index, topping) in configuration.availableToppings.enumerated() {
             let button = SKShapeNode(
                 rectOf: CGSize(width: 64, height: 58),
                 cornerRadius: 13
@@ -290,7 +343,7 @@ final class HotDogCertificationScene: SKScene {
             button.strokeColor = topping.color
             button.lineWidth = 4
             button.position = CGPoint(
-                x: 75 + CGFloat(index) * 80,
+                x: firstButtonX + CGFloat(index) * 80,
                 y: 207
             )
             button.zPosition = 12
@@ -334,25 +387,34 @@ final class HotDogCertificationScene: SKScene {
         shouldFinishAfterReveal = false
         selectedSlot = nil
         orders = makeOrders()
-        assembledToppings = Array(repeating: [], count: 3)
+        assembledToppings = Array(
+            repeating: [],
+            count: configuration.ordersPerRound
+        )
 
         ticketNodes.forEach { $0.removeFromParent() }
         hotDogNodes.forEach { $0.removeFromParent() }
         ticketNodes.removeAll()
         hotDogNodes.removeAll()
 
-        for index in 0..<3 {
+        for index in 0..<configuration.ordersPerRound {
             let ticket = HotDogTicketNode(
                 slot: index,
                 toppings: orders[index].toppings
             )
-            ticket.position = CGPoint(x: slotX[index], y: 544)
+            ticket.position = CGPoint(
+                x: orderSlotXPositions[index],
+                y: 544
+            )
             ticket.zPosition = 8
             ticketNodes.append(ticket)
             addChild(ticket)
 
             let hotDog = HotDogAssemblyNode(slot: index)
-            hotDog.position = CGPoint(x: slotX[index], y: 352)
+            hotDog.position = CGPoint(
+                x: orderSlotXPositions[index],
+                y: 352
+            )
             hotDog.zPosition = 9
             hotDogNodes.append(hotDog)
             addChild(hotDog)
@@ -366,7 +428,8 @@ final class HotDogCertificationScene: SKScene {
 
     private func beginBuildPhase() {
         phase = .build
-        phaseLabel.text = "BUILD THE THREE ORDERS"
+        let orderNoun = configuration.ordersPerRound == 1 ? "ORDER" : "ORDERS"
+        phaseLabel.text = "BUILD \(configuration.ordersPerRound) \(orderNoun)"
         setControls(enabled: true)
         checkButtonLabel.text = "CHECK ORDERS"
         ticketNodes.forEach { $0.flip(faceUp: false) }
@@ -377,19 +440,31 @@ final class HotDogCertificationScene: SKScene {
         var result: [Order] = []
         var attempts = 0
 
-        while result.count < 3, attempts < 50 {
+        while result.count < configuration.ordersPerRound, attempts < 50 {
             attempts += 1
-            let toppingCount = Int.random(in: 1...3)
-            let toppings = Set(Topping.allCases.shuffled().prefix(toppingCount))
+            let toppingCount = Int.random(
+                in: configuration.toppingsPerOrder
+            )
+            let toppings = Set(
+                configuration.availableToppings
+                    .shuffled()
+                    .prefix(toppingCount)
+            )
             guard !result.contains(where: { $0.toppings == toppings }) else {
                 continue
             }
             result.append(Order(toppings: toppings))
         }
 
-        while result.count < 3 {
+        while result.count < configuration.ordersPerRound {
+            let toppingIndex = result.count
+                % configuration.availableToppings.count
             result.append(
-                Order(toppings: [Topping.allCases[result.count]])
+                Order(
+                    toppings: [
+                        configuration.availableToppings[toppingIndex]
+                    ]
+                )
             )
         }
         return result
@@ -442,12 +517,12 @@ final class HotDogCertificationScene: SKScene {
         }
 
         phase = .reveal
-        phaseRemaining = revealDuration
+        phaseRemaining = configuration.revealDuration
         shouldFinishAfterReveal = finishAfterReveal
         setControls(enabled: false)
 
         var roundCorrect = 0
-        for index in 0..<3 {
+        for index in orders.indices {
             let expected = orders[index].toppings
             let actual = assembledToppings[index]
             let isCorrect = expected == actual
@@ -462,7 +537,7 @@ final class HotDogCertificationScene: SKScene {
             hotDogNodes[index].showResult(isCorrect: isCorrect)
         }
 
-        phaseLabel.text = "\(roundCorrect) OF 3 CORRECT"
+        phaseLabel.text = "\(roundCorrect) OF \(configuration.ordersPerRound) CORRECT"
         updateHUD()
     }
 
@@ -609,7 +684,9 @@ final class HotDogCertificationScene: SKScene {
 
     private func topping(at location: CGPoint) -> Topping? {
         let names = Set(nodes(at: location).compactMap { nodeName(from: $0) })
-        return Topping.allCases.first { names.contains($0.nodeName) }
+        return configuration.availableToppings.first {
+            names.contains($0.nodeName)
+        }
     }
 
     private func containsNode(named name: String, at location: CGPoint) -> Bool {
