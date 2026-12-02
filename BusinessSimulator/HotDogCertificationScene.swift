@@ -437,11 +437,7 @@ final class HotDogCertificationScene: SKScene {
     }
 
     private func makeOrders() -> [Order] {
-        var result: [Order] = []
-        var attempts = 0
-
-        while result.count < configuration.ordersPerRound, attempts < 50 {
-            attempts += 1
+        (0..<configuration.ordersPerRound).map { _ in
             let toppingCount = Int.random(
                 in: configuration.toppingsPerOrder
             )
@@ -450,24 +446,8 @@ final class HotDogCertificationScene: SKScene {
                     .shuffled()
                     .prefix(toppingCount)
             )
-            guard !result.contains(where: { $0.toppings == toppings }) else {
-                continue
-            }
-            result.append(Order(toppings: toppings))
+            return Order(toppings: toppings)
         }
-
-        while result.count < configuration.ordersPerRound {
-            let toppingIndex = result.count
-                % configuration.availableToppings.count
-            result.append(
-                Order(
-                    toppings: [
-                        configuration.availableToppings[toppingIndex]
-                    ]
-                )
-            )
-        }
-        return result
     }
 
     private func selectHotDog(at slot: Int) {
