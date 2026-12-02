@@ -578,20 +578,39 @@ final class HotDogCertificationScene: SKScene {
         )
         setControls(enabled: false)
 
-        var roundCorrect = 0
-        for index in orders.indices {
-            let expected = orders[index].toppings
-            let actual = assembledToppings[index]
-            let isCorrect = expected == actual
-            if isCorrect {
-                correctCount += 1
-                roundCorrect += 1
-            } else {
-                incorrectCount += 1
+        var unmatchedOrderIndices = Array(orders.indices)
+        var matchedOrderIndices: Set<Int> = []
+        var matchedHotDogIndices: Set<Int> = []
+
+        for hotDogIndex in assembledToppings.indices {
+            let toppings = assembledToppings[hotDogIndex]
+            guard let unmatchedIndex = unmatchedOrderIndices.firstIndex(
+                where: { orders[$0].toppings == toppings }
+            ) else {
+                continue
             }
 
-            ticketNodes[index].showResult(isCorrect: isCorrect)
-            hotDogNodes[index].showResult(isCorrect: isCorrect)
+            let matchedOrderIndex = unmatchedOrderIndices.remove(
+                at: unmatchedIndex
+            )
+            matchedOrderIndices.insert(matchedOrderIndex)
+            matchedHotDogIndices.insert(hotDogIndex)
+        }
+
+        let roundCorrect = matchedHotDogIndices.count
+        correctCount += roundCorrect
+        incorrectCount += assembledToppings.count - roundCorrect
+
+        for index in ticketNodes.indices {
+            ticketNodes[index].showResult(
+                isCorrect: matchedOrderIndices.contains(index)
+            )
+        }
+
+        for index in hotDogNodes.indices {
+            hotDogNodes[index].showResult(
+                isCorrect: matchedHotDogIndices.contains(index)
+            )
         }
 
         phaseLabel.text = "\(roundCorrect) OF \(configuration.ordersPerRound) CORRECT"
