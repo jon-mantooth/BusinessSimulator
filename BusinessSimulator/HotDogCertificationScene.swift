@@ -48,15 +48,33 @@ final class HotDogCertificationScene: SKScene {
     private enum Phase {
         case study
         case build
-        case reveal(
-            timeRemaining: TimeInterval,
-            finishAfterReveal: Bool
-        )
+        case reveal(timeRemaining: TimeInterval)
         case finished
     }
 
     private struct Order {
         let toppings: Set<Topping>
+    }
+
+    private struct Scoring {
+        let correctOrderPoints: Int
+        let incorrectOrderPoints: Int
+
+        init(
+            correctOrderPoints: Int,
+            incorrectOrderPoints: Int
+        ) {
+            precondition(correctOrderPoints > 0)
+            precondition(incorrectOrderPoints < 0)
+
+            self.correctOrderPoints = correctOrderPoints
+            self.incorrectOrderPoints = incorrectOrderPoints
+        }
+
+        static let standard = Scoring(
+            correctOrderPoints: 5,
+            incorrectOrderPoints: -2
+        )
     }
 
     private struct Configuration {
@@ -65,18 +83,23 @@ final class HotDogCertificationScene: SKScene {
         let ordersPerRound: Int
         let availableToppings: [Topping]
         let toppingCountProbabilities: [Int: Double]
+        let scoring: Scoring
+        let targetScore: Int
 
         init(
             attemptDuration: TimeInterval,
             revealDuration: TimeInterval,
             ordersPerRound: Int,
             availableToppings: [Topping],
-            toppingCountProbabilities: [Int: Double]
+            toppingCountProbabilities: [Int: Double],
+            scoring: Scoring,
+            targetScore: Int
         ) {
             precondition(attemptDuration > 0)
             precondition(revealDuration >= 0)
             precondition(ordersPerRound > 0)
             precondition(!availableToppings.isEmpty)
+            precondition(targetScore > 0)
             precondition(
                 toppingCountProbabilities.keys.allSatisfy {
                     $0 > 0 && $0 <= availableToppings.count
@@ -94,6 +117,8 @@ final class HotDogCertificationScene: SKScene {
             self.ordersPerRound = ordersPerRound
             self.availableToppings = availableToppings
             self.toppingCountProbabilities = toppingCountProbabilities
+            self.scoring = scoring
+            self.targetScore = targetScore
         }
 
         static let levelOneDefault = Configuration(
@@ -106,11 +131,14 @@ final class HotDogCertificationScene: SKScene {
                 2: 0.50,
                 3: 0.20,
                 4: 0.10
-            ]
+            ],
+            scoring: .standard,
+            targetScore: 1
         )
     }
 
     private let configuration: Configuration = .levelOneDefault
+    private let onFinished: (Bool) -> Void
 
     private var orderSlotXPositions: [CGFloat] {
         guard configuration.ordersPerRound > 1 else {
@@ -152,7 +180,16 @@ final class HotDogCertificationScene: SKScene {
     private var correctCount = 0
     private var incorrectCount = 0
 
-    override init(size: CGSize) {
+    private var score: Int {
+        correctCount * configuration.scoring.correctOrderPoints
+            + incorrectCount * configuration.scoring.incorrectOrderPoints
+    }
+
+    init(
+        size: CGSize,
+        onFinished: @escaping (Bool) -> Void = { _ in }
+    ) {
+        self.onFinished = onFinished
         super.init(size: size)
         scaleMode = .aspectFill
         backgroundColor = SKColor(
@@ -189,14 +226,13 @@ final class HotDogCertificationScene: SKScene {
         updateHUD()
 
         if remainingTime == 0 {
-            if case .build = phase {
-                evaluateRound(finishAfterReveal: true)
-                return
-            }
-
-            if case .study = phase {
+            switch phase {
+            case .study, .build:
                 finishAttempt()
                 return
+
+            case .reveal, .finished:
+                break
             }
         }
 
@@ -204,19 +240,16 @@ final class HotDogCertificationScene: SKScene {
         case .study:
             break
 
-        case let .reveal(timeRemaining, finishAfterReveal):
+        case let .reveal(timeRemaining):
             let updatedTimeRemaining = timeRemaining - deltaTime
             if updatedTimeRemaining <= 0 {
-                if finishAfterReveal || remainingTime == 0 {
+                if remainingTime == 0 {
                     finishAttempt()
                 } else {
                     beginRound()
                 }
             } else {
-                phase = .reveal(
-                    timeRemaining: updatedTimeRemaining,
-                    finishAfterReveal: finishAfterReveal
-                )
+                phase = .reveal(timeRemaining: updatedTimeRemaining)
             }
 
         case .build, .finished:
@@ -265,7 +298,7 @@ final class HotDogCertificationScene: SKScene {
         }
 
         if containsNode(named: "check-orders", at: location) {
-            evaluateRound(finishAfterReveal: false)
+            evaluateRound()
         }
     }
 
@@ -567,15 +600,12 @@ final class HotDogCertificationScene: SKScene {
         }
     }
 
-    private func evaluateRound(finishAfterReveal: Bool) {
+    private func evaluateRound() {
         guard case .build = phase else {
             return
         }
 
-        phase = .reveal(
-            timeRemaining: configuration.revealDuration,
-            finishAfterReveal: finishAfterReveal
-        )
+        phase = .reveal(timeRemaining: configuration.revealDuration)
         setControls(enabled: false)
 
         var unmatchedOrderIndices = Array(orders.indices)
@@ -620,11 +650,8 @@ final class HotDogCertificationScene: SKScene {
     private func finishAttempt() {
         phase = .finished
         setControls(enabled: false)
-
-        let total = correctCount + incorrectCount
-        let accuracy = total == 0
-            ? 0
-            : Int((Double(correctCount) / Double(total) * 100).rounded())
+        let isCertified = score >= configuration.targetScore
+        onFinished(isCertified)
 
         let dimmer = SKShapeNode(rectOf: size)
         dimmer.fillColor = SKColor(white: 0, alpha: 0.68)
@@ -689,7 +716,7 @@ final class HotDogCertificationScene: SKScene {
 
         card.addChild(
             resultLabel(
-                text: "ACCURACY: \(accuracy)%",
+                text: "SCORE: \(score)",
                 fontSize: 20,
                 y: -40
             )
@@ -740,7 +767,7 @@ final class HotDogCertificationScene: SKScene {
 
     private func updateHUD() {
         timerLabel.text = "TIME \(Int(ceil(remainingTime)))"
-        scoreLabel.text = "✓ \(correctCount)   ✕ \(incorrectCount)"
+        scoreLabel.text = "SCORE \(score)"
     }
 
     private func setControls(enabled: Bool) {
