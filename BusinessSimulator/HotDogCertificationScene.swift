@@ -134,6 +134,11 @@ final class HotDogCertificationScene: SKScene {
         cornerRadius: 22
     )
     private let checkButtonLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    private let clearButton = SKShapeNode(
+        rectOf: CGSize(width: 190, height: 38),
+        cornerRadius: 18
+    )
+    private let clearButtonLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
 
     private var phase: Phase = .study
     private var orders: [Order] = []
@@ -254,6 +259,11 @@ final class HotDogCertificationScene: SKScene {
             return
         }
 
+        if containsNode(named: "clear-hotdog", at: location) {
+            clearSelectedHotDog()
+            return
+        }
+
         if containsNode(named: "check-orders", at: location) {
             evaluateRound(finishAfterReveal: false)
         }
@@ -279,6 +289,7 @@ final class HotDogCertificationScene: SKScene {
         buildBackground()
         buildHUD()
         buildToppingButtons()
+        buildClearButton()
         buildCheckButton()
         beginRound()
     }
@@ -400,6 +411,28 @@ final class HotDogCertificationScene: SKScene {
         addChild(checkButton)
     }
 
+    private func buildClearButton() {
+        clearButton.name = "clear-hotdog"
+        clearButton.fillColor = SKColor(
+            red: 0.72,
+            green: 0.15,
+            blue: 0.10,
+            alpha: 1
+        )
+        clearButton.strokeColor = .white
+        clearButton.lineWidth = 3
+        clearButton.position = CGPoint(x: size.width / 2, y: 139)
+        clearButton.zPosition = 12
+
+        clearButtonLabel.text = "CLEAR ALL TOPPINGS"
+        clearButtonLabel.name = "clear-hotdog"
+        clearButtonLabel.fontSize = 15
+        clearButtonLabel.fontColor = .white
+        clearButtonLabel.verticalAlignmentMode = .center
+        clearButton.addChild(clearButtonLabel)
+        addChild(clearButton)
+    }
+
     private func beginRound() {
         phase = .study
         selectedSlot = nil
@@ -505,6 +538,16 @@ final class HotDogCertificationScene: SKScene {
         hotDogNodes[selectedSlot].update(
             toppings: assembledToppings[selectedSlot]
         )
+        refreshToppingButtons()
+    }
+
+    private func clearSelectedHotDog() {
+        guard let selectedSlot else {
+            return
+        }
+
+        assembledToppings[selectedSlot].removeAll()
+        hotDogNodes[selectedSlot].update(toppings: [])
         refreshToppingButtons()
     }
 
@@ -685,6 +728,7 @@ final class HotDogCertificationScene: SKScene {
         toppingButtons.values.forEach {
             $0.alpha = enabled ? 1 : 0.48
         }
+        clearButton.alpha = enabled ? 1 : 0.48
         checkButton.alpha = enabled ? 1 : 0.48
     }
 
