@@ -48,7 +48,10 @@ final class HotDogCertificationScene: SKScene {
     private enum Phase {
         case study
         case build
-        case reveal
+        case reveal(
+            timeRemaining: TimeInterval,
+            finishAfterReveal: Bool
+        )
         case finished
     }
 
@@ -128,11 +131,9 @@ final class HotDogCertificationScene: SKScene {
     private var toppingButtons: [Topping: SKShapeNode] = [:]
     private var selectedSlot: Int?
     private var remainingTime: TimeInterval = 0
-    private var phaseRemaining: TimeInterval = 0
     private var lastUpdateTime: TimeInterval?
     private var correctCount = 0
     private var incorrectCount = 0
-    private var shouldFinishAfterReveal = false
 
     override init(size: CGSize) {
         super.init(size: size)
@@ -163,34 +164,42 @@ final class HotDogCertificationScene: SKScene {
         let deltaTime = min(currentTime - lastUpdateTime, 0.05)
         self.lastUpdateTime = currentTime
 
-        guard phase != .finished else {
+        if case .finished = phase {
             return
         }
 
         remainingTime = max(0, remainingTime - deltaTime)
         updateHUD()
 
-        if remainingTime == 0, phase != .reveal {
-            if phase == .build {
+        if remainingTime == 0 {
+            if case .build = phase {
                 evaluateRound(finishAfterReveal: true)
-            } else {
-                finishAttempt()
+                return
             }
-            return
+
+            if case .study = phase {
+                finishAttempt()
+                return
+            }
         }
 
         switch phase {
         case .study:
             break
 
-        case .reveal:
-            phaseRemaining -= deltaTime
-            if phaseRemaining <= 0 {
-                if shouldFinishAfterReveal || remainingTime == 0 {
+        case let .reveal(timeRemaining, finishAfterReveal):
+            let updatedTimeRemaining = timeRemaining - deltaTime
+            if updatedTimeRemaining <= 0 {
+                if finishAfterReveal || remainingTime == 0 {
                     finishAttempt()
                 } else {
                     beginRound()
                 }
+            } else {
+                phase = .reveal(
+                    timeRemaining: updatedTimeRemaining,
+                    finishAfterReveal: finishAfterReveal
+                )
             }
 
         case .build, .finished:
@@ -206,20 +215,20 @@ final class HotDogCertificationScene: SKScene {
             return
         }
 
-        if phase == .finished {
+        if case .finished = phase {
             if containsNode(named: "restart", at: location) {
                 resetAttempt()
             }
             return
         }
 
-        if phase == .study,
+        if case .study = phase,
            containsNode(named: "check-orders", at: location) {
             beginBuildPhase()
             return
         }
 
-        guard phase == .build else {
+        guard case .build = phase else {
             return
         }
 
@@ -251,11 +260,9 @@ final class HotDogCertificationScene: SKScene {
         toppingButtons.removeAll()
         selectedSlot = nil
         remainingTime = configuration.attemptDuration
-        phaseRemaining = 0
         lastUpdateTime = nil
         correctCount = 0
         incorrectCount = 0
-        shouldFinishAfterReveal = false
 
         buildBackground()
         buildHUD()
@@ -383,8 +390,6 @@ final class HotDogCertificationScene: SKScene {
 
     private func beginRound() {
         phase = .study
-        phaseRemaining = 0
-        shouldFinishAfterReveal = false
         selectedSlot = nil
         orders = makeOrders()
         assembledToppings = Array(
@@ -492,13 +497,14 @@ final class HotDogCertificationScene: SKScene {
     }
 
     private func evaluateRound(finishAfterReveal: Bool) {
-        guard phase == .build else {
+        guard case .build = phase else {
             return
         }
 
-        phase = .reveal
-        phaseRemaining = configuration.revealDuration
-        shouldFinishAfterReveal = finishAfterReveal
+        phase = .reveal(
+            timeRemaining: configuration.revealDuration,
+            finishAfterReveal: finishAfterReveal
+        )
         setControls(enabled: false)
 
         var roundCorrect = 0
