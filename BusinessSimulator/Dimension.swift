@@ -126,6 +126,8 @@ protocol Dimension {
 
     func calculateMarketSize() -> Double
 
+    func calculateMaximumMarketSize() -> Double
+
     func calculateSalesLimits() -> [SalesLimit]
     
     func calculateDailyCosts(
@@ -151,6 +153,10 @@ extension Dimension {
     }
 
     func calculateMarketSize() -> Double {
+        return 1.0
+    }
+
+    func calculateMaximumMarketSize() -> Double {
         return 1.0
     }
 
@@ -219,7 +225,9 @@ struct BusinessDimensions {
     static func create(
         gameState: GameState
     ) -> BusinessDimensions {
-        let product = gameState.productState!.product
+        let maximumMarketSizeDimensions = createMaximumMarketSizeDimensions(
+            gameState: gameState
+        )
 
         return BusinessDimensions(
             production: [
@@ -237,7 +245,22 @@ struct BusinessDimensions {
                 StorageDimension(
                     storageState: gameState.storageState!,
                     locationState: gameState.locationState!
-                ),
+                )
+            ] + maximumMarketSizeDimensions.distribution,
+            marketing: maximumMarketSizeDimensions.marketing,
+            environment: maximumMarketSizeDimensions.environment
+        )
+    }
+
+    /// Builds every dimension that can affect maximum market size without
+    /// requiring capacity-providing state. This lets GameState calculate the
+    /// maximum-sales denominator before equipment, labor, and storage are
+    /// configured, while keeping dimension registration in one place.
+    static func createMaximumMarketSizeDimensions(
+        gameState: GameState
+    ) -> MaximumMarketSizeDimensions {
+        MaximumMarketSizeDimensions(
+            distribution: [
                 TransportDimension(
                     transportState: gameState.transportState!,
                     locationState: gameState.locationState!
@@ -264,6 +287,22 @@ struct BusinessDimensions {
                 )
             ]
         )
+    }
+}
+
+struct MaximumMarketSizeDimensions {
+    let distribution: [any Dimension]
+    let marketing: [any Dimension]
+    let environment: [any Dimension]
+
+    var all: [any Dimension] {
+        distribution + marketing + environment
+    }
+
+    var maximumMarketSizeMultiplier: Double {
+        all.reduce(1.0) {
+            $0 * $1.calculateMaximumMarketSize()
+        }
     }
 }
 

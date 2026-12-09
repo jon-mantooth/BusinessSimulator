@@ -366,6 +366,18 @@ final class BusinessReputationDimension: Dimension {
         )
     }
 
+    func calculateMaximumMarketSize() -> Double {
+        let maximumLocationTarget = locationState.tiers
+            .map(\.level.marketSizeTargetMultiplier)
+            .max()
+            ?? 1.0
+
+        return SimulationBalance.marketSize.multiplier(
+            weight: Self.marketSizeWeight,
+            targetMultiplier: maximumLocationTarget
+        )
+    }
+
     private var reputationEffectScore: Double {
         let reputationScore = reputation.overallReputation
         let neutralReputation =

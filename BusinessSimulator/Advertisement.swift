@@ -265,9 +265,23 @@ final class AdvertisementDimension: Dimension {
     }
 
     func calculateMarketSize() -> Double {
-        let activeAdvertisement =
-            advertisementState.activeAdvertisement?.advertisement
-        let targetMultiplier = activeAdvertisement?
+        marketSizeMultiplier(
+            for: advertisementState.activeAdvertisement?.advertisement
+        )
+    }
+
+    func calculateMaximumMarketSize() -> Double {
+        advertisementState.tiers
+            .flatMap(\.advertisements)
+            .map(marketSizeMultiplier(for:))
+            .max()
+            ?? 1.0
+    }
+
+    private func marketSizeMultiplier(
+        for advertisement: Advertisement?
+    ) -> Double {
+        let targetMultiplier = advertisement?
             .marketSizeTargetMultiplier ?? 1.0
         let advertisementMultiplier = SimulationBalance.marketSize.multiplier(
             weight: Self.marketSizeWeight,
@@ -280,7 +294,7 @@ final class AdvertisementDimension: Dimension {
             businessHours.closingTime.totalMinutes
                 - businessHours.openingTime.totalMinutes
         ) / 60.0
-        let dailyTimeRequired = activeAdvertisement?.dailyTimeRequired ?? 0.0
+        let dailyTimeRequired = advertisement?.dailyTimeRequired ?? 0.0
         let availableSellingTimeMultiplier =
             (operatingHours - dailyTimeRequired) / operatingHours
 

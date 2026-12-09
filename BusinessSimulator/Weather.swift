@@ -308,6 +308,12 @@ final class WeatherDimension: Dimension {
             return 0.85
         }
     }
+
+    /// Capacity is balanced against a standard-weather day. Sunny weather is
+    /// intentionally excluded so exceptional days can exceed maximum capacity.
+    func calculateMaximumMarketSize() -> Double {
+        1.0
+    }
 }
 
 enum TemperatureInterpolationFormula {
