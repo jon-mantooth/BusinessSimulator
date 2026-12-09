@@ -34,7 +34,7 @@ enum CapacityUpgradeID: Hashable, Codable {
     case sharedLabor
 }
 
-/// Connects an upgrade to its capacity as a percentage of ideal unit sales.
+/// Connects an upgrade to its share of maximum potential sales.
 /// The caller determines whether the value is a total replacement capacity or
 /// an additive contribution.
 struct CapacityUpgrade {
@@ -52,8 +52,7 @@ struct CapacityUpgrade {
     }
 }
 
-/// Converts the scheduled percentage for an upgrade into whole production
-/// units for a specific product.
+/// Converts the scheduled share for an upgrade into whole production units.
 struct CapacitySchedule {
     let upgrades: [CapacityUpgrade]
 
@@ -73,18 +72,10 @@ struct CapacitySchedule {
 
     func capacity(
         for upgradeID: CapacityUpgradeID,
-        product: Product
+        maximumSales: Int
     ) -> Int {
-        capacity(
-            for: upgradeID,
-            idealUnitsSold: product.idealUnitsSold
-        )
-    }
+        assert(maximumSales > 0)
 
-    func capacity(
-        for upgradeID: CapacityUpgradeID,
-        idealUnitsSold: Int
-    ) -> Int {
         guard let upgrade = upgrades.first(
             where: { $0.upgradeID == upgradeID }
         ) else {
@@ -95,9 +86,25 @@ struct CapacitySchedule {
 
         return Int(
             (
-                Double(idealUnitsSold)
+                Double(maximumSales)
                     * upgrade.scheduledCapacity
             ).rounded()
+        )
+    }
+
+    /// Convenience for contexts that use the game's standard fully-developed
+    /// market-size target rather than a live GameState aggregation.
+    func capacity(
+        for upgradeID: CapacityUpgradeID,
+        product: Product
+    ) -> Int {
+        capacity(
+            for: upgradeID,
+            maximumSales: MaximumSalesBalance.maximumSales(
+                for: product,
+                maximumMarketSizeMultiplier:
+                    SimulationBalance.marketSize.targetMultiplier
+            )
         )
     }
 
@@ -113,5 +120,36 @@ struct CapacitySchedule {
         }
 
         return upgrade.scheduledCapacity
+    }
+}
+
+/// Converts the maximum market-size multiplier into the maximum number of
+/// products the business could sell on the standard-weather day used for
+/// capacity balancing.
+enum MaximumSalesBalance {
+    static func maximumSales(
+        for product: Product,
+        maximumMarketSizeMultiplier: Double
+    ) -> Int {
+        assert(maximumMarketSizeMultiplier > 0)
+
+        return Int(
+            (
+                Double(product.idealUnitsSold)
+                    * maximumMarketSizeMultiplier
+            ).rounded()
+        )
+    }
+}
+
+extension Product {
+    /// Maximum sales under the game's standard fully-developed market-size
+    /// target. Live gameplay uses GameState's aggregated maximum instead.
+    var standardMaximumSales: Int {
+        MaximumSalesBalance.maximumSales(
+            for: self,
+            maximumMarketSizeMultiplier:
+                SimulationBalance.marketSize.targetMultiplier
+        )
     }
 }

@@ -246,6 +246,7 @@ struct EquipmentTier: Identifiable, Equatable {
         equipment: [Equipment],
         product: Product,
         capacitySchedule: CapacitySchedule,
+        maximumSales: Int,
         requiredLocationTier: LocationTierLevel
     ) {
         assert(level >= 0, "Equipment tier level cannot be negative.")
@@ -277,7 +278,7 @@ struct EquipmentTier: Identifiable, Equatable {
             var configuredEquipment = equipment
             configuredEquipment.capacity = capacitySchedule.capacity(
                 for: .tier(upgradeTier),
-                product: product
+                maximumSales: maximumSales
             )
 
             guard level > 0 else {

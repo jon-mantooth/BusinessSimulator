@@ -15,15 +15,15 @@ struct LaborCatalog {
             upgrades: [
                 CapacityUpgrade(
                     upgradeID: .laborBaseline,
-                    scheduledCapacity: 1.20
+                    scheduledCapacity: 1.20 / 3.30
                 ),
                 CapacityUpgrade(
                     upgradeID: .laborSpecialist,
-                    scheduledCapacity: 0.90
+                    scheduledCapacity: 0.90 / 3.30
                 ),
                 CapacityUpgrade(
                     upgradeID: .sharedLabor,
-                    scheduledCapacity: 0.40
+                    scheduledCapacity: 0.40 / 3.30
                 )
             ]
         )
@@ -80,7 +80,8 @@ struct LaborCatalog {
     /// Returns the product specialist followed by the three shared workers.
     /// Capacity values are additive contributions above the player's baseline.
     func labor(
-        for product: Product
+        for product: Product,
+        maximumSales: Int
     ) -> [Labor] {
         var primaryLabor: Labor
 
@@ -100,7 +101,7 @@ struct LaborCatalog {
         ]
         primaryLabor.capacity = capacitySchedule.capacity(
             for: .laborSpecialist,
-            product: product
+            maximumSales: maximumSales
         )
         primaryLabor.price = wage(
             for: primaryLabor,
@@ -111,7 +112,7 @@ struct LaborCatalog {
             var configuredLabor = labor
             configuredLabor.capacity = capacitySchedule.capacity(
                 for: .sharedLabor,
-                product: product
+                maximumSales: maximumSales
             )
             configuredLabor.price = wage(
                 for: configuredLabor,
@@ -121,6 +122,15 @@ struct LaborCatalog {
         }
 
         return [primaryLabor] + secondaryLabor
+    }
+
+    func labor(
+        for product: Product
+    ) -> [Labor] {
+        labor(
+            for: product,
+            maximumSales: product.standardMaximumSales
+        )
     }
 
     private func wage(
