@@ -376,7 +376,7 @@ private func makeLaborDemandContext(
     let catalogLabor = LaborCatalog().labor(for: product)
     let state = LaborState(
         laborCatalog: LaborCollection(labor: catalogLabor),
-        baseIdealUnitsSold: product.idealUnitsSold
+        maximumSales: product.standardMaximumSales
     )
 
     for worker in catalogLabor.prefix(ownedWorkerCount) {

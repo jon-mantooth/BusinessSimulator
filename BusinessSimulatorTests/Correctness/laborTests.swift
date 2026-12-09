@@ -16,7 +16,7 @@ extension LaborTests {
         let demandEffectScore = 2.0 / 5.0
         let addedCapacity = LaborCapacityBalance.capacity(
             ratio: LaborCapacityBalance.specialistRatio,
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
         let ingredientCostPerUnit = product.baseIdealPrice
             * UpgradePricing.ingredientCostRatio
@@ -110,7 +110,7 @@ extension LaborTests {
             specialist.capacity
                 == LaborCapacityBalance.capacity(
                     ratio: LaborCapacityBalance.specialistRatio,
-                    baseIdealUnitsSold: product.idealUnitsSold
+                    maximumSales: product.standardMaximumSales
                 )
         )
 
@@ -121,7 +121,7 @@ extension LaborTests {
                 worker.capacity
                     == LaborCapacityBalance.capacity(
                         ratio: LaborCapacityBalance.sharedWorkerRatio,
-                        baseIdealUnitsSold: product.idealUnitsSold
+                        maximumSales: product.standardMaximumSales
                     )
             )
         }
@@ -137,7 +137,7 @@ extension LaborTests {
         let secondWorker = try #require(catalogLabor.dropFirst().first)
         let state = LaborState(
             laborCatalog: LaborCollection(labor: catalogLabor),
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
         let pricesBeforeHiring = Dictionary(
             uniqueKeysWithValues: catalogLabor.map { ($0.id, $0.price) }
@@ -231,13 +231,13 @@ extension LaborTests {
 
         for ratio in ratios {
             let expectedCapacity = Int(
-                (Double(product.idealUnitsSold) * ratio).rounded()
+                (Double(product.standardMaximumSales) * ratio).rounded()
             )
 
             #expect(
                 LaborCapacityBalance.capacity(
                     ratio: ratio,
-                    baseIdealUnitsSold: product.idealUnitsSold
+                    maximumSales: product.standardMaximumSales
                 ) == expectedCapacity
             )
         }
@@ -250,12 +250,12 @@ extension LaborTests {
         let product = ProductCatalog().product(for: productID)
         let expectedCapacity = LaborCapacityBalance.capacity(
             ratio: LaborCapacityBalance.playerBaselineRatio,
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
 
         #expect(
             LaborCapacityBalance.playerBaselineCapacity(
-                baseIdealUnitsSold: product.idealUnitsSold
+                maximumSales: product.standardMaximumSales
             ) == expectedCapacity
         )
     }
@@ -270,11 +270,11 @@ extension LaborTests {
         let sharedWorkers = labor.dropFirst()
         let expectedSpecialistCapacity = LaborCapacityBalance.capacity(
             ratio: LaborCapacityBalance.specialistRatio,
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
         let expectedSharedCapacity = LaborCapacityBalance.capacity(
             ratio: LaborCapacityBalance.sharedWorkerRatio,
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
 
         #expect(specialist.capacity == expectedSpecialistCapacity)
@@ -293,10 +293,10 @@ extension LaborTests {
         let catalogLabor = LaborCatalog().labor(for: product)
         let state = LaborState(
             laborCatalog: LaborCollection(labor: catalogLabor),
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
         let baseline = LaborCapacityBalance.playerBaselineCapacity(
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
 
         for worker in catalogLabor {
@@ -319,19 +319,19 @@ extension LaborTests {
         let catalogLabor = LaborCatalog().labor(for: product)
         let state = LaborState(
             laborCatalog: LaborCollection(labor: catalogLabor),
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
         let baseline = LaborCapacityBalance.capacity(
             ratio: LaborCapacityBalance.playerBaselineRatio,
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
         let specialistIncrease = LaborCapacityBalance.capacity(
             ratio: LaborCapacityBalance.specialistRatio,
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
         let sharedIncrease = LaborCapacityBalance.capacity(
             ratio: LaborCapacityBalance.sharedWorkerRatio,
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
         let expectedProgression = [
             baseline,
@@ -572,7 +572,7 @@ extension LaborTests {
         let hiredWorker = try #require(labor.first)
         let state = LaborState(
             laborCatalog: LaborCollection(labor: labor),
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
 
         state.applyUpgrade(hiredWorker)
@@ -795,7 +795,7 @@ private func makeLaborStateContext(
         catalogLabor: catalogLabor,
         state: LaborState(
             laborCatalog: LaborCollection(labor: catalogLabor),
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
     )
 }

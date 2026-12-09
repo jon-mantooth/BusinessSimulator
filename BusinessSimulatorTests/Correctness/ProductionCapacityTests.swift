@@ -8,17 +8,25 @@ struct ProductionCapacityTests {}
 
 extension ProductionCapacityTests {
 
-    @Test
-    func baseCapacityIsNinetyPercentRounded() {
-        #expect(
-            ProductionCapacityBalance.baseCapacity(
-                baseIdealUnitsSold: 100
-            ) == 90
+    @Test(arguments: [ProductID.pies, .hotDogs, .smoothies])
+    func maximumSalesUsesIdealSalesAndMaximumMarketSize(
+        productID: ProductID
+    ) {
+        let product = ProductCatalog().product(for: productID)
+        let maximumSales = MaximumSalesBalance.maximumSales(
+            for: product,
+            maximumMarketSizeMultiplier: 3.0
         )
+
+        #expect(maximumSales == product.idealUnitsSold * 3)
+    }
+
+    @Test
+    func baseCapacityUsesNormalizedShareOfMaximumSales() {
         #expect(
             ProductionCapacityBalance.baseCapacity(
-                baseIdealUnitsSold: 38
-            ) == 34
+                maximumSales: 100
+            ) == 25
         )
     }
 
@@ -26,7 +34,7 @@ extension ProductionCapacityTests {
     func tierZeroHasNoCapacityIncrease() {
         #expect(
             ProductionCapacityBalance.expectedCapacityIncrease(
-                baseIdealUnitsSold: 100,
+                maximumSales: 100,
                 tierLevel: 0
             ) == 0
         )
@@ -36,7 +44,7 @@ extension ProductionCapacityTests {
     func expectedCapacityIncreasesAcrossTiers() {
         let increases = (0...ProductionCapacityBalance.totalTiers).map {
             ProductionCapacityBalance.expectedCapacityIncrease(
-                baseIdealUnitsSold: 100,
+                maximumSales: 100,
                 tierLevel: $0
             )
         }
@@ -50,34 +58,34 @@ extension ProductionCapacityTests {
     }
 
     @Test
-    func primaryEquipmentUsesLocationCapacitySchedule() {
+    func primaryEquipmentProgressesTowardNinetyOnePercent() {
         let capacities = (0...ProductionCapacityBalance.totalTiers).map {
             let baseCapacity = ProductionCapacityBalance.baseCapacity(
-                baseIdealUnitsSold: 100
+                maximumSales: 100
             )
             return baseCapacity
                 + ProductionCapacityBalance.expectedCapacityIncrease(
-                    baseIdealUnitsSold: 100,
+                    maximumSales: 100,
                     tierLevel: $0
                 )
         }
 
-        #expect(capacities == [90, 130, 170, 210, 270, 330])
+        #expect(capacities == [25, 36, 47, 58, 74, 91])
     }
 
     @Test
-    func finalTierReachesThreeHundredThirtyPercentCapacity() {
-        let idealUnitsSold = 101
+    func finalTierReachesNinetyOnePercentOfMaximumSales() {
+        let maximumSales = 101
         let baseCapacity = ProductionCapacityBalance.baseCapacity(
-            baseIdealUnitsSold: idealUnitsSold
+            maximumSales: maximumSales
         )
         let finalIncrease = ProductionCapacityBalance
             .expectedCapacityIncrease(
-                baseIdealUnitsSold: idealUnitsSold,
+                maximumSales: maximumSales,
                 tierLevel: ProductionCapacityBalance.totalTiers
             )
         let expectedTarget = Int(
-            (Double(idealUnitsSold) * ProductionCapacityBalance.targetRatio)
+            (Double(maximumSales) * ProductionCapacityBalance.targetRatio)
                 .rounded()
         )
 
@@ -184,7 +192,7 @@ private func makeLaborCapacityLimitContext() -> LaborCapacityLimitContext {
     let catalogLabor = LaborCatalog().labor(for: product)
     let state = LaborState(
         laborCatalog: LaborCollection(labor: catalogLabor),
-        baseIdealUnitsSold: product.idealUnitsSold
+        maximumSales: product.standardMaximumSales
     )
 
     return LaborCapacityLimitContext(
@@ -266,5 +274,33 @@ extension ProductionCapacityTests {
                 == activeEquipment.capacity
                     + ownedEquipment.reduce(0) { $0 + $1.capacity }
         )
+    }
+
+    @Test(arguments: [ProductID.pies, .hotDogs, .smoothies])
+    func fullyUpgradedEquipmentIsWithinOnePercentOfMaximumSales(
+        productID: ProductID
+    ) throws {
+        let product = ProductCatalog().product(for: productID)
+        let maximumSales = product.standardMaximumSales
+        let catalog = EquipmentCatalog()
+        let primaryTiers = catalog.primaryTiers(
+            for: product,
+            maximumSales: maximumSales
+        )
+        let highestPrimaryTier = try #require(primaryTiers.last)
+        let primaryEquipment = try #require(
+            highestPrimaryTier.equipment.first
+        )
+        let secondaryEquipment = catalog.secondaryEquipment(
+            for: product,
+            maximumSales: maximumSales
+        )
+        let totalCapacity = primaryEquipment.capacity
+            + secondaryEquipment.totalCapacity
+        let relativeDifference = abs(
+            Double(totalCapacity - maximumSales) / Double(maximumSales)
+        )
+
+        #expect(relativeDifference <= 0.01)
     }
 }

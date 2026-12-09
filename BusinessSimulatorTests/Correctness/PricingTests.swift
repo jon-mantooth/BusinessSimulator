@@ -876,6 +876,7 @@ private func makeLocationPricedEquipmentTier(
         ],
         product: product,
         capacitySchedule: ProductionCapacityBalance.schedule,
+        maximumSales: product.standardMaximumSales,
         requiredLocationTier: requiredLocationTier
     )
 }
