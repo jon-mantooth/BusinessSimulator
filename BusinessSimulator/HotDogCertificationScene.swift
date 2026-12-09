@@ -137,8 +137,8 @@ final class HotDogCertificationScene: SKScene {
         )
     }
 
-    private let configuration: Configuration = .levelOneDefault
-    private let onFinished: (Bool) -> Void
+    private let configuration: Configuration
+    private let onFinished: (Int) -> Void
 
     private var orderSlotXPositions: [CGFloat] {
         guard configuration.ordersPerRound > 1 else {
@@ -187,8 +187,13 @@ final class HotDogCertificationScene: SKScene {
 
     init(
         size: CGSize,
-        onFinished: @escaping (Bool) -> Void = { _ in }
+        certificationLevel: CertificationLevel = .levelOne,
+        onFinished: @escaping (Int) -> Void = { _ in }
     ) {
+        switch certificationLevel {
+        case .levelOne:
+            configuration = .levelOneDefault
+        }
         self.onFinished = onFinished
         super.init(size: size)
         scaleMode = .aspectFill
@@ -267,7 +272,7 @@ final class HotDogCertificationScene: SKScene {
 
         if case .finished = phase {
             if containsNode(named: "restart", at: location) {
-                resetAttempt()
+                onFinished(score)
             }
             return
         }
@@ -650,8 +655,6 @@ final class HotDogCertificationScene: SKScene {
     private func finishAttempt() {
         phase = .finished
         setControls(enabled: false)
-        let isCertified = score >= configuration.targetScore
-        onFinished(isCertified)
 
         let dimmer = SKShapeNode(rectOf: size)
         dimmer.fillColor = SKColor(white: 0, alpha: 0.68)
@@ -739,7 +742,7 @@ final class HotDogCertificationScene: SKScene {
         card.addChild(restart)
 
         let restartLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        restartLabel.text = "TRY AGAIN"
+        restartLabel.text = "CONTINUE"
         restartLabel.name = "restart"
         restartLabel.fontSize = 18
         restartLabel.fontColor = .white
