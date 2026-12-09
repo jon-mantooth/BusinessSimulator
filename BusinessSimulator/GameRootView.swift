@@ -32,6 +32,7 @@ struct GameRootView: View {
     @State private var showingCalendar = false
     @State private var showingWeather = false
     @State private var showingLocationMap = false
+    @State private var showingCertification = false
     @State private var selectedMapLocation: Location?
     @State private var relocationWarning: GamePopupType?
     @State private var hasSavedGame = false
@@ -45,6 +46,7 @@ struct GameRootView: View {
 
     let productCatalog = ProductCatalog()
     let locationCatalog = LocationCatalog()
+    let certificationCatalog = CertificationCatalog()
     let locationSceneResolver = LocationSceneResolver()
     let simulationAudioResolver = SimulationAudioResolver()
 
@@ -58,6 +60,24 @@ struct GameRootView: View {
     private var relocationWorkflow: RelocationWorkflow {
         RelocationWorkflow(
             gameState: gameState,
+            saveRepository: saveRepository
+        )
+    }
+
+    private var certificationWorkflow: CertificationWorkflow? {
+        guard let certificationState = gameState.certificationState,
+              let targetLevel = certificationState.targetLevel,
+              let configuration = certificationCatalog.configuration(
+                for: certificationState.product,
+                level: targetLevel
+              ) else {
+            return nil
+        }
+
+        return CertificationWorkflow(
+            gameState: gameState,
+            certificationState: certificationState,
+            configuration: configuration,
             saveRepository: saveRepository
         )
     }
@@ -578,6 +598,9 @@ struct GameRootView: View {
                         },
                         onMapTapped: {
                             showingLocationMap = true
+                        },
+                        onCertificationTapped: {
+                            showingCertification = true
                         }
                     )
                 }
@@ -660,6 +683,17 @@ struct GameRootView: View {
             }
 
             DayTransitionOverlay(message: dayTransitionState.message)
+
+            if showingCertification,
+               let certificationWorkflow {
+                CertificationView(
+                    certificationWorkflow: certificationWorkflow,
+                    onClose: {
+                        showingCertification = false
+                    }
+                )
+                .zIndex(20)
+            }
 
             if showingLocationMap,
                let locationState = gameState.locationState {
