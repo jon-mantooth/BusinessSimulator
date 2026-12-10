@@ -283,6 +283,9 @@ struct BusinessDimensions {
                 AdvertisementDimension(
                     advertisementState: gameState.advertisementState!,
                     businessHours: gameState.businessHours!
+                ),
+                CertificationDimension(
+                    certificationState: gameState.certificationState!
                 )
             ],
             environment: [
