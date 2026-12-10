@@ -47,6 +47,7 @@ struct CertificationView: View {
     @State private var scene: SKScene
     @State private var attemptNumber = 1
     @State private var completedScore: Int?
+    @State private var unavailableMessage: String?
 
     init(
         certificationWorkflow: CertificationWorkflow,
@@ -120,6 +121,21 @@ struct CertificationView: View {
             .padding(.top, 10)
             .padding(.trailing, 14)
             .accessibilityLabel("Close certification game")
+        }
+        .alert(
+            "Certification Unavailable",
+            isPresented: Binding(
+                get: { unavailableMessage != nil },
+                set: { isPresented in
+                    if !isPresented {
+                        unavailableMessage = nil
+                    }
+                }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(unavailableMessage ?? "")
         }
     }
 
@@ -206,9 +222,7 @@ struct CertificationView: View {
                 .foregroundStyle(Color(red: 0.34, green: 0.20, blue: 0.09))
                 .multilineTextAlignment(.center)
 
-                if let message = financialMessage(
-                    for: availability.financialAvailability
-                ) {
+                if let message = availabilityMessage(for: availability) {
                     Text(message)
                         .font(.system(size: 14, weight: .bold, design: .rounded))
                         .foregroundStyle(.red)
@@ -241,7 +255,6 @@ struct CertificationView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 18))
                     }
                     .buttonStyle(.plain)
-                    .disabled(!availability.canBegin)
                 }
             }
             .padding(.horizontal, 24)
@@ -352,7 +365,9 @@ struct CertificationView: View {
     }
 
     private func startCertification() {
-        guard certificationWorkflow.availability().canBegin else {
+        let availability = certificationWorkflow.availability()
+        guard availability.canBegin else {
+            unavailableMessage = availabilityMessage(for: availability)
             return
         }
 
@@ -402,18 +417,24 @@ struct CertificationView: View {
         stage = .gameplay
     }
 
-    private func financialMessage(
-        for availability: PurchaseAvailability
+    private func availabilityMessage(
+        for availability: CertificationAvailability
     ) -> String? {
         switch availability {
         case .available:
             return nil
-        case .insufficientFunds:
+        case .unavailable(.firstMonthOfGame):
+            return "Certification becomes available next month. Focus on getting your business established first."
+        case .unavailable(.alreadyAttemptedThisMonth):
+            return "You have already attempted certification this month. Try again next month."
+        case let .unavailable(.locationLevelRequired(requiredTier)):
+            return "Certification level \(certificationWorkflow.configuration.level.rawValue) is available at location level \(requiredTier.rawValue)."
+        case .unavailable(.alreadyCertifiedThisOperatingPeriod):
+            return "You have already earned a certification during this operating period."
+        case .unavailable(.insufficientFunds):
             return "You do not have enough money for this certification."
-        case .operatingReserveRequired:
+        case .unavailable(.operatingReserveRequired):
             return "Keep enough money available to operate your business."
-        case let .locationLocked(requiredTier):
-            return "Available at location level \(requiredTier.rawValue)."
         }
     }
 
