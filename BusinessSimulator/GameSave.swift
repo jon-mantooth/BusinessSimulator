@@ -92,7 +92,10 @@ struct TransportStateSave: Codable {
 }
 
 struct CertificationStateSave: Codable {
+    let startDate: Date
     let achievedLevel: CertificationLevel?
+    let lastAttemptDate: Date?
+    let lastCompletedOperatingPeriodNumber: Int?
 }
 
 struct UpgradeTrackerSave: Codable {
@@ -245,7 +248,11 @@ extension GameSave {
         )
 
         self.certificationState = CertificationStateSave(
-            achievedLevel: certificationState.achievedLevel
+            startDate: certificationState.startDate,
+            achievedLevel: certificationState.achievedLevel,
+            lastAttemptDate: certificationState.lastAttemptDate,
+            lastCompletedOperatingPeriodNumber:
+                certificationState.lastCompletedOperatingPeriodNumber
         )
 
         pendingBusinessEvents = gameState.pendingBusinessEvents

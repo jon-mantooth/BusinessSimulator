@@ -162,7 +162,10 @@ final class GameState {
         self.transportState = TransportState(
             tiers: TransportCatalog().tiers(for: product)
         )
-        self.certificationState = CertificationState(product: product.id)
+        self.certificationState = CertificationState(
+            product: product.id,
+            startDate: self.calendar.currentDate
+        )
 
         let maximumMarketSizeDimensions = BusinessDimensions
             .createMaximumMarketSizeDimensions(gameState: self)
@@ -423,7 +426,12 @@ final class GameState {
         )
         certificationState = CertificationState(
             product: product.id,
-            achievedLevel: gameSave.certificationState.achievedLevel
+            startDate: gameSave.certificationState.startDate,
+            achievedLevel: gameSave.certificationState.achievedLevel,
+            lastAttemptDate: gameSave.certificationState.lastAttemptDate,
+            lastCompletedOperatingPeriodNumber:
+                gameSave.certificationState
+                    .lastCompletedOperatingPeriodNumber
         )
 
         let maximumMarketSizeDimensions = BusinessDimensions
