@@ -214,16 +214,41 @@ struct CertificationWorkflow {
     /// persistence fails, restore all affected state so the in-memory game
     /// and the last valid save remain synchronized.
     func complete(passed: Bool) -> CertificationCompletionResult {
-        guard passed else { return .notPassed }
+        let certificationRollback = certificationState.captureRollbackState()
+        let displayedBalance = gameState.finance.displayedBalance
+        let pendingBusinessEvents = gameState.pendingBusinessEvents
+        let currentDate = gameState.calendar.currentDate
+        let operatingPeriodNumber = gameState.calendar.operatingPeriod!.number
 
-        let previousLevel = certificationState.achievedLevel
-        certificationState.award(configuration.level)
+        certificationState.recordCompletedAttempt(
+            on: currentDate,
+            operatingPeriodNumber: operatingPeriodNumber,
+            certificationLevel: configuration.level,
+            passed: passed
+        )
+        gameState.finance.displayedBalance -= configuration.price
+        gameState.pendingBusinessEvents.append(
+            BusinessEvent(
+                simulationDay: gameState.calendar.simulationDay,
+                calendarDate: currentDate,
+                type: .certification(
+                    CertificationEvent(level: configuration.level)
+                ),
+                title: "Level \(configuration.level.rawValue) Certification",
+                financialTransaction: FinancialTransaction(
+                    amount: configuration.price,
+                    direction: .outflow
+                )
+            )
+        )
 
         do {
             try saveRepository.save(GameSave(gameState: gameState))
-            return .completed
+            return passed ? .completed : .notPassed
         } catch {
-            certificationState.restoreAchievedLevel(previousLevel)
+            certificationState.restore(from: certificationRollback)
+            gameState.finance.displayedBalance = displayedBalance
+            gameState.pendingBusinessEvents = pendingBusinessEvents
             return .saveFailed
         }
     }
