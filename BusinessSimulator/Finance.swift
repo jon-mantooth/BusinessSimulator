@@ -617,11 +617,7 @@ struct SalesAnalytics {
         product: Product,
         summaries: [DaySummary] = []
     ) {
-        maximumOperationalCapacity = MaximumSalesBalance.maximumSales(
-            for: product,
-            maximumMarketSizeMultiplier:
-                SimulationBalance.marketSize.targetMultiplier
-        )
+        maximumOperationalCapacity = product.standardMaximumSales
 
         for summary in summaries.sorted(by: { $0.day < $1.day }) {
             append(from: summary)

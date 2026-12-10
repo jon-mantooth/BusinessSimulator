@@ -100,11 +100,7 @@ struct CapacitySchedule {
     ) -> Int {
         capacity(
             for: upgradeID,
-            maximumSales: MaximumSalesBalance.maximumSales(
-                for: product,
-                maximumMarketSizeMultiplier:
-                    SimulationBalance.marketSize.targetMultiplier
-            )
+            maximumSales: product.standardMaximumSales
         )
     }
 
@@ -150,6 +146,7 @@ extension Product {
             for: self,
             maximumMarketSizeMultiplier:
                 SimulationBalance.marketSize.targetMultiplier
+                    * CertificationDimension.maximumMarketSizeMultiplier
         )
     }
 }
