@@ -39,6 +39,7 @@ struct GameRootView: View {
     @State private var showingNewJourneyConfirmation = false
     @State private var showingLoadError = false
     @State private var showingSaveError = false
+    @State private var showingCertificationSaveError = false
     @State private var selectedArea: GameArea = .gameMode
     @State private var playedDepartmentSounds: Set<GameArea> = []
     @State private var isEditingPrice = false
@@ -80,6 +81,20 @@ struct GameRootView: View {
             configuration: configuration,
             saveRepository: saveRepository
         )
+    }
+
+    private func completeCertification(
+        passed: Bool,
+        using workflow: CertificationWorkflow
+    ) {
+        switch workflow.complete(passed: passed) {
+        case .completed:
+            hasSavedGame = true
+        case .notPassed:
+            break
+        case .saveFailed:
+            showingCertificationSaveError = true
+        }
     }
 
     private func relocationRequest(
@@ -690,6 +705,12 @@ struct GameRootView: View {
                     certificationWorkflow: certificationWorkflow,
                     onClose: {
                         showingCertification = false
+                    },
+                    onCertificationFinished: { passed in
+                        completeCertification(
+                            passed: passed,
+                            using: certificationWorkflow
+                        )
                     }
                 )
                 .zIndex(20)
@@ -835,6 +856,16 @@ struct GameRootView: View {
         } message: {
             Text(
                 "The day was not completed because your game could not be saved. Please try again."
+            )
+        }
+        .alert(
+            "Unable to Save Certification",
+            isPresented: $showingCertificationSaveError
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(
+                "Your certification level was not changed because the result could not be saved. Please try again."
             )
         }
     }
