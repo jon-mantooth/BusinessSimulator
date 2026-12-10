@@ -168,16 +168,51 @@ struct CertificationWorkflow {
     }
 
     func availability() -> CertificationAvailability {
-        CertificationAvailability(
-            financialAvailability: gameState.finance.purchaseAvailability(
-                for: configuration.price
-            )
-        )
+        let currentDate = gameState.calendar.currentDate
+
+        if Self.isSameCalendarMonth(
+            currentDate,
+            certificationState.startDate
+        ) {
+            return .unavailable(.firstMonthOfGame)
+        }
+
+        if let lastAttemptDate = certificationState.lastAttemptDate,
+           Self.isSameCalendarMonth(currentDate, lastAttemptDate) {
+            return .unavailable(.alreadyAttemptedThisMonth)
+        }
+
+        let activeLocationTier = gameState.locationState!.activeTier.level
+        if activeLocationTier == .tierOne,
+           configuration.level != .levelOne {
+            return .unavailable(.locationLevelRequired(.tierTwo))
+        }
+
+        let operatingPeriod = gameState.calendar.operatingPeriod!
+        if activeLocationTier == .tierTwo,
+           certificationState.lastCompletedOperatingPeriodNumber
+                == operatingPeriod.number {
+            return .unavailable(.alreadyCertifiedThisOperatingPeriod)
+        }
+
+        switch gameState.finance.purchaseAvailability(
+            for: configuration.price
+        ) {
+        case .available:
+            return .available
+        case .insufficientFunds:
+            return .unavailable(.insufficientFunds)
+        case .operatingReserveRequired:
+            return .unavailable(.operatingReserveRequired)
+        case let .locationLocked(requiredTier):
+            return .unavailable(.locationLevelRequired(requiredTier))
+        }
     }
 
-    /// Certification progress is committed only after a passing attempt.
-    /// If persistence fails, restore the previous level so the in-memory
-    /// game and the last valid save remain synchronized.
+    /// Every finished session records its attempt and fee. Passing also
+    /// awards the target level and records the operating period. If
+    /// persistence fails, restore all affected state so the in-memory game
+    /// and the last valid save remain synchronized.
     func complete(passed: Bool) -> CertificationCompletionResult {
         guard passed else { return .notPassed }
 
