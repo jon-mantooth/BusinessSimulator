@@ -193,6 +193,10 @@ final class HotDogCertificationScene: SKScene {
         switch certificationLevel {
         case .levelOne:
             configuration = .levelOneDefault
+        case .levelTwo, .levelThree:
+            // Higher-level gameplay configurations will replace this fallback
+            // when those certification levels become playable.
+            configuration = .levelOneDefault
         }
         self.onFinished = onFinished
         super.init(size: size)
