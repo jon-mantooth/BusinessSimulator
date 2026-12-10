@@ -569,6 +569,105 @@ extension PurchaseWorkflowTests {
     }
 }
 
+// MARK: - Certification Completion
+
+extension PurchaseWorkflowTests {
+
+    @Test
+    func passingCertificationAwardsAndPersistsTargetLevel() throws {
+        let gameState = makeGameState()
+        let certificationState = try #require(gameState.certificationState)
+        let targetLevel = try #require(certificationState.targetLevel)
+        let configuration = try #require(
+            CertificationCatalog().configuration(
+                for: certificationState.product,
+                level: targetLevel
+            )
+        )
+        let repository = TestGameSaveRepository()
+        let workflow = CertificationWorkflow(
+            gameState: gameState,
+            certificationState: certificationState,
+            configuration: configuration,
+            saveRepository: repository
+        )
+
+        let result = workflow.complete(passed: true)
+
+        #expect(result == .completed)
+        #expect(certificationState.achievedLevel == .levelOne)
+        #expect(
+            repository.savedGame?.certificationState.achievedLevel
+                == .levelOne
+        )
+    }
+
+    @Test
+    func failedCertificationDoesNotChangeOrSaveProgress() throws {
+        let gameState = makeGameState()
+        let certificationState = try #require(gameState.certificationState)
+        let targetLevel = try #require(certificationState.targetLevel)
+        let configuration = try #require(
+            CertificationCatalog().configuration(
+                for: certificationState.product,
+                level: targetLevel
+            )
+        )
+        let repository = TestGameSaveRepository()
+        let workflow = CertificationWorkflow(
+            gameState: gameState,
+            certificationState: certificationState,
+            configuration: configuration,
+            saveRepository: repository
+        )
+
+        let result = workflow.complete(passed: false)
+
+        #expect(result == .notPassed)
+        #expect(certificationState.achievedLevel == nil)
+        #expect(repository.savedGame == nil)
+    }
+
+    @Test
+    func certificationRestoresPreviousLevelWhenSaveFails() throws {
+        let gameState = makeGameState()
+        let certificationState = try #require(gameState.certificationState)
+        let targetLevel = try #require(certificationState.targetLevel)
+        let configuration = try #require(
+            CertificationCatalog().configuration(
+                for: certificationState.product,
+                level: targetLevel
+            )
+        )
+        let workflow = CertificationWorkflow(
+            gameState: gameState,
+            certificationState: certificationState,
+            configuration: configuration,
+            saveRepository: TestGameSaveRepository(shouldFailSave: true)
+        )
+
+        let result = workflow.complete(passed: true)
+
+        #expect(result == .saveFailed)
+        #expect(certificationState.achievedLevel == nil)
+    }
+
+    @Test
+    func restoreRebuildsPersistedCertificationLevel() throws {
+        let originalState = makeGameState()
+        let originalCertificationState = try #require(
+            originalState.certificationState
+        )
+        originalCertificationState.award(.levelOne)
+        let save = GameSave(gameState: originalState)
+        let restoredState = GameState()
+
+        try restoredState.restoreBusiness(from: save)
+
+        #expect(restoredState.certificationState?.achievedLevel == .levelOne)
+    }
+}
+
 private enum TestSaveError: Error {
     case failed
 }

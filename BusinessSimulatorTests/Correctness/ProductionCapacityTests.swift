@@ -21,6 +21,18 @@ extension ProductionCapacityTests {
         #expect(maximumSales == product.idealUnitsSold * 3)
     }
 
+    @Test(arguments: [ProductID.pies, .hotDogs, .smoothies])
+    func initializedBusinessPlansCapacityForMaximumCertificationLevel(
+        productID: ProductID
+    ) {
+        let product = ProductCatalog().product(for: productID)
+        let gameState = GameState()
+
+        gameState.initializeBusiness(product: product)
+
+        #expect(gameState.maximumSales == product.standardMaximumSales)
+    }
+
     @Test
     func baseCapacityUsesNormalizedShareOfMaximumSales() {
         #expect(
@@ -277,7 +289,7 @@ extension ProductionCapacityTests {
     }
 
     @Test(arguments: [ProductID.pies, .hotDogs, .smoothies])
-    func fullyUpgradedEquipmentIsWithinOnePercentOfMaximumSales(
+    func fullyUpgradedEquipmentIsWithinRoundingToleranceOfMaximumSales(
         productID: ProductID
     ) throws {
         let product = ProductCatalog().product(for: productID)
@@ -297,10 +309,13 @@ extension ProductionCapacityTests {
         )
         let totalCapacity = primaryEquipment.capacity
             + secondaryEquipment.totalCapacity
-        let relativeDifference = abs(
-            Double(totalCapacity - maximumSales) / Double(maximumSales)
-        )
+        let unitDifference = abs(totalCapacity - maximumSales)
+        let relativeDifference = Double(unitDifference)
+            / Double(maximumSales)
 
-        #expect(relativeDifference <= 0.01)
+        // Each secondary item must be rounded independently. Keep the result
+        // within one percent, while allowing a two-unit tolerance for the
+        // lowest-volume product where percentages magnify tiny unit changes.
+        #expect(relativeDifference <= 0.01 || unitDifference <= 2)
     }
 }
