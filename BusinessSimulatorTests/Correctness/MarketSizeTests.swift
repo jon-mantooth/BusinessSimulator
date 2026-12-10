@@ -362,6 +362,7 @@ private func makeCertificationDimension(
     CertificationDimension(
         certificationState: CertificationState(
             product: .pies,
+            startDate: Date(timeIntervalSince1970: 0),
             achievedLevel: achievedLevel
         )
     )

@@ -603,7 +603,7 @@ extension PurchaseWorkflowTests {
     }
 
     @Test
-    func failedCertificationDoesNotChangeOrSaveProgress() throws {
+    func failedCertificationRecordsAndPersistsAttemptWithoutAward() throws {
         let gameState = makeGameState()
         let certificationState = try #require(gameState.certificationState)
         let targetLevel = try #require(certificationState.targetLevel)
@@ -625,7 +625,19 @@ extension PurchaseWorkflowTests {
 
         #expect(result == .notPassed)
         #expect(certificationState.achievedLevel == nil)
-        #expect(repository.savedGame == nil)
+        #expect(
+            certificationState.lastAttemptDate
+                == gameState.calendar.currentDate
+        )
+        #expect(repository.savedGame != nil)
+        #expect(
+            repository.savedGame?.certificationState.lastAttemptDate
+                == gameState.calendar.currentDate
+        )
+        #expect(
+            gameState.finance.displayedBalance
+                == gameState.finance.actualBalance - configuration.price
+        )
     }
 
     @Test
@@ -645,11 +657,16 @@ extension PurchaseWorkflowTests {
             configuration: configuration,
             saveRepository: TestGameSaveRepository(shouldFailSave: true)
         )
+        let displayedBalance = gameState.finance.displayedBalance
+        let pendingEventIDs = gameState.pendingBusinessEvents.map(\.id)
 
         let result = workflow.complete(passed: true)
 
         #expect(result == .saveFailed)
         #expect(certificationState.achievedLevel == nil)
+        #expect(certificationState.lastAttemptDate == nil)
+        #expect(gameState.finance.displayedBalance == displayedBalance)
+        #expect(gameState.pendingBusinessEvents.map(\.id) == pendingEventIDs)
     }
 
     @Test
@@ -658,13 +675,159 @@ extension PurchaseWorkflowTests {
         let originalCertificationState = try #require(
             originalState.certificationState
         )
-        originalCertificationState.award(.levelOne)
+        let startDate = originalCertificationState.startDate
+        let lastAttemptDate = originalState.calendar.currentDate
+        let operatingPeriodNumber = try #require(
+            originalState.calendar.operatingPeriod?.number
+        )
+        originalState.certificationState = CertificationState(
+            product: originalCertificationState.product,
+            startDate: startDate,
+            achievedLevel: .levelOne,
+            lastAttemptDate: lastAttemptDate,
+            lastCompletedOperatingPeriodNumber: operatingPeriodNumber
+        )
         let save = GameSave(gameState: originalState)
         let restoredState = GameState()
 
         try restoredState.restoreBusiness(from: save)
 
         #expect(restoredState.certificationState?.achievedLevel == .levelOne)
+        #expect(restoredState.certificationState?.startDate == startDate)
+        #expect(
+            restoredState.certificationState?.lastAttemptDate
+                == lastAttemptDate
+        )
+        #expect(
+            restoredState.certificationState?
+                .lastCompletedOperatingPeriodNumber
+                == operatingPeriodNumber
+        )
+    }
+
+    @Test
+    func certificationIsUnavailableDuringFirstCalendarMonth() throws {
+        let gameState = makeGameState()
+        let workflow = try makeCertificationWorkflow(gameState: gameState)
+
+        #expect(
+            workflow.availability() == .unavailable(.firstMonthOfGame)
+        )
+    }
+
+    @Test
+    func certificationIsUnavailableAfterAttemptInCurrentMonth() throws {
+        let gameState = makeGameState()
+        let certificationState = CertificationState(
+            product: .smoothies,
+            startDate: certificationTestDate(month: 3),
+            lastAttemptDate: gameState.calendar.currentDate
+        )
+        gameState.certificationState = certificationState
+        let workflow = try makeCertificationWorkflow(
+            gameState: gameState,
+            certificationState: certificationState
+        )
+
+        #expect(
+            workflow.availability()
+                == .unavailable(.alreadyAttemptedThisMonth)
+        )
+    }
+
+    @Test
+    func certificationRequiresPriceAndOperatingReserve() throws {
+        let gameState = makeGameState()
+        let certificationState = CertificationState(
+            product: .smoothies,
+            startDate: certificationTestDate(month: 3)
+        )
+        gameState.certificationState = certificationState
+        let workflow = try makeCertificationWorkflow(
+            gameState: gameState,
+            certificationState: certificationState
+        )
+        let price = workflow.configuration.price
+
+        gameState.finance.displayedBalance = price - 1
+        #expect(
+            workflow.availability() == .unavailable(.insufficientFunds)
+        )
+
+        gameState.finance.displayedBalance =
+            gameState.finance.minimumOperatingAllowance + price - 1
+        #expect(
+            workflow.availability()
+                == .unavailable(.operatingReserveRequired)
+        )
+    }
+
+    @Test
+    func locationOneAllowsOnlyLevelOneCertification() throws {
+        let gameState = makeGameState()
+        let certificationState = CertificationState(
+            product: .smoothies,
+            startDate: certificationTestDate(month: 3),
+            achievedLevel: .levelOne
+        )
+        gameState.certificationState = certificationState
+        let configuration = CertificationConfiguration(
+            productID: .smoothies,
+            level: .levelTwo,
+            price: 100,
+            attemptCount: 3,
+            targetScore: 1
+        )
+        let workflow = CertificationWorkflow(
+            gameState: gameState,
+            certificationState: certificationState,
+            configuration: configuration,
+            saveRepository: TestGameSaveRepository()
+        )
+
+        #expect(
+            workflow.availability()
+                == .unavailable(.locationLevelRequired(.tierTwo))
+        )
+    }
+
+    @Test
+    func locationTwoAllowsOnlyOneCertificationPerOperatingPeriod() throws {
+        let gameState = makeGameState()
+        let operatingPeriodNumber = try #require(
+            gameState.calendar.operatingPeriod?.number
+        )
+        let tierTwoLocation = try #require(
+            gameState.locationState?.tiers.first {
+                $0.level == .tierTwo
+            }?.locations.first
+        )
+        gameState.locationState?.relocate(to: tierTwoLocation.id)
+        let certificationState = CertificationState(
+            product: .smoothies,
+            startDate: certificationTestDate(month: 3),
+            achievedLevel: .levelOne,
+            lastCompletedOperatingPeriodNumber: operatingPeriodNumber
+        )
+        gameState.certificationState = certificationState
+        let configuration = CertificationConfiguration(
+            productID: .smoothies,
+            level: .levelTwo,
+            price: 100,
+            attemptCount: 3,
+            targetScore: 1
+        )
+        let workflow = CertificationWorkflow(
+            gameState: gameState,
+            certificationState: certificationState,
+            configuration: configuration,
+            saveRepository: TestGameSaveRepository()
+        )
+
+        #expect(
+            workflow.availability()
+                == .unavailable(.alreadyCertifiedThisOperatingPeriod)
+        )
     }
 }
 
@@ -744,12 +907,42 @@ private func makeWorkflow(
     )
 }
 
+private func makeCertificationWorkflow(
+    gameState: GameState,
+    certificationState: CertificationState? = nil
+) throws -> CertificationWorkflow {
+    let certificationState = try #require(
+        certificationState ?? gameState.certificationState
+    )
+    let targetLevel = try #require(certificationState.targetLevel)
+    let configuration = try #require(
+        CertificationCatalog().configuration(
+            for: certificationState.product,
+            level: targetLevel
+        )
+    )
+
+    return CertificationWorkflow(
+        gameState: gameState,
+        certificationState: certificationState,
+        configuration: configuration,
+        saveRepository: TestGameSaveRepository()
+    )
+}
+
+private func certificationTestDate(month: Int) -> Date {
+    Foundation.Calendar(identifier: .gregorian).date(
+        from: DateComponents(year: 2026, month: month, day: 1)
+    )!
+}
+
 private func makeGameState() -> GameState {
     let product = ProductCatalog().products.first {
         $0.id == .smoothies
     }!
     let gameState = GameState()
     gameState.initializeBusiness(product: product)
+    gameState.beginOperatingPeriodIfNeeded()
     gameState.finance.actualBalance += 100_000
     gameState.finance.displayedBalance += 100_000
     return gameState
