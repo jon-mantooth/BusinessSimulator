@@ -227,4 +227,14 @@ struct CertificationWorkflow {
             return .saveFailed
         }
     }
+
+    private static func isSameCalendarMonth(
+        _ firstDate: Date,
+        _ secondDate: Date
+    ) -> Bool {
+        let calendar = Foundation.Calendar(identifier: .gregorian)
+        let components: Set<Calendar.Component> = [.year, .month]
+        return calendar.dateComponents(components, from: firstDate)
+            == calendar.dateComponents(components, from: secondDate)
+    }
 }
