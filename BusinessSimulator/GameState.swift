@@ -421,7 +421,10 @@ final class GameState {
             tiers: transportTiers,
             activeTransport: savedActiveTransport
         )
-        certificationState = CertificationState(product: product.id)
+        certificationState = CertificationState(
+            product: product.id,
+            achievedLevel: gameSave.certificationState.achievedLevel
+        )
 
         let maximumMarketSizeDimensions = BusinessDimensions
             .createMaximumMarketSizeDimensions(gameState: self)

@@ -1,7 +1,7 @@
 import Foundation
 
 struct GameSave: Codable {
-    static let currentSchemaVersion = 21
+    static let currentSchemaVersion = 22
 
     let schemaVersion: Int
     let finance: FinanceSave
@@ -16,6 +16,7 @@ struct GameSave: Codable {
     let laborState: LaborStateSave
     let storageState: StorageStateSave
     let transportState: TransportStateSave
+    let certificationState: CertificationStateSave
     let pendingBusinessEvents: [BusinessEvent]
     let pendingUpgrades: [PendingUpgrade]
     let upgradeTracker: UpgradeTrackerSave
@@ -90,6 +91,10 @@ struct TransportStateSave: Codable {
     let activeTransport: ActiveTransport
 }
 
+struct CertificationStateSave: Codable {
+    let achievedLevel: CertificationLevel?
+}
+
 struct UpgradeTrackerSave: Codable {
     let lastUpgradeSimulationDay: Int?
     let lastUpgradeWeekStartDate: Date?
@@ -150,7 +155,8 @@ extension GameSave {
             let equipmentState = gameState.equipmentState,
             let laborState = gameState.laborState,
             let storageState = gameState.storageState,
-            let transportState = gameState.transportState
+            let transportState = gameState.transportState,
+            let certificationState = gameState.certificationState
         else {
             preconditionFailure(
                 "A business must be initialized before it can be saved."
@@ -236,6 +242,10 @@ extension GameSave {
 
         self.transportState = TransportStateSave(
             activeTransport: transportState.activeTransport
+        )
+
+        self.certificationState = CertificationStateSave(
+            achievedLevel: certificationState.achievedLevel
         )
 
         pendingBusinessEvents = gameState.pendingBusinessEvents
