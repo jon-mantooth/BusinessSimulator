@@ -4,27 +4,37 @@ import Observation
 @Observable
 final class CertificationState {
     let product: ProductID
+    let startDate: Date
     private(set) var achievedLevel: CertificationLevel?
+    private(set) var lastAttemptDate: Date?
+    private(set) var lastCompletedOperatingPeriodNumber: Int?
 
     var targetLevel: CertificationLevel? {
         switch achievedLevel {
         case nil:
             return .levelOne
         case .levelOne:
-            // Higher-level configurations and availability rules will be
-            // added after the level-one certification flow is finalized.
-            return nil
-        case .levelTwo, .levelThree:
+            return .levelTwo
+        case .levelTwo:
+            return .levelThree
+        case .levelThree:
             return nil
         }
     }
 
     init(
         product: ProductID,
-        achievedLevel: CertificationLevel? = nil
+        startDate: Date,
+        achievedLevel: CertificationLevel? = nil,
+        lastAttemptDate: Date? = nil,
+        lastCompletedOperatingPeriodNumber: Int? = nil
     ) {
         self.product = product
+        self.startDate = startDate
         self.achievedLevel = achievedLevel
+        self.lastAttemptDate = lastAttemptDate
+        self.lastCompletedOperatingPeriodNumber =
+            lastCompletedOperatingPeriodNumber
     }
 
     func award(_ level: CertificationLevel) {
@@ -74,11 +84,21 @@ final class CertificationDimension: Dimension {
     }
 }
 
-struct CertificationAvailability: Equatable {
-    let financialAvailability: PurchaseAvailability
+enum CertificationUnavailabilityReason: Equatable {
+    case firstMonthOfGame
+    case alreadyAttemptedThisMonth
+    case locationLevelRequired(LocationTierLevel)
+    case alreadyCertifiedThisOperatingPeriod
+    case insufficientFunds
+    case operatingReserveRequired
+}
+
+enum CertificationAvailability: Equatable {
+    case available
+    case unavailable(CertificationUnavailabilityReason)
 
     var canBegin: Bool {
-        financialAvailability == .available
+        self == .available
     }
 }
 
