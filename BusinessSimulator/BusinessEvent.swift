@@ -19,9 +19,14 @@ struct RelocationEvent: Codable {
     let newLocationID: LocationID
 }
 
+struct CertificationEvent: Codable {
+    let level: CertificationLevel
+}
+
 enum BusinessEventType: Codable {
     case purchase(PurchaseEvent)
     case relocation(RelocationEvent)
+    case certification(CertificationEvent)
 }
 
 struct BusinessEvent: Identifiable, Codable {
@@ -59,6 +64,9 @@ extension BusinessEvent {
             return purchaseEvent.category.costCategory
         case .relocation:
             return .relocation
+        case .certification:
+            // Certification is presented as part of the Marketing department.
+            return .advertising
         }
     }
 }
