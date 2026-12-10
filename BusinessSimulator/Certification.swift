@@ -45,8 +45,40 @@ final class CertificationState {
         achievedLevel = level
     }
 
-    fileprivate func restoreAchievedLevel(_ level: CertificationLevel?) {
-        achievedLevel = level
+    fileprivate struct RollbackState {
+        let achievedLevel: CertificationLevel?
+        let lastAttemptDate: Date?
+        let lastCompletedOperatingPeriodNumber: Int?
+    }
+
+    fileprivate func captureRollbackState() -> RollbackState {
+        RollbackState(
+            achievedLevel: achievedLevel,
+            lastAttemptDate: lastAttemptDate,
+            lastCompletedOperatingPeriodNumber:
+                lastCompletedOperatingPeriodNumber
+        )
+    }
+
+    fileprivate func recordCompletedAttempt(
+        on date: Date,
+        operatingPeriodNumber: Int,
+        certificationLevel: CertificationLevel,
+        passed: Bool
+    ) {
+        lastAttemptDate = date
+
+        if passed {
+            award(certificationLevel)
+            lastCompletedOperatingPeriodNumber = operatingPeriodNumber
+        }
+    }
+
+    fileprivate func restore(from state: RollbackState) {
+        achievedLevel = state.achievedLevel
+        lastAttemptDate = state.lastAttemptDate
+        lastCompletedOperatingPeriodNumber =
+            state.lastCompletedOperatingPeriodNumber
     }
 }
 
