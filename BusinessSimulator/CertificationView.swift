@@ -39,6 +39,7 @@ struct CertificationView: View {
     private let certificationWorkflow: CertificationWorkflow
     private let onCertificationFinished: (Bool) -> Void
     private let productDefinition: ProductCertificationDefinition
+    private let productID: ProductID
     private let productName: String
 
     @State private var stage: Stage = .menu
@@ -58,7 +59,8 @@ struct CertificationView: View {
         self.certificationWorkflow = certificationWorkflow
         self.onCertificationFinished = onCertificationFinished
         let product = certificationWorkflow.gameState.productState!.product
-        productName = product.pluralName.uppercased()
+        productID = product.id
+        productName = product.singularName.uppercased()
 
         let sceneSize = CGSize(width: 390, height: 844)
         let definition = Self.definition(
@@ -146,14 +148,27 @@ struct CertificationView: View {
             Color.black.opacity(0.16)
 
             VStack {
+                Text("\(productName)\nCERTIFICATION")
+                    .font(
+                        .system(
+                            size: 27,
+                            weight: .black,
+                            design: .rounded
+                        )
+                    )
+                    .foregroundStyle(menuTitleColor)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(-5)
+                    .frame(maxWidth: 330)
+                    .padding(.top, menuTitleTopPadding)
+
+                Spacer()
+            }
+
+            VStack {
                 Spacer()
 
                 VStack(spacing: 16) {
-                    Text("\(productName) CERTIFICATION")
-                        .font(.system(size: 25, weight: .black, design: .rounded))
-                        .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.04))
-                        .multilineTextAlignment(.center)
-
                     Text("Choose how you want to prepare.")
                         .font(.system(size: 15, weight: .bold, design: .rounded))
                         .foregroundStyle(Color(red: 0.34, green: 0.20, blue: 0.09))
