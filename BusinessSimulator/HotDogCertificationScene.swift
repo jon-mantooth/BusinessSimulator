@@ -16,7 +16,7 @@ final class HotDogCertificationScene: SKScene {
             case .relish:
                 return SKColor(red: 0.22, green: 0.58, blue: 0.16, alpha: 1)
             case .onions:
-                return SKColor(red: 0.78, green: 0.65, blue: 0.86, alpha: 1)
+                return SKColor(red: 0.50, green: 0.26, blue: 0.66, alpha: 1)
             }
         }
 
@@ -360,9 +360,9 @@ final class HotDogCertificationScene: SKScene {
         title.text = "HOT DOG CERTIFICATION"
         title.fontSize = 24
         title.fontColor = SKColor(
-            red: 0.58,
-            green: 0.08,
-            blue: 0.04,
+            red: 1.00,
+            green: 0.72,
+            blue: 0.16,
             alpha: 1
         )
         title.position = CGPoint(x: size.width / 2, y: 790)
@@ -371,9 +371,9 @@ final class HotDogCertificationScene: SKScene {
 
         phaseLabel.fontSize = 15
         phaseLabel.fontColor = SKColor(
-            red: 0.18,
-            green: 0.12,
-            blue: 0.07,
+            red: 1.00,
+            green: 0.91,
+            blue: 0.66,
             alpha: 1
         )
         phaseLabel.position = CGPoint(x: size.width / 2, y: 759)
@@ -390,7 +390,7 @@ final class HotDogCertificationScene: SKScene {
         scoreLabel.fontSize = 15
         scoreLabel.fontColor = .white
         scoreLabel.horizontalAlignmentMode = .right
-        scoreLabel.position = CGPoint(x: size.width - 22, y: 728)
+        scoreLabel.position = CGPoint(x: size.width - 70, y: 728)
         scoreLabel.zPosition = 10
         addChild(scoreLabel)
 
@@ -416,13 +416,17 @@ final class HotDogCertificationScene: SKScene {
             button.lineWidth = 4
             button.position = CGPoint(
                 x: firstButtonX + CGFloat(index) * 80,
-                y: 207
+                y: 250
             )
             button.zPosition = 12
 
             let toppingIcon = SKSpriteNode(texture: topping.toppingTexture)
             toppingIcon.name = topping.nodeName
             toppingIcon.size = CGSize(width: 58, height: 58)
+            if topping == .onions {
+                toppingIcon.color = topping.color
+                toppingIcon.colorBlendFactor = 0.28
+            }
             toppingIcon.zPosition = 2
             button.addChild(toppingIcon)
 
@@ -779,7 +783,7 @@ final class HotDogCertificationScene: SKScene {
 
     private func setControls(enabled: Bool) {
         toppingButtons.values.forEach {
-            $0.alpha = enabled ? 1 : 0.48
+            $0.alpha = enabled ? 1 : 0.80
         }
         clearButton.alpha = enabled ? 1 : 0.48
         checkButton.alpha = enabled ? 1 : 0.48
@@ -996,9 +1000,9 @@ private final class HotDogAssemblyNode: SKNode {
             for index in 0..<6 {
                 let onion = SKShapeNode(rectOf: CGSize(width: 7, height: 7))
                 onion.fillColor = SKColor(
-                    red: 0.94,
-                    green: 0.88,
-                    blue: 0.98,
+                    red: 0.76,
+                    green: 0.58,
+                    blue: 0.84,
                     alpha: 1
                 )
                 onion.strokeColor = HotDogCertificationScene.Topping.onions.color
@@ -1038,7 +1042,7 @@ private final class HotDogAssemblyNode: SKNode {
             number.text = "\(slot + 1)"
             number.fontSize = 14
             number.fontColor = .white
-            number.position = CGPoint(x: 0, y: -49)
+            number.position = CGPoint(x: 0, y: -38)
             addChild(number)
         }
     }
