@@ -213,6 +213,26 @@ struct CertificationView: View {
         }
     }
 
+    private var menuTitleTopPadding: CGFloat {
+        switch productID {
+        case .smoothies:
+            295
+        case .hotDogs:
+            170
+        case .pies:
+            80
+        }
+    }
+
+    private var menuTitleColor: Color {
+        switch productID {
+        case .pies:
+            Color(red: 1.00, green: 0.82, blue: 0.38)
+        case .hotDogs, .smoothies:
+            Color(red: 0.25, green: 0.12, blue: 0.04)
+        }
+    }
+
     private var certificationForm: some View {
         let availability = certificationWorkflow.availability()
         let price = certificationWorkflow.configuration.price.formatted(
