@@ -29,7 +29,7 @@ struct CertificationView: View {
         let backgroundAssetName: String
         let makeScene: (
             _ size: CGSize,
-            _ level: CertificationLevel,
+            _ configuration: CertificationGameConfiguration,
             _ onFinished: @escaping (Int) -> Void
         ) -> SKScene
     }
@@ -37,6 +37,7 @@ struct CertificationView: View {
     let onClose: () -> Void
 
     private let certificationWorkflow: CertificationWorkflow
+    private let gameConfiguration: CertificationGameConfiguration
     private let onCertificationFinished: (Bool) -> Void
     private let productDefinition: ProductCertificationDefinition
     private let productID: ProductID
@@ -52,11 +53,13 @@ struct CertificationView: View {
 
     init(
         certificationWorkflow: CertificationWorkflow,
+        gameConfiguration: CertificationGameConfiguration,
         onClose: @escaping () -> Void,
         onCertificationFinished: @escaping (Bool) -> Void = { _ in }
     ) {
         self.onClose = onClose
         self.certificationWorkflow = certificationWorkflow
+        self.gameConfiguration = gameConfiguration
         self.onCertificationFinished = onCertificationFinished
         let product = certificationWorkflow.gameState.productState!.product
         productID = product.id
@@ -69,7 +72,7 @@ struct CertificationView: View {
         productDefinition = definition
         let initialScene = definition.makeScene(
             sceneSize,
-            certificationWorkflow.configuration.level,
+            gameConfiguration,
             { _ in }
         )
 
@@ -446,7 +449,7 @@ struct CertificationView: View {
 
         scene = productDefinition.makeScene(
             CGSize(width: 390, height: 844),
-            certificationWorkflow.configuration.level,
+            gameConfiguration,
             handleSceneFinished
         )
         stage = .gameplay
@@ -480,8 +483,11 @@ struct CertificationView: View {
         case .pies:
             return ProductCertificationDefinition(
                 backgroundAssetName: "pie_certification_background",
-                makeScene: { size, level, onFinished in
-                    PieCertificationScene(
+                makeScene: { size, configuration, onFinished in
+                    guard case let .pies(level) = configuration else {
+                        preconditionFailure("Expected Pie game configuration.")
+                    }
+                    return PieCertificationScene(
                         size: size,
                         certificationLevel: level,
                         onFinished: onFinished
@@ -492,10 +498,16 @@ struct CertificationView: View {
         case .smoothies:
             return ProductCertificationDefinition(
                 backgroundAssetName: "smoothie_certification_background",
-                makeScene: { size, level, onFinished in
-                    SmoothieCertificationScene(
+                makeScene: { size, configuration, onFinished in
+                    guard case let .smoothies(smoothieConfiguration) =
+                        configuration else {
+                        preconditionFailure(
+                            "Expected Smoothie game configuration."
+                        )
+                    }
+                    return SmoothieCertificationScene(
                         size: size,
-                        certificationLevel: level,
+                        configuration: smoothieConfiguration,
                         onFinished: onFinished
                     )
                 }
@@ -504,10 +516,16 @@ struct CertificationView: View {
         case .hotDogs:
             return ProductCertificationDefinition(
                 backgroundAssetName: "hotdog_certification_background",
-                makeScene: { size, level, onFinished in
-                    HotDogCertificationScene(
+                makeScene: { size, configuration, onFinished in
+                    guard case let .hotDogs(hotDogConfiguration) =
+                        configuration else {
+                        preconditionFailure(
+                            "Expected Hot Dog game configuration."
+                        )
+                    }
+                    return HotDogCertificationScene(
                         size: size,
-                        certificationLevel: level,
+                        configuration: hotDogConfiguration,
                         onFinished: onFinished
                     )
                 }
@@ -521,7 +539,14 @@ struct CertificationView: View {
     }
 
     private var certificationTargetScore: Int {
-        certificationWorkflow.configuration.targetScore
+        switch gameConfiguration {
+        case let .hotDogs(configuration):
+            configuration.targetScore
+        case let .smoothies(configuration):
+            configuration.targetScore
+        case .pies(_):
+            certificationWorkflow.configuration.targetScore
+        }
     }
 
     private func resultModal(score: Int, mode: Mode) -> some View {
