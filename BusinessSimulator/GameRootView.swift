@@ -700,9 +700,14 @@ struct GameRootView: View {
             DayTransitionOverlay(message: dayTransitionState.message)
 
             if showingCertification,
-               let certificationWorkflow {
+               let certificationWorkflow,
+               let gameConfiguration = certificationCatalog.gameConfiguration(
+                   for: certificationWorkflow.configuration.productID,
+                   level: certificationWorkflow.configuration.level
+               ) {
                 CertificationView(
                     certificationWorkflow: certificationWorkflow,
+                    gameConfiguration: gameConfiguration,
                     onClose: {
                         showingCertification = false
                     },
