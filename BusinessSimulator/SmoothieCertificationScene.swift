@@ -10,14 +10,14 @@ final class SmoothieCertificationScene: SKScene {
             rawValue.capitalized
         }
 
-        var shortTitle: String {
+        var emoji: String {
             switch self {
             case .strawberry:
-                return "STR"
+                return "🍓"
             case .mango:
-                return "MAN"
+                return "🥭"
             case .blueberry:
-                return "BLU"
+                return "🫐"
             }
         }
 
@@ -37,20 +37,40 @@ final class SmoothieCertificationScene: SKScene {
         }
     }
 
+    private struct Scoring {
+        let perfectPourPoints: Int
+        let goodPourPoints: Int
+        let badPourPoints: Int
+        let wrongFlavorPoints: Int
+        let spillPoints: Int
+        let perfectFillTolerance: CGFloat
+        let goodFillTolerance: CGFloat
+    }
+
+    private let attemptDuration: TimeInterval = 45
     private let conveyorY: CGFloat = 272
     private let cupSize = CGSize(width: 70, height: 88)
+    private let cupSpacing: CGFloat = 220
     private let targetFill: CGFloat = 0.80
-    private let conveyorSpeed: CGFloat = 60
-    // This rate reaches the 80% target in 0.64 seconds. The slower, tightly
-    // spaced conveyor emphasizes recipe selection and anticipation while
-    // retaining meaningful underfill and overfill risk.
     private let flowRate: CGFloat = 1.25
-    private let spawnInterval: TimeInterval = 1.8
-    private let attemptDuration: TimeInterval = 45
-    private let cupGoal = 8
+    private let pourCaptureWidthRatio: CGFloat = 0.58
+    private let scoring = Scoring(
+        perfectPourPoints: 10,
+        goodPourPoints: 5,
+        badPourPoints: -5,
+        wrongFlavorPoints: -3,
+        spillPoints: -1,
+        perfectFillTolerance: 0.05,
+        goodFillTolerance: 0.15
+    )
+    private let configuration: SmoothieCertificationGameConfiguration
     private let onFinished: (Int) -> Void
     private let spoutBottomY: CGFloat = 421
     private let conveyorSurfaceY: CGFloat = 292
+
+    private var spawnInterval: TimeInterval {
+        TimeInterval(cupSpacing / configuration.conveyorSpeed)
+    }
 
     private var flavorButtons: [Flavor: SKShapeNode] = [:]
     private var cups: [SmoothieCupNode] = []
@@ -62,25 +82,26 @@ final class SmoothieCertificationScene: SKScene {
     private var activePuddle: SpillPuddleNode?
     private var lastUpdateTime: TimeInterval?
     private var timeSinceSpawn: TimeInterval = 0
-    private var remainingTime: TimeInterval = 45
+    private var remainingTime: TimeInterval = 0
     private var isAttemptFinished = false
     private var completedCupCount = 0
-    private var accumulatedCupScore: CGFloat = 0
-    private var spilledAmount: CGFloat = 0
+    private var cupScore = 0
+    private var perfectPourCount = 0
+    private var goodPourCount = 0
+    private var badPourCount = 0
+    private var wrongFlavorCount = 0
+    private var spillCount = 0
 
     private let scoreLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    private let accuracyLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    private let spillLabel = SKLabelNode(fontNamed: "AvenirNext-Bold")
-    private let cupsLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
     private let feedbackLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
     private let timerLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    private let progressFill = SKShapeNode()
 
     init(
         size: CGSize,
-        certificationLevel _: CertificationLevel = .levelOne,
+        configuration: SmoothieCertificationGameConfiguration,
         onFinished: @escaping (Int) -> Void = { _ in }
     ) {
+        self.configuration = configuration
         self.onFinished = onFinished
         super.init(size: size)
         scaleMode = .aspectFill
@@ -116,13 +137,16 @@ final class SmoothieCertificationScene: SKScene {
         remainingTime = attemptDuration
         isAttemptFinished = false
         completedCupCount = 0
-        accumulatedCupScore = 0
-        spilledAmount = 0
+        cupScore = 0
+        perfectPourCount = 0
+        goodPourCount = 0
+        badPourCount = 0
+        wrongFlavorCount = 0
+        spillCount = 0
 
         buildBackground()
         buildMachine()
-        buildConveyor()
-        buildScoreboard()
+        buildHUD()
         spawnCup()
     }
 
@@ -170,7 +194,7 @@ final class SmoothieCertificationScene: SKScene {
 
         if isAttemptFinished {
             if nodes(at: location).contains(where: isRestartNode) {
-                onFinished(Int(finalScore().rounded()))
+                onFinished(finalScore())
             }
             return
         }
@@ -243,19 +267,6 @@ final class SmoothieCertificationScene: SKScene {
         title.position = CGPoint(x: size.width / 2, y: size.height - 62)
         title.zPosition = 3
         addChild(title)
-
-        timerLabel.text = formattedTime(remainingTime)
-        timerLabel.fontSize = 25
-        timerLabel.fontColor = SKColor(
-            red: 0.70,
-            green: 0.10,
-            blue: 0.08,
-            alpha: 1
-        )
-        timerLabel.verticalAlignmentMode = .center
-        timerLabel.position = CGPoint(x: size.width / 2, y: size.height - 98)
-        timerLabel.zPosition = 3
-        addChild(timerLabel)
 
         let instruction = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
         instruction.text = "SELECT FLAVORS • HOLD LEVER TO POUR"
@@ -350,8 +361,8 @@ final class SmoothieCertificationScene: SKScene {
 
         let selectLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         selectLabel.name = "select-label"
-        selectLabel.text = "SELECT"
-        selectLabel.fontSize = 9
+        selectLabel.text = flavor.emoji
+        selectLabel.fontSize = 24
         selectLabel.fontColor = .white
         selectLabel.verticalAlignmentMode = .center
         selectLabel.position = CGPoint(x: 0, y: -15)
@@ -370,102 +381,34 @@ final class SmoothieCertificationScene: SKScene {
         return button
     }
 
-    private func buildConveyor() {
-        // The conveyor is part of the static illustrated background. Moving
-        // cups remain SpriteKit nodes layered above it.
-    }
-
-    private func buildScoreboard() {
-        addMetricPanel(center: CGPoint(x: 125, y: 139))
-        addMetricPanel(center: CGPoint(x: 265, y: 139))
-        addMetricPanel(center: CGPoint(x: 125, y: 78))
-        addMetricPanel(center: CGPoint(x: 265, y: 78))
-
-        addMetricTitle("SCORE", at: CGPoint(x: 125, y: 158))
-        addMetricTitle("ACCURACY", at: CGPoint(x: 265, y: 158))
-        addMetricTitle("SPILLED", at: CGPoint(x: 125, y: 97))
-        addMetricTitle("CUPS", at: CGPoint(x: 265, y: 97))
-
-        configureMetricValue(
-            scoreLabel,
-            text: "0",
-            position: CGPoint(x: 125, y: 135),
-            color: SKColor(red: 0.04, green: 0.42, blue: 0.38, alpha: 1)
-        )
-        configureMetricValue(
-            accuracyLabel,
-            text: "0%",
-            position: CGPoint(x: 265, y: 135),
-            color: SKColor(red: 0.04, green: 0.42, blue: 0.38, alpha: 1)
-        )
-        configureMetricValue(
-            spillLabel,
-            text: "0%",
-            position: CGPoint(x: 125, y: 74),
-            color: SKColor(red: 0.76, green: 0.13, blue: 0.10, alpha: 1)
-        )
-        configureMetricValue(
-            cupsLabel,
-            text: "0 / \(cupGoal)",
-            position: CGPoint(x: 265, y: 74),
-            color: SKColor(red: 0.04, green: 0.42, blue: 0.38, alpha: 1)
-        )
-
-        let progressPanel = SKShapeNode(
-            rectOf: CGSize(width: 298, height: 43),
-            cornerRadius: 14
-        )
-        progressPanel.fillColor = SKColor(
-            red: 1.00,
-            green: 0.93,
-            blue: 0.76,
-            alpha: 0.97
-        )
-        progressPanel.strokeColor = SKColor(
-            red: 0.42,
-            green: 0.23,
-            blue: 0.10,
+    private func buildHUD() {
+        timerLabel.text = "TIME \(Int(ceil(remainingTime)))"
+        timerLabel.fontSize = 18
+        timerLabel.fontColor = SKColor(
+            red: 0.20,
+            green: 0.10,
+            blue: 0.05,
             alpha: 1
         )
-        progressPanel.lineWidth = 3
-        progressPanel.position = CGPoint(x: size.width / 2, y: 33)
-        progressPanel.zPosition = 8
-        addChild(progressPanel)
+        timerLabel.horizontalAlignmentMode = .left
+        timerLabel.verticalAlignmentMode = .center
+        timerLabel.position = CGPoint(x: 28, y: 68)
+        timerLabel.zPosition = 10
+        addChild(timerLabel)
 
-        let progressTrack = SKShapeNode(
-            rectOf: CGSize(width: 274, height: 10),
-            cornerRadius: 5
-        )
-        progressTrack.fillColor = SKColor.black.withAlphaComponent(0.18)
-        progressTrack.strokeColor = .clear
-        progressTrack.position = CGPoint(x: size.width / 2, y: 22)
-        progressTrack.zPosition = 9
-        addChild(progressTrack)
-
-        let progressTitle = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        progressTitle.text = "CERTIFICATION PROGRESS"
-        progressTitle.fontSize = 11
-        progressTitle.fontColor = SKColor(
-            red: 0.30,
-            green: 0.15,
-            blue: 0.08,
+        scoreLabel.text = "SCORE 0"
+        scoreLabel.fontSize = 18
+        scoreLabel.fontColor = SKColor(
+            red: 0.04,
+            green: 0.34,
+            blue: 0.31,
             alpha: 1
         )
-        progressTitle.position = CGPoint(x: size.width / 2, y: 41)
-        progressTitle.zPosition = 10
-        addChild(progressTitle)
-
-        progressFill.fillColor = SKColor(
-            red: 0.17,
-            green: 0.72,
-            blue: 0.36,
-            alpha: 1
-        )
-        progressFill.strokeColor = .clear
-        progressFill.position = CGPoint(x: 58, y: 25)
-        progressFill.zPosition = 10
-        addChild(progressFill)
-        updateProgressBar()
+        scoreLabel.horizontalAlignmentMode = .right
+        scoreLabel.verticalAlignmentMode = .center
+        scoreLabel.position = CGPoint(x: size.width - 28, y: 68)
+        scoreLabel.zPosition = 10
+        addChild(scoreLabel)
 
         feedbackLabel.text = ""
         feedbackLabel.fontSize = 19
@@ -476,77 +419,11 @@ final class SmoothieCertificationScene: SKScene {
         addChild(feedbackLabel)
     }
 
-    private func addMetricPanel(center: CGPoint) {
-        let panel = SKShapeNode(
-            rectOf: CGSize(width: 122, height: 54),
-            cornerRadius: 13
-        )
-        panel.fillColor = SKColor(
-            red: 1.00,
-            green: 0.93,
-            blue: 0.76,
-            alpha: 0.97
-        )
-        panel.strokeColor = SKColor(
-            red: 0.42,
-            green: 0.23,
-            blue: 0.10,
-            alpha: 1
-        )
-        panel.lineWidth = 3
-        panel.position = center
-        panel.zPosition = 8
-        addChild(panel)
-    }
-
-    private func addMetricTitle(_ text: String, at position: CGPoint) {
-        let label = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        label.text = text
-        label.fontSize = 11
-        label.fontColor = SKColor(
-            red: 0.32,
-            green: 0.16,
-            blue: 0.07,
-            alpha: 1
-        )
-        label.verticalAlignmentMode = .center
-        label.position = position
-        label.zPosition = 10
-        addChild(label)
-    }
-
-    private func configureMetricValue(
-        _ label: SKLabelNode,
-        text: String,
-        position: CGPoint,
-        color: SKColor
-    ) {
-        label.text = text
-        label.fontSize = 22
-        label.fontColor = color
-        label.verticalAlignmentMode = .center
-        label.position = position
-        label.zPosition = 10
-        addChild(label)
-    }
-
     private func spawnCup() {
-        guard cups.count < 5 else {
-            return
-        }
-
-        let recipes: [Set<Flavor>] = [
-            [.strawberry],
-            [.mango],
-            [.blueberry],
-            [.strawberry, .mango],
-            [.strawberry, .blueberry],
-            [.mango, .blueberry]
-        ]
-        let recipe = recipes.randomElement() ?? [.strawberry]
+        let recipe = randomRecipe()
         let recipeTitle = Flavor.allCases
             .filter(recipe.contains)
-            .map { recipe.count == 1 ? $0.title : $0.shortTitle }
+            .map(\.emoji)
             .joined(separator: " + ")
         let cup = SmoothieCupNode(
             requiredFlavorNames: Set(recipe.map(\.rawValue)),
@@ -561,11 +438,17 @@ final class SmoothieCertificationScene: SKScene {
         addChild(cup)
     }
 
+    private func randomRecipe() -> Set<Flavor> {
+        let flavorCount = Double.random(in: 0..<1)
+            < configuration.twoFlavorProbability ? 2 : 1
+        return Set(Flavor.allCases.shuffled().prefix(flavorCount))
+    }
+
     private func updateCups(deltaTime: TimeInterval) {
         var completedCups: [SmoothieCupNode] = []
 
         for cup in cups {
-            cup.position.x += conveyorSpeed * CGFloat(deltaTime)
+            cup.position.x += configuration.conveyorSpeed * CGFloat(deltaTime)
 
             if cup.position.x > size.width + cupSize.width {
                 completedCups.append(cup)
@@ -594,21 +477,21 @@ final class SmoothieCertificationScene: SKScene {
         let receivingCup = cups.min {
             abs($0.position.x - nozzleX) < abs($1.position.x - nozzleX)
         }.flatMap { cup in
-            abs(cup.position.x - nozzleX) <= cupSize.width * 0.58
+            abs(cup.position.x - nozzleX)
+                <= cupSize.width * pourCaptureWidthRatio
                 ? cup
                 : nil
         }
 
         guard let receivingCup else {
             updateStream(endY: conveyorSurfaceY)
-            spilledAmount += amount
             growPuddle(
                 flavorKey: pourKey,
                 color: pourColor,
                 x: nozzleX,
                 amount: amount
             )
-            updateScoreboard()
+            updateScoreLabel()
             return
         }
 
@@ -619,7 +502,6 @@ final class SmoothieCertificationScene: SKScene {
             flavorNames: Set(activePourFlavors.map(\.rawValue)),
             color: pourColor
         )
-        spilledAmount += overflow
         if overflow > 0 {
             growPuddle(
                 flavorKey: pourKey,
@@ -630,7 +512,7 @@ final class SmoothieCertificationScene: SKScene {
         } else {
             finishActivePuddle()
         }
-        updateScoreboard()
+        updateScoreLabel()
     }
 
     private func toggleFlavor(_ flavor: Flavor) {
@@ -718,6 +600,9 @@ final class SmoothieCertificationScene: SKScene {
     ) {
         if activePuddle == nil || activePuddle?.flavorName != flavorKey {
             finishActivePuddle()
+            spillCount += 1
+            showFeedback("SPILL", color: .red)
+            updateScoreLabel()
             let puddle = SpillPuddleNode(
                 flavorName: flavorKey,
                 color: color
@@ -846,15 +731,10 @@ final class SmoothieCertificationScene: SKScene {
     }
 
     private func updateTimerLabel() {
-        timerLabel.text = formattedTime(remainingTime)
+        timerLabel.text = "TIME \(max(0, Int(ceil(remainingTime))))"
         timerLabel.fontColor = remainingTime <= 10
             ? .red
-            : SKColor(red: 0.70, green: 0.10, blue: 0.08, alpha: 1)
-    }
-
-    private func formattedTime(_ time: TimeInterval) -> String {
-        let seconds = max(0, Int(ceil(time)))
-        return String(format: "0:%02d", seconds)
+            : SKColor(red: 0.20, green: 0.10, blue: 0.05, alpha: 1)
     }
 
     private func finishAttempt() {
@@ -870,13 +750,13 @@ final class SmoothieCertificationScene: SKScene {
             cup.removeFromParent()
         }
         cups.removeAll()
-        updateScoreboard()
+        updateScoreLabel()
         showResults()
     }
 
     private func showResults() {
         let overlay = SKShapeNode(
-            rectOf: CGSize(width: 330, height: 260),
+            rectOf: CGSize(width: 330, height: 390),
             cornerRadius: 26
         )
         overlay.fillColor = SKColor(
@@ -900,22 +780,32 @@ final class SmoothieCertificationScene: SKScene {
         heading.text = "TIME!"
         heading.fontSize = 34
         heading.fontColor = SKColor(red: 0.04, green: 0.42, blue: 0.38, alpha: 1)
-        heading.position = CGPoint(x: 0, y: 72)
+        heading.position = CGPoint(x: 0, y: 154)
         overlay.addChild(heading)
 
         let score = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        score.text = "FINAL SCORE  \(Int(finalScore().rounded()))"
+        score.text = "FINAL SCORE  \(finalScore())"
         score.fontSize = 24
         score.fontColor = SKColor(red: 0.28, green: 0.13, blue: 0.05, alpha: 1)
-        score.position = CGPoint(x: 0, y: 25)
+        score.position = CGPoint(x: 0, y: 112)
         overlay.addChild(score)
 
-        let detail = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
-        detail.text = "\(completedCupCount) cups completed"
-        detail.fontSize = 17
-        detail.fontColor = .darkGray
-        detail.position = CGPoint(x: 0, y: -8)
-        overlay.addChild(detail)
+        let resultRows = [
+            ("PERFECT POURS", perfectPourCount),
+            ("GOOD POURS", goodPourCount),
+            ("BAD POURS", badPourCount),
+            ("WRONG FLAVORS", wrongFlavorCount),
+            ("SPILLS", spillCount)
+        ]
+
+        for (index, result) in resultRows.enumerated() {
+            let detail = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
+            detail.text = "\(result.0):  \(result.1)"
+            detail.fontSize = 17
+            detail.fontColor = .darkGray
+            detail.position = CGPoint(x: 0, y: 72 - CGFloat(index * 31))
+            overlay.addChild(detail)
+        }
 
         let restart = SKShapeNode(
             rectOf: CGSize(width: 178, height: 54),
@@ -925,7 +815,7 @@ final class SmoothieCertificationScene: SKScene {
         restart.fillColor = SKColor(red: 0.17, green: 0.64, blue: 0.34, alpha: 1)
         restart.strokeColor = .white
         restart.lineWidth = 4
-        restart.position = CGPoint(x: 0, y: -76)
+        restart.position = CGPoint(x: 0, y: -155)
         overlay.addChild(restart)
 
         let restartLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
@@ -937,47 +827,57 @@ final class SmoothieCertificationScene: SKScene {
         restart.addChild(restartLabel)
     }
 
-    private func finalScore() -> CGFloat {
-        let quality = completedCupCount > 0
-            ? accumulatedCupScore / CGFloat(completedCupCount)
-            : 0
-        let productivity = min(
-            CGFloat(completedCupCount) / CGFloat(cupGoal),
-            1
-        ) * 100
-        let spillPenalty = min(25, spilledAmount * 8)
-        return max(0, quality * 0.75 + productivity * 0.25 - spillPenalty)
+    private func finalScore() -> Int {
+        cupScore + spillCount * scoring.spillPoints
     }
 
     private func score(_ cup: SmoothieCupNode) {
         completedCupCount += 1
 
-        let fillError = abs(cup.fillAmount - targetFill)
-        let fillAccuracy = max(0, 1 - fillError / targetFill)
         let totalPoured = cup.correctFlavorAmount + cup.wrongFlavorAmount
-        let flavorAccuracy = totalPoured > 0
-            ? cup.correctFlavorAmount / totalPoured
-            : 0
-        let cupScore = (fillAccuracy * 70) + (flavorAccuracy * 30)
-        accumulatedCupScore += cupScore
-
+        let hasCorrectRecipe = totalPoured > 0
+            && cup.correctFlavorAmount > 0
+            && cup.wrongFlavorAmount == 0
+        let fillError = abs(cup.fillAmount - targetFill)
         let message: String
         let color: SKColor
+        let points: Int
 
-        if flavorAccuracy < 0.99 {
+        if totalPoured == 0 {
+            points = scoring.badPourPoints
+            badPourCount += 1
+            message = "BAD POUR"
+            color = .red
+        } else if !hasCorrectRecipe {
+            points = scoring.wrongFlavorPoints
+            wrongFlavorCount += 1
             message = "WRONG FLAVOR"
             color = .red
-        } else if cup.fillAmount < targetFill - 0.08 {
-            message = "UNDERFILLED"
-            color = .orange
-        } else if cup.fillAmount > targetFill + 0.08 {
-            message = "OVERFILLED"
-            color = .orange
-        } else {
-            message = "GREAT POUR!"
+        } else if fillError <= scoring.perfectFillTolerance {
+            points = scoring.perfectPourPoints
+            perfectPourCount += 1
+            message = "PERFECT POUR!"
             color = .green
+        } else if fillError <= scoring.goodFillTolerance {
+            points = scoring.goodPourPoints
+            goodPourCount += 1
+            message = "GOOD POUR!"
+            color = .green
+        } else {
+            points = scoring.badPourPoints
+            badPourCount += 1
+            message = cup.fillAmount < targetFill
+                ? "BAD • UNDERFILLED"
+                : "BAD • OVERFILLED"
+            color = .orange
         }
+        cupScore += points
 
+        showFeedback(message, color: color)
+        updateScoreLabel()
+    }
+
+    private func showFeedback(_ message: String, color: SKColor) {
         feedbackLabel.text = message
         feedbackLabel.fontColor = color
         feedbackLabel.removeAllActions()
@@ -988,32 +888,10 @@ final class SmoothieCertificationScene: SKScene {
                 .fadeOut(withDuration: 0.35)
             ])
         )
-        updateScoreboard()
     }
 
-    private func updateScoreboard() {
-        let averageScore = completedCupCount > 0
-            ? accumulatedCupScore / CGFloat(completedCupCount)
-            : 0
-        let spillPenalty = min(25, spilledAmount * 8)
-        let displayedScore = max(0, averageScore - spillPenalty)
-
-        scoreLabel.text = "\(Int(displayedScore.rounded()))"
-        accuracyLabel.text = "\(Int(averageScore.rounded()))%"
-        spillLabel.text = "\(Int((spilledAmount * 10).rounded()))%"
-        cupsLabel.text = "\(completedCupCount) / \(cupGoal)"
-        updateProgressBar()
-    }
-
-    private func updateProgressBar() {
-        let progress = min(CGFloat(completedCupCount) / CGFloat(cupGoal), 1)
-        let width = max(2, 274 * progress)
-        progressFill.path = CGPath(
-            roundedRect: CGRect(x: 0, y: 0, width: width, height: 10),
-            cornerWidth: 5,
-            cornerHeight: 5,
-            transform: nil
-        )
+    private func updateScoreLabel() {
+        scoreLabel.text = "SCORE \(finalScore())"
     }
 }
 
@@ -1176,7 +1054,7 @@ private final class SmoothieCupNode: SKNode {
 
         let flavorLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         flavorLabel.text = requiredFlavorTitle
-        flavorLabel.fontSize = 10
+        flavorLabel.fontSize = 14
         flavorLabel.fontColor = requiredFlavorColor
         flavorLabel.verticalAlignmentMode = .center
         flavorLabel.position = CGPoint(x: 0, y: -1)
