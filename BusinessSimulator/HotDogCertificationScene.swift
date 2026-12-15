@@ -56,89 +56,10 @@ final class HotDogCertificationScene: SKScene {
         let toppings: Set<Topping>
     }
 
-    private struct Scoring {
-        let correctOrderPoints: Int
-        let incorrectOrderPoints: Int
-
-        init(
-            correctOrderPoints: Int,
-            incorrectOrderPoints: Int
-        ) {
-            precondition(correctOrderPoints > 0)
-            precondition(incorrectOrderPoints < 0)
-
-            self.correctOrderPoints = correctOrderPoints
-            self.incorrectOrderPoints = incorrectOrderPoints
-        }
-
-        static let standard = Scoring(
-            correctOrderPoints: 5,
-            incorrectOrderPoints: -2
-        )
-    }
-
-    private struct Configuration {
-        let attemptDuration: TimeInterval
-        let revealDuration: TimeInterval
-        let ordersPerRound: Int
-        let availableToppings: [Topping]
-        let toppingCountProbabilities: [Int: Double]
-        let scoring: Scoring
-        let targetScore: Int
-
-        init(
-            attemptDuration: TimeInterval,
-            revealDuration: TimeInterval,
-            ordersPerRound: Int,
-            availableToppings: [Topping],
-            toppingCountProbabilities: [Int: Double],
-            scoring: Scoring,
-            targetScore: Int
-        ) {
-            precondition(attemptDuration > 0)
-            precondition(revealDuration >= 0)
-            precondition(ordersPerRound > 0)
-            precondition(!availableToppings.isEmpty)
-            precondition(targetScore > 0)
-            precondition(
-                toppingCountProbabilities.keys.allSatisfy {
-                    $0 > 0 && $0 <= availableToppings.count
-                }
-            )
-            precondition(
-                toppingCountProbabilities.values.allSatisfy { $0 >= 0 }
-            )
-            precondition(
-                abs(toppingCountProbabilities.values.reduce(0, +) - 1) < 0.0001
-            )
-
-            self.attemptDuration = attemptDuration
-            self.revealDuration = revealDuration
-            self.ordersPerRound = ordersPerRound
-            self.availableToppings = availableToppings
-            self.toppingCountProbabilities = toppingCountProbabilities
-            self.scoring = scoring
-            self.targetScore = targetScore
-        }
-
-        static let levelOneDefault = Configuration(
-            attemptDuration: 60,
-            revealDuration: 2.2,
-            ordersPerRound: 3,
-            availableToppings: Topping.allCases,
-            toppingCountProbabilities: [
-                1: 0.20,
-                2: 0.50,
-                3: 0.20,
-                4: 0.10
-            ],
-            scoring: .standard,
-            targetScore: 1
-        )
-    }
-
-    private let configuration: Configuration
+    private let configuration: HotDogCertificationGameConfiguration
     private let onFinished: (Int) -> Void
+    private let revealDuration: TimeInterval = 2.2
+    private let availableToppings = Topping.allCases
 
     private var orderSlotXPositions: [CGFloat] {
         guard configuration.ordersPerRound > 1 else {
@@ -181,23 +102,16 @@ final class HotDogCertificationScene: SKScene {
     private var incorrectCount = 0
 
     private var score: Int {
-        correctCount * configuration.scoring.correctOrderPoints
-            + incorrectCount * configuration.scoring.incorrectOrderPoints
+        correctCount * configuration.correctOrderPoints
+            + incorrectCount * configuration.incorrectOrderPoints
     }
 
     init(
         size: CGSize,
-        certificationLevel: CertificationLevel = .levelOne,
+        configuration: HotDogCertificationGameConfiguration,
         onFinished: @escaping (Int) -> Void = { _ in }
     ) {
-        switch certificationLevel {
-        case .levelOne:
-            configuration = .levelOneDefault
-        case .levelTwo, .levelThree:
-            // Higher-level gameplay configurations will replace this fallback
-            // when those certification levels become playable.
-            configuration = .levelOneDefault
-        }
+        self.configuration = configuration
         self.onFinished = onFinished
         super.init(size: size)
         scaleMode = .aspectFill
@@ -399,8 +313,8 @@ final class HotDogCertificationScene: SKScene {
 
     private func buildToppingButtons() {
         let firstButtonX = size.width / 2
-            - CGFloat(configuration.availableToppings.count - 1) * 40
-        for (index, topping) in configuration.availableToppings.enumerated() {
+            - CGFloat(availableToppings.count - 1) * 40
+        for (index, topping) in availableToppings.enumerated() {
             let button = SKShapeNode(
                 rectOf: CGSize(width: 64, height: 58),
                 cornerRadius: 13
@@ -536,7 +450,7 @@ final class HotDogCertificationScene: SKScene {
         (0..<configuration.ordersPerRound).map { _ in
             let toppingCount = randomToppingCount()
             let toppings = Set(
-                configuration.availableToppings
+                availableToppings
                     .shuffled()
                     .prefix(toppingCount)
             )
@@ -618,7 +532,7 @@ final class HotDogCertificationScene: SKScene {
             return
         }
 
-        phase = .reveal(timeRemaining: configuration.revealDuration)
+        phase = .reveal(timeRemaining: revealDuration)
         setControls(enabled: false)
 
         var unmatchedOrderIndices = Array(orders.indices)
@@ -799,7 +713,7 @@ final class HotDogCertificationScene: SKScene {
 
     private func topping(at location: CGPoint) -> Topping? {
         let names = Set(nodes(at: location).compactMap { nodeName(from: $0) })
-        return configuration.availableToppings.first {
+        return availableToppings.first {
             names.contains($0.nodeName)
         }
     }
