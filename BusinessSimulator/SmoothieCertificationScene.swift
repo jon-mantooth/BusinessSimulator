@@ -80,6 +80,7 @@ final class SmoothieCertificationScene: SKScene {
     private var pourControl: SKShapeNode?
     private var streamNode: SKShapeNode?
     private var activePuddle: SpillPuddleNode?
+    private var shouldReplaceSelectionOnNextFlavorTap = false
     private var lastUpdateTime: TimeInterval?
     private var timeSinceSpawn: TimeInterval = 0
     private var remainingTime: TimeInterval = 0
@@ -132,6 +133,7 @@ final class SmoothieCertificationScene: SKScene {
         pourControl = nil
         streamNode = nil
         activePuddle = nil
+        shouldReplaceSelectionOnNextFlavorTap = false
         lastUpdateTime = nil
         timeSinceSpawn = 0
         remainingTime = attemptDuration
@@ -392,7 +394,7 @@ final class SmoothieCertificationScene: SKScene {
         )
         timerLabel.horizontalAlignmentMode = .left
         timerLabel.verticalAlignmentMode = .center
-        timerLabel.position = CGPoint(x: 28, y: 68)
+        timerLabel.position = CGPoint(x: 28, y: 125)
         timerLabel.zPosition = 10
         addChild(timerLabel)
 
@@ -406,7 +408,7 @@ final class SmoothieCertificationScene: SKScene {
         )
         scoreLabel.horizontalAlignmentMode = .right
         scoreLabel.verticalAlignmentMode = .center
-        scoreLabel.position = CGPoint(x: size.width - 28, y: 68)
+        scoreLabel.position = CGPoint(x: size.width - 28, y: 125)
         scoreLabel.zPosition = 10
         addChild(scoreLabel)
 
@@ -432,7 +434,7 @@ final class SmoothieCertificationScene: SKScene {
             size: cupSize,
             targetFill: targetFill
         )
-        cup.position = CGPoint(x: -cupSize.width, y: conveyorY + 48)
+        cup.position = CGPoint(x: -cupSize.width, y: conveyorY + 61)
         cup.zPosition = 5
         cups.append(cup)
         addChild(cup)
@@ -520,6 +522,11 @@ final class SmoothieCertificationScene: SKScene {
             return
         }
 
+        if shouldReplaceSelectionOnNextFlavorTap {
+            selectedFlavors.removeAll()
+            shouldReplaceSelectionOnNextFlavorTap = false
+        }
+
         if selectedFlavors.contains(flavor) {
             selectedFlavors.remove(flavor)
         } else {
@@ -535,6 +542,7 @@ final class SmoothieCertificationScene: SKScene {
 
         isPouring = true
         activePourFlavors = selectedFlavors
+        shouldReplaceSelectionOnNextFlavorTap = true
         pourControl?.setScale(0.92)
         pourControl?.alpha = 1
 
@@ -550,7 +558,6 @@ final class SmoothieCertificationScene: SKScene {
 
         isPouring = false
         activePourFlavors.removeAll()
-        selectedFlavors.removeAll()
         streamNode?.removeFromParent()
         streamNode = nil
         finishActivePuddle()
