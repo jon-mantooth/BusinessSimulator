@@ -2,6 +2,7 @@ import SwiftUI
 
 enum DepartmentSceneDimension: Hashable {
     case advertisement
+    case certification
     case primaryEquipment
     case secondaryEquipment
     case labor

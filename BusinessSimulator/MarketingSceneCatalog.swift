@@ -12,6 +12,22 @@ struct MarketingSceneCatalog: SceneCatalog {
         static let levelFourPosition = CGPoint(x: 565, y: 680)
         static let levelFiveSourceWidth: CGFloat = 400
         static let levelFivePosition = CGPoint(x: 432, y: 535)
+        static let certificationSourceWidth: CGFloat = 160
+        static let certificationPosition = CGPoint(x: 700, y: 845)
+    }
+
+    private func certificationAsset(
+        level: CertificationLevel
+    ) -> DepartmentSceneAsset {
+        DepartmentSceneAsset(
+            id: "certification-level-\(level.rawValue)",
+            imageName: "level_\(level.rawValue)_cert",
+            type: .element(
+                sourceWidth: Layout.certificationSourceWidth,
+                position: Layout.certificationPosition
+            ),
+            layerOrder: 300
+        )
     }
 
     private let pieBackground = DepartmentSceneAsset(
@@ -41,7 +57,23 @@ struct MarketingSceneCatalog: SceneCatalog {
         .smoothies: [smoothieBackground]
     ] }
 
-    let replacementAssets: ReplacementSceneAssets = [:]
+    var replacementAssets: ReplacementSceneAssets {
+        let certifications = Dictionary(
+            uniqueKeysWithValues: [
+                CertificationLevel.levelOne,
+                .levelTwo,
+                .levelThree
+            ].map { level in
+                (level.rawValue, certificationAsset(level: level))
+            }
+        )
+
+        return [
+            .pies: [.certification: certifications],
+            .hotDogs: [.certification: certifications],
+            .smoothies: [.certification: certifications]
+        ]
+    }
 
     private let canvassing = DepartmentSceneAsset(
         id: "canvassing",
