@@ -775,8 +775,7 @@ extension PurchaseWorkflowTests {
             productID: .smoothies,
             level: .levelTwo,
             price: 100,
-            attemptCount: 3,
-            targetScore: 1
+            attemptCount: 3
         )
         let workflow = CertificationWorkflow(
             gameState: gameState,
@@ -814,8 +813,7 @@ extension PurchaseWorkflowTests {
             productID: .smoothies,
             level: .levelTwo,
             price: 100,
-            attemptCount: 3,
-            targetScore: 1
+            attemptCount: 3
         )
         let workflow = CertificationWorkflow(
             gameState: gameState,
