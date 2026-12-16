@@ -61,9 +61,21 @@ final class HotDogCertificationScene: SKScene {
     private let revealDuration: TimeInterval = 2.2
     private let availableToppings = Topping.allCases
 
-    private var orderSlotXPositions: [CGFloat] {
+    private var orderSlotPositions: [CGPoint] {
+        if configuration.ordersPerRound == 5 {
+            let threeItemXs = [
+                size.width / 6,
+                size.width / 2,
+                size.width * 5 / 6
+            ]
+            let twoItemXs = [size.width / 3, size.width * 2 / 3]
+
+            return threeItemXs.map { CGPoint(x: $0, y: 590) }
+                + twoItemXs.map { CGPoint(x: $0, y: 470) }
+        }
+
         guard configuration.ordersPerRound > 1 else {
-            return [size.width / 2]
+            return [CGPoint(x: size.width / 2, y: 544)]
         }
 
         let edgeInset: CGFloat = 55
@@ -71,8 +83,27 @@ final class HotDogCertificationScene: SKScene {
         let spacing = availableWidth
             / CGFloat(configuration.ordersPerRound - 1)
         return (0..<configuration.ordersPerRound).map {
-            edgeInset + CGFloat($0) * spacing
+            CGPoint(
+                x: edgeInset + CGFloat($0) * spacing,
+                y: 544
+            )
         }
+    }
+
+    private var hotDogSlotPositions: [CGPoint] {
+        if configuration.ordersPerRound == 5 {
+            let threeItemXs = [
+                size.width / 6,
+                size.width / 2,
+                size.width * 5 / 6
+            ]
+            let twoItemXs = [size.width / 3, size.width * 2 / 3]
+
+            return threeItemXs.map { CGPoint(x: $0, y: 375) }
+                + twoItemXs.map { CGPoint(x: $0, y: 330) }
+        }
+
+        return orderSlotPositions.map { CGPoint(x: $0.x, y: 352) }
     }
 
     private let timerLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
@@ -412,19 +443,20 @@ final class HotDogCertificationScene: SKScene {
                 slot: index,
                 toppings: orders[index].toppings
             )
-            ticket.position = CGPoint(
-                x: orderSlotXPositions[index],
-                y: 544
-            )
+            ticket.position = orderSlotPositions[index]
+            if configuration.ordersPerRound == 5 {
+                ticket.setScale(0.76)
+            }
             ticket.zPosition = 8
             ticketNodes.append(ticket)
             addChild(ticket)
 
-            let hotDog = HotDogAssemblyNode(slot: index)
-            hotDog.position = CGPoint(
-                x: orderSlotXPositions[index],
-                y: 352
+            let hotDog = HotDogAssemblyNode(
+                slot: index,
+                placesSlotNumberBesideHotDog:
+                    configuration.ordersPerRound == 5
             )
+            hotDog.position = hotDogSlotPositions[index]
             hotDog.zPosition = 9
             hotDogNodes.append(hotDog)
             addChild(hotDog)
@@ -838,6 +870,7 @@ private final class HotDogTicketNode: SKNode {
 private final class HotDogAssemblyNode: SKNode {
     private let slot: Int
     private let showsSlotNumber: Bool
+    private let placesSlotNumberBesideHotDog: Bool
     private let selectionRing = SKShapeNode(
         rectOf: CGSize(width: 116, height: 78),
         cornerRadius: 18
@@ -846,10 +879,12 @@ private final class HotDogAssemblyNode: SKNode {
 
     init(
         slot: Int,
-        showsSlotNumber: Bool = true
+        showsSlotNumber: Bool = true,
+        placesSlotNumberBesideHotDog: Bool = false
     ) {
         self.slot = slot
         self.showsSlotNumber = showsSlotNumber
+        self.placesSlotNumberBesideHotDog = placesSlotNumberBesideHotDog
         super.init()
         name = "hotdog-\(slot)"
         buildHotDog()
@@ -956,7 +991,9 @@ private final class HotDogAssemblyNode: SKNode {
             number.text = "\(slot + 1)"
             number.fontSize = 14
             number.fontColor = .white
-            number.position = CGPoint(x: 0, y: -38)
+            number.position = placesSlotNumberBesideHotDog
+                ? CGPoint(x: -58, y: -6)
+                : CGPoint(x: 0, y: -38)
             addChild(number)
         }
     }
