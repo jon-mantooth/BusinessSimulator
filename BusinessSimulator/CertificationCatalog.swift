@@ -114,7 +114,6 @@ struct CertificationConfiguration {
     let level: CertificationLevel
     let price: Double
     let attemptCount: Int
-    let targetScore: Int
 }
 
 struct CertificationCatalog {
@@ -231,8 +230,19 @@ struct CertificationCatalog {
                     productID: .hotDogs,
                     level: .levelOne,
                     price: 100,
-                    attemptCount: 3,
-                    targetScore: 1
+                    attemptCount: 3
+                ),
+                .levelTwo: CertificationConfiguration(
+                    productID: .hotDogs,
+                    level: .levelTwo,
+                    price: 100,
+                    attemptCount: 3
+                ),
+                .levelThree: CertificationConfiguration(
+                    productID: .hotDogs,
+                    level: .levelThree,
+                    price: 100,
+                    attemptCount: 3
                 )
             ],
             .smoothies: [
@@ -240,8 +250,19 @@ struct CertificationCatalog {
                     productID: .smoothies,
                     level: .levelOne,
                     price: 100,
-                    attemptCount: 3,
-                    targetScore: 10
+                    attemptCount: 3
+                ),
+                .levelTwo: CertificationConfiguration(
+                    productID: .smoothies,
+                    level: .levelTwo,
+                    price: 100,
+                    attemptCount: 3
+                ),
+                .levelThree: CertificationConfiguration(
+                    productID: .smoothies,
+                    level: .levelThree,
+                    price: 100,
+                    attemptCount: 3
                 )
             ],
             .pies: [
@@ -249,8 +270,19 @@ struct CertificationCatalog {
                     productID: .pies,
                     level: .levelOne,
                     price: 100,
-                    attemptCount: 3,
-                    targetScore: 10
+                    attemptCount: 3
+                ),
+                .levelTwo: CertificationConfiguration(
+                    productID: .pies,
+                    level: .levelTwo,
+                    price: 100,
+                    attemptCount: 3
+                ),
+                .levelThree: CertificationConfiguration(
+                    productID: .pies,
+                    level: .levelThree,
+                    price: 100,
+                    attemptCount: 3
                 )
             ]
         ]
