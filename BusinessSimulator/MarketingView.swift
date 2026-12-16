@@ -42,7 +42,9 @@ struct MarketingView: View {
             initialValue: Self.resolveSceneLayers(
                 productID: product.id,
                 purchasedAdvertisementIDs:
-                    advertisementState.purchasedAdvertisementIDs
+                    advertisementState.purchasedAdvertisementIDs,
+                achievedCertificationLevel:
+                    certificationState.achievedLevel
             )
         )
     }
@@ -73,19 +75,6 @@ struct MarketingView: View {
                             scale: scale
                         )
                         .opacity(incomingMarketingSceneOpacity)
-                    }
-
-                    if let achievedLevel = certificationState.achievedLevel {
-                        Image(certificationAssetName(for: achievedLevel))
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 160 * scale)
-                            .id(achievedLevel)
-                            .transition(.opacity)
-                            .position(
-                                x: 700 * scale,
-                                y: 845 * scale
-                            )
                     }
 
                     marketingButton(
@@ -131,10 +120,6 @@ struct MarketingView: View {
                         y: 965 * scale
                     )
                 }
-                .animation(
-                    .easeInOut(duration: 0.45),
-                    value: certificationState.achievedLevel
-                )
                 .frame(
                     width: renderedSize.width,
                     height: renderedSize.height
@@ -197,7 +182,7 @@ struct MarketingView: View {
                   achievedLevel != previousLevel else {
                 return
             }
-            soundPlayer.play(.upgradeWhoosh)
+            scheduleMarketingSceneUpdate()
         }
     }
 
@@ -249,7 +234,9 @@ struct MarketingView: View {
         let updatedSceneLayers = Self.resolveSceneLayers(
             productID: product.id,
             purchasedAdvertisementIDs:
-                advertisementState.purchasedAdvertisementIDs
+                advertisementState.purchasedAdvertisementIDs,
+            achievedCertificationLevel:
+                certificationState.achievedLevel
         )
         guard sceneAssetIDs(in: updatedSceneLayers)
                 != sceneAssetIDs(in: displayedSceneLayers) else {
@@ -290,12 +277,20 @@ struct MarketingView: View {
 
     private static func resolveSceneLayers(
         productID: ProductID,
-        purchasedAdvertisementIDs: [String]
+        purchasedAdvertisementIDs: [String],
+        achievedCertificationLevel: CertificationLevel?
     ) -> [DepartmentSceneLayer] {
         DepartmentSceneResolver.assets(
             for: productID,
             department: .marketing,
-            replacementAssetLevels: [],
+            replacementAssetLevels: achievedCertificationLevel.map {
+                [
+                    ReplacementSceneAssetLevel(
+                        dimension: .certification,
+                        level: $0.rawValue
+                    )
+                ]
+            } ?? [],
             cumulativeAssetItems: [
                 CumulativeSceneAssetItems(
                     dimension: .advertisement,
@@ -348,16 +343,4 @@ struct MarketingView: View {
         .accessibilityLabel(title)
     }
 
-    private func certificationAssetName(
-        for level: CertificationLevel
-    ) -> String {
-        switch level {
-        case .levelOne:
-            "level_1_cert"
-        case .levelTwo:
-            "level_2_cert"
-        case .levelThree:
-            "level_3_cert"
-        }
-    }
 }
