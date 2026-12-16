@@ -484,12 +484,12 @@ struct CertificationView: View {
             return ProductCertificationDefinition(
                 backgroundAssetName: "pie_certification_background",
                 makeScene: { size, configuration, onFinished in
-                    guard case let .pies(level) = configuration else {
+                    guard case let .pies(pieConfiguration) = configuration else {
                         preconditionFailure("Expected Pie game configuration.")
                     }
                     return PieCertificationScene(
                         size: size,
-                        certificationLevel: level,
+                        configuration: pieConfiguration,
                         onFinished: onFinished
                     )
                 }
@@ -544,8 +544,8 @@ struct CertificationView: View {
             configuration.targetScore
         case let .smoothies(configuration):
             configuration.targetScore
-        case .pies(_):
-            certificationWorkflow.configuration.targetScore
+        case let .pies(configuration):
+            configuration.targetScore
         }
     }
 
