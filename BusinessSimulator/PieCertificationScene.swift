@@ -2,55 +2,75 @@ import SpriteKit
 
 final class PieCertificationScene: SKScene {
     private enum PieResult: String {
-        case undercooked = "UNDERCOOKED"
+        case raw = "RAW"
+        case good = "GOOD PIE!"
         case perfect = "PERFECT PIE!"
-        case overcooked = "OVERCOOKED"
         case burned = "BURNED"
-
-        var points: Int {
-            switch self {
-            case .perfect:
-                return 100
-            case .overcooked:
-                return 45
-            case .undercooked:
-                return 20
-            case .burned:
-                return 0
-            }
-        }
 
         var color: SKColor {
             switch self {
             case .perfect:
                 return .green
-            case .overcooked, .undercooked:
+            case .good:
                 return .orange
-            case .burned:
+            case .raw, .burned:
                 return .red
             }
         }
     }
 
-    private let attemptDuration: TimeInterval = 45
+    private struct Scoring {
+        let perfectPiePoints: Int
+        let goodPiePoints: Int
+        let rawPiePoints: Int
+        let burnedPiePoints: Int
+        let sparkHitPoints: Int
+        let goodRange: Range<CGFloat>
+        let perfectRange: ClosedRange<CGFloat>
+        let sparkHitsToBurn: Int
+
+        func points(for result: PieResult, sparkHits: Int) -> Int {
+            let resultPoints: Int
+            switch result {
+            case .perfect:
+                resultPoints = perfectPiePoints
+            case .good:
+                resultPoints = goodPiePoints
+            case .raw:
+                resultPoints = rawPiePoints
+            case .burned:
+                resultPoints = burnedPiePoints
+            }
+
+            guard sparkHits < sparkHitsToBurn else {
+                return resultPoints
+            }
+            return resultPoints + sparkHits * sparkHitPoints
+        }
+    }
+
+    private let scoring = Scoring(
+        perfectPiePoints: 10,
+        goodPiePoints: 5,
+        rawPiePoints: -5,
+        burnedPiePoints: -5,
+        sparkHitPoints: -1,
+        goodRange: 0.68..<0.96,
+        perfectRange: 0.78...0.86,
+        sparkHitsToBurn: 3
+    )
+    private let configuration: PieCertificationGameConfiguration
     private let pieY: CGFloat = 515
     private let pieRadius: CGFloat = 52
     private let fireY: CGFloat = 385
     private let maximumPieSpeed: CGFloat = 165
     private let removalThresholdX: CGFloat = 330
-    private let perfectRange: ClosedRange<CGFloat> = 0.78...0.86
-    private let burnedThreshold: CGFloat = 0.96
-    private let requiredCompletedPies = 5
-    private let requiredPerfectPies = 3
     private let onFinished: (Int) -> Void
 
     private let fireNode = SKNode()
     private let cookingFill = SKShapeNode()
     private let timerLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
     private let scoreLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    private let piesLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    private let stateLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-    private let scorchLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
     private let feedbackLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
 
     private var pieNode: SKNode?
@@ -75,15 +95,19 @@ final class PieCertificationScene: SKScene {
     private var remainingTime: TimeInterval = 45
     private var lastUpdateTime: TimeInterval?
     private var totalScore = 0
-    private var completedPies = 0
     private var perfectPies = 0
+    private var goodPies = 0
+    private var rawPies = 0
+    private var burnedPies = 0
+    private var penalizedSparkHits = 0
     private var isAttemptFinished = false
 
     init(
         size: CGSize,
-        certificationLevel _: CertificationLevel = .levelOne,
+        configuration: PieCertificationGameConfiguration,
         onFinished: @escaping (Int) -> Void = { _ in }
     ) {
+        self.configuration = configuration
         self.onFinished = onFinished
         super.init(size: size)
         scaleMode = .aspectFill
@@ -118,7 +142,7 @@ final class PieCertificationScene: SKScene {
         }
 
         remainingTime = max(0, remainingTime - deltaTime)
-        updateTimer()
+        updateTimerLabel()
         updateFire(deltaTime: deltaTime)
         updatePieMovement(deltaTime: deltaTime)
         updateSparks(deltaTime: deltaTime)
@@ -192,22 +216,27 @@ final class PieCertificationScene: SKScene {
         flameIntensities.removeAll()
         activeFlameIndex = 2
         fireCycleElapsed = 0
-        fireCycleDuration = CGFloat.random(in: 0.90...1.65)
+        fireCycleDuration = CGFloat.random(
+            in: configuration.fireCycleDurationRange
+        )
         firePeakIntensity = CGFloat.random(in: 0.58...1.0)
         pieTargetX = size.width / 2
         sparks.removeAll()
-        timeUntilNextSpark = Double.random(in: 1.5...2.5)
+        timeUntilNextSpark = Double.random(in: configuration.sparkIntervalRange)
         sparkWarningRemaining = nil
         pendingSparkOriginX = size.width / 2
         pendingSparkTargetX = size.width / 2
         sparkHitCount = 0
         isDraggingPie = false
         cookingProgress = 0
-        remainingTime = attemptDuration
+        remainingTime = configuration.attemptDuration
         lastUpdateTime = nil
         totalScore = 0
-        completedPies = 0
         perfectPies = 0
+        goodPies = 0
+        rawPies = 0
+        burnedPies = 0
+        penalizedSparkHits = 0
         isAttemptFinished = false
         fireNode.removeAllChildren()
 
@@ -257,7 +286,7 @@ final class PieCertificationScene: SKScene {
         addChild(instruction)
 
         let goal = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        goal.text = "GOAL: \(requiredCompletedPies) PIES • \(requiredPerfectPies) PERFECT"
+        goal.text = "TARGET SCORE: \(configuration.targetScore)"
         goal.fontSize = 13
         goal.fontColor = SKColor(
             red: 1.00,
@@ -269,45 +298,6 @@ final class PieCertificationScene: SKScene {
         goal.zPosition = 4
         addChild(goal)
 
-        buildRemovalZone()
-    }
-
-    private func buildRemovalZone() {
-        let zone = SKShapeNode(
-            rectOf: CGSize(width: 74, height: 178),
-            cornerRadius: 18
-        )
-        zone.fillColor = SKColor(
-            red: 0.12,
-            green: 0.48,
-            blue: 0.23,
-            alpha: 0.30
-        )
-        zone.strokeColor = SKColor(
-            red: 0.24,
-            green: 0.88,
-            blue: 0.38,
-            alpha: 1
-        )
-        zone.lineWidth = 4
-        zone.position = CGPoint(x: 350, y: pieY)
-        zone.zPosition = 0
-        addChild(zone)
-
-        let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        label.text = "REMOVE"
-        label.fontSize = 11
-        label.fontColor = .white
-        label.position = CGPoint(x: 0, y: -70)
-        zone.addChild(label)
-
-        let arrow = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        arrow.text = "→"
-        arrow.fontSize = 34
-        arrow.fontColor = .white
-        arrow.verticalAlignmentMode = .center
-        arrow.position = CGPoint(x: 0, y: 0)
-        zone.addChild(arrow)
     }
 
     private func buildFire() {
@@ -333,21 +323,17 @@ final class PieCertificationScene: SKScene {
     private func buildHUD() {
         timerLabel.fontSize = 24
         timerLabel.fontColor = .white
-        timerLabel.position = CGPoint(x: 65, y: 686)
+        timerLabel.horizontalAlignmentMode = .left
+        timerLabel.position = CGPoint(x: 48, y: 190)
         timerLabel.zPosition = 5
         addChild(timerLabel)
 
-        scoreLabel.fontSize = 19
+        scoreLabel.fontSize = 24
         scoreLabel.fontColor = .white
-        scoreLabel.position = CGPoint(x: 195, y: 686)
+        scoreLabel.horizontalAlignmentMode = .right
+        scoreLabel.position = CGPoint(x: size.width - 48, y: 190)
         scoreLabel.zPosition = 5
         addChild(scoreLabel)
-
-        piesLabel.fontSize = 17
-        piesLabel.fontColor = .white
-        piesLabel.position = CGPoint(x: 318, y: 686)
-        piesLabel.zPosition = 5
-        addChild(piesLabel)
 
         let meter = SKShapeNode(
             rectOf: CGSize(width: 286, height: 34),
@@ -362,7 +348,10 @@ final class PieCertificationScene: SKScene {
 
         let perfectBand = SKShapeNode(
             rectOf: CGSize(
-                width: 274 * (perfectRange.upperBound - perfectRange.lowerBound),
+                width: 274 * (
+                    scoring.perfectRange.upperBound
+                        - scoring.perfectRange.lowerBound
+                ),
                 height: 20
             ),
             cornerRadius: 5
@@ -370,8 +359,11 @@ final class PieCertificationScene: SKScene {
         perfectBand.fillColor = SKColor.green.withAlphaComponent(0.60)
         perfectBand.strokeColor = .clear
         perfectBand.position = CGPoint(
-            x: 58 + 274 * perfectRange.lowerBound
-                + 274 * (perfectRange.upperBound - perfectRange.lowerBound) / 2,
+            x: 58 + 274 * scoring.perfectRange.lowerBound
+                + 274 * (
+                    scoring.perfectRange.upperBound
+                        - scoring.perfectRange.lowerBound
+                ) / 2,
             y: 635
         )
         perfectBand.zPosition = 5
@@ -383,30 +375,15 @@ final class PieCertificationScene: SKScene {
         cookingFill.zPosition = 6
         addChild(cookingFill)
 
-        stateLabel.fontSize = 15
-        stateLabel.fontColor = .white
-        stateLabel.position = CGPoint(x: size.width / 2, y: 600)
-        stateLabel.zPosition = 5
-        addChild(stateLabel)
-
-        scorchLabel.fontSize = 13
-        scorchLabel.fontColor = SKColor(
-            red: 1.00,
-            green: 0.47,
-            blue: 0.16,
-            alpha: 1
-        )
-        scorchLabel.position = CGPoint(x: size.width / 2, y: 575)
-        scorchLabel.zPosition = 5
-        addChild(scorchLabel)
-
         feedbackLabel.fontSize = 25
         feedbackLabel.fontColor = .white
-        feedbackLabel.position = CGPoint(x: size.width / 2, y: 548)
+        feedbackLabel.position = CGPoint(x: size.width / 2, y: 585)
         feedbackLabel.zPosition = 10
         addChild(feedbackLabel)
 
-        updateHUD()
+        updateTimerLabel()
+        updateScoreLabel()
+        updateCookingMeter(with: result(for: cookingProgress))
     }
 
     private func spawnPie() {
@@ -417,7 +394,7 @@ final class PieCertificationScene: SKScene {
         sparks.forEach { $0.removeFromParent() }
         sparks.removeAll()
         sparkWarningRemaining = nil
-        timeUntilNextSpark = Double.random(in: 1.5...2.5)
+        timeUntilNextSpark = Double.random(in: configuration.sparkIntervalRange)
         sparkHitCount = 0
         cookingProgress = 0
         let pie = SKNode()
@@ -455,7 +432,7 @@ final class PieCertificationScene: SKScene {
 
         pieNode = pie
         addChild(pie)
-        updateHUD()
+        updateCookingMeter(with: result(for: cookingProgress))
     }
 
     private func updateFire(deltaTime: TimeInterval) {
@@ -468,7 +445,9 @@ final class PieCertificationScene: SKScene {
                 activeFlameIndex = Int.random(in: flameNodes.indices)
             } while activeFlameIndex == previousIndex
 
-            fireCycleDuration = CGFloat.random(in: 0.90...1.65)
+            fireCycleDuration = CGFloat.random(
+                in: configuration.fireCycleDurationRange
+            )
             firePeakIntensity = CGFloat.random(in: 0.58...1.0)
         }
 
@@ -520,7 +499,9 @@ final class PieCertificationScene: SKScene {
             if updatedWarning <= 0 {
                 launchPendingSpark()
                 sparkWarningRemaining = nil
-                timeUntilNextSpark = Double.random(in: 1.5...2.5)
+                timeUntilNextSpark = Double.random(
+                    in: configuration.sparkIntervalRange
+                )
             } else {
                 sparkWarningRemaining = updatedWarning
             }
@@ -554,13 +535,15 @@ final class PieCertificationScene: SKScene {
     private func beginSparkWarning() {
         guard let pieNode,
               flameNodes.indices.contains(activeFlameIndex) else {
-            timeUntilNextSpark = Double.random(in: 1.5...2.5)
+            timeUntilNextSpark = Double.random(
+                in: configuration.sparkIntervalRange
+            )
             return
         }
 
         pendingSparkOriginX = flameNodes[activeFlameIndex].position.x
         pendingSparkTargetX = pieNode.position.x
-        sparkWarningRemaining = 0.38
+        sparkWarningRemaining = configuration.sparkWarningDuration
 
         let sourceFlame = flameNodes[activeFlameIndex]
         sourceFlame.removeAction(forKey: "spark-warning")
@@ -616,7 +599,9 @@ final class PieCertificationScene: SKScene {
         scorch.zPosition = 10
         pieNode.addChild(scorch)
 
-        feedbackLabel.text = sparkHitCount >= 3 ? "PIE SCORCHED!" : "SPARK HIT!"
+        feedbackLabel.text = sparkHitCount >= scoring.sparkHitsToBurn
+            ? "PIE SCORCHED!"
+            : "SPARK HIT!"
         feedbackLabel.fontColor = .red
         feedbackLabel.alpha = 1
         feedbackLabel.removeAllActions()
@@ -627,8 +612,9 @@ final class PieCertificationScene: SKScene {
             ])
         )
 
+        let currentResult = result(for: cookingProgress)
         updatePieAppearance()
-        updateHUD()
+        updateCookingMeter(with: currentResult)
     }
 
     private func updateCooking(deltaTime: TimeInterval) {
@@ -649,26 +635,30 @@ final class PieCertificationScene: SKScene {
         // strongest, and the quadratic falloff rewards close tracking.
         let heatRate = 0.002 + pow(localHeat, 1.35) * 0.22
         cookingProgress += CGFloat(deltaTime) * heatRate
+        let currentResult = result(for: cookingProgress)
         updatePieAppearance()
-        updateHUD()
+        updateCookingMeter(with: currentResult)
     }
 
     private func updatePieAppearance() {
         let bakedProgress = min(
-            max(cookingProgress / perfectRange.lowerBound, 0),
+            max(cookingProgress / scoring.perfectRange.lowerBound, 0),
             1
         )
         let cookingBurnedProgress = min(
             max(
-                (cookingProgress - perfectRange.upperBound)
-                    / (burnedThreshold - perfectRange.upperBound),
+                (cookingProgress - scoring.perfectRange.upperBound)
+                    / (
+                        scoring.goodRange.upperBound
+                            - scoring.perfectRange.upperBound
+                    ),
                 0
             ),
             1
         )
         let burnedProgress = max(
             cookingBurnedProgress,
-            sparkHitCount >= 3 ? 1 : 0
+            sparkHitCount >= scoring.sparkHitsToBurn ? 1 : 0
         )
 
         rawPieSprite?.alpha = 1 - bakedProgress
@@ -695,10 +685,22 @@ final class PieCertificationScene: SKScene {
         }
 
         let result = result(for: cookingProgress)
-        totalScore += result.points
-        completedPies += 1
-        if result == .perfect {
+        totalScore += scoring.points(
+            for: result,
+            sparkHits: sparkHitCount
+        )
+        if sparkHitCount < scoring.sparkHitsToBurn {
+            penalizedSparkHits += sparkHitCount
+        }
+        switch result {
+        case .perfect:
             perfectPies += 1
+        case .good:
+            goodPies += 1
+        case .raw:
+            rawPies += 1
+        case .burned:
+            burnedPies += 1
         }
 
         feedbackLabel.text = result.rawValue
@@ -717,7 +719,7 @@ final class PieCertificationScene: SKScene {
         rawPieSprite = nil
         bakedPieSprite = nil
         burnedPieSprite = nil
-        updateHUD()
+        updateScoreLabel()
 
         run(
             .sequence([
@@ -730,34 +732,29 @@ final class PieCertificationScene: SKScene {
     }
 
     private func result(for progress: CGFloat) -> PieResult {
-        if sparkHitCount >= 3 {
+        if sparkHitCount >= scoring.sparkHitsToBurn {
             return .burned
         }
 
-        let adjustedProgress = progress + CGFloat(sparkHitCount) * 0.035
-        if adjustedProgress < perfectRange.lowerBound {
-            return .undercooked
-        }
-        if perfectRange.contains(adjustedProgress) {
+        if scoring.perfectRange.contains(progress) {
             return .perfect
         }
-        if adjustedProgress < burnedThreshold {
-            return .overcooked
+        if scoring.goodRange.contains(progress) {
+            return .good
         }
-        return .burned
+        return progress < scoring.goodRange.lowerBound ? .raw : .burned
     }
 
-    private func updateTimer() {
+    private func updateTimerLabel() {
         timerLabel.text = String(format: "0:%02d", max(0, Int(ceil(remainingTime))))
         timerLabel.fontColor = remainingTime <= 10 ? .red : .white
     }
 
-    private func updateHUD() {
-        updateTimer()
+    private func updateScoreLabel() {
         scoreLabel.text = "SCORE \(totalScore)"
-        piesLabel.text = "PIES \(completedPies)"
-        scorchLabel.text = "SCORCHES \(sparkHitCount) / 3"
+    }
 
+    private func updateCookingMeter(with result: PieResult) {
         let visibleProgress = min(cookingProgress, 1.12)
         let width = max(2, 274 * visibleProgress / 1.12)
         cookingFill.path = CGPath(
@@ -766,17 +763,7 @@ final class PieCertificationScene: SKScene {
             cornerHeight: 7,
             transform: nil
         )
-        cookingFill.fillColor = result(for: cookingProgress).color
-
-        if cookingProgress < perfectRange.lowerBound {
-            stateLabel.text = "UNDERCOOKED"
-        } else if perfectRange.contains(cookingProgress) {
-            stateLabel.text = "PERFECT — REMOVE NOW!"
-        } else if cookingProgress < burnedThreshold {
-            stateLabel.text = "OVERCOOKING — REMOVE!"
-        } else {
-            stateLabel.text = "BURNED"
-        }
+        cookingFill.fillColor = result.color
     }
 
     private func finishAttempt() {
@@ -791,7 +778,7 @@ final class PieCertificationScene: SKScene {
 
     private func showResults() {
         let overlay = SKShapeNode(
-            rectOf: CGSize(width: 330, height: 270),
+            rectOf: CGSize(width: 330, height: 390),
             cornerRadius: 26
         )
         overlay.fillColor = SKColor(
@@ -814,19 +801,42 @@ final class PieCertificationScene: SKScene {
         addResultLabel(
             "OVEN SHIFT COMPLETE!",
             fontSize: 25,
-            y: 78,
+            y: 154,
             to: overlay
         )
         addResultLabel(
             "SCORE  \(totalScore)",
             fontSize: 25,
-            y: 28,
+            y: 112,
+            to: overlay
+        )
+
+        let resultRows = [
+            ("PERFECT PIES", perfectPies),
+            ("GOOD PIES", goodPies),
+            ("RAW PIES", rawPies),
+            ("BURNED PIES", burnedPies),
+            ("SPARK PENALTY*", penalizedSparkHits * scoring.sparkHitPoints)
+        ]
+        for (index, result) in resultRows.enumerated() {
+            addResultLabel(
+                "\(result.0):  \(result.1)",
+                fontSize: 16,
+                y: 72 - CGFloat(index * 31),
+                to: overlay
+            )
+        }
+
+        addResultLabel(
+            "*Does not include spark hits to pies",
+            fontSize: 10,
+            y: -94,
             to: overlay
         )
         addResultLabel(
-            "\(perfectPies) perfect • \(completedPies) completed",
-            fontSize: 16,
-            y: -10,
+            "completely burnt out by 3 spark hits.",
+            fontSize: 10,
+            y: -109,
             to: overlay
         )
 
@@ -843,7 +853,7 @@ final class PieCertificationScene: SKScene {
         )
         restart.strokeColor = .white
         restart.lineWidth = 4
-        restart.position = CGPoint(x: 0, y: -82)
+        restart.position = CGPoint(x: 0, y: -155)
         overlay.addChild(restart)
 
         let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
