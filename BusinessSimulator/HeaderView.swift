@@ -12,7 +12,6 @@ struct HeaderView: View {
     let onCalendarTapped: () -> Void
     let onWeatherTapped: () -> Void
     let onMapTapped: () -> Void
-    let onCertificationTapped: () -> Void
 
     private let darkBrown = Color(red: 0.23, green: 0.12, blue: 0.06)
     private let orange = Color(red: 0.88, green: 0.43, blue: 0.08)
@@ -32,13 +31,6 @@ struct HeaderView: View {
             )
 
             weatherButton
-
-            headerButton(
-                title: "Cert",
-                systemImage: "seal.fill",
-                color: .purple,
-                action: onCertificationTapped
-            )
 
             headerButton(
                 title: "Map",

@@ -565,14 +565,19 @@ struct GameRootView: View {
             if selectedArea == .marketing,
                 let product = gameState.productState?.product,
                 let reputation = gameState.reputation,
-                let advertisementState = gameState.advertisementState {
+                let advertisementState = gameState.advertisementState,
+                let certificationState = gameState.certificationState {
                 MarketingView(
                     product: product,
                     reputation: reputation,
                     advertisementState: advertisementState,
+                    certificationState: certificationState,
                     purchaseWorkflow: purchaseWorkflow,
                     simulationDay: gameState.calendar.simulationDay,
-                    soundPlayer: soundPlayer
+                    soundPlayer: soundPlayer,
+                    onCertificationTapped: {
+                        showingCertification = true
+                    }
                 )
                 .ignoresSafeArea()
             }
@@ -613,9 +618,6 @@ struct GameRootView: View {
                         },
                         onMapTapped: {
                             showingLocationMap = true
-                        },
-                        onCertificationTapped: {
-                            showingCertification = true
                         }
                     )
                 }

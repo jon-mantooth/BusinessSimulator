@@ -4,9 +4,11 @@ struct MarketingView: View {
     let product: Product
     let reputation: BusinessReputationState
     let advertisementState: AdvertisementState
+    let certificationState: CertificationState
     let purchaseWorkflow: PurchaseWorkflow
     let simulationDay: Int
     let soundPlayer: SoundPlayer
+    let onCertificationTapped: () -> Void
 
     @State private var showingBusinessReputation = false
     @State private var showingAdvertisement = false
@@ -22,16 +24,20 @@ struct MarketingView: View {
         product: Product,
         reputation: BusinessReputationState,
         advertisementState: AdvertisementState,
+        certificationState: CertificationState,
         purchaseWorkflow: PurchaseWorkflow,
         simulationDay: Int,
-        soundPlayer: SoundPlayer
+        soundPlayer: SoundPlayer,
+        onCertificationTapped: @escaping () -> Void
     ) {
         self.product = product
         self.reputation = reputation
         self.advertisementState = advertisementState
+        self.certificationState = certificationState
         self.purchaseWorkflow = purchaseWorkflow
         self.simulationDay = simulationDay
         self.soundPlayer = soundPlayer
+        self.onCertificationTapped = onCertificationTapped
         _displayedSceneLayers = State(
             initialValue: Self.resolveSceneLayers(
                 productID: product.id,
@@ -69,6 +75,19 @@ struct MarketingView: View {
                         .opacity(incomingMarketingSceneOpacity)
                     }
 
+                    if let achievedLevel = certificationState.achievedLevel {
+                        Image(certificationAssetName(for: achievedLevel))
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 160 * scale)
+                            .id(achievedLevel)
+                            .transition(.opacity)
+                            .position(
+                                x: 700 * scale,
+                                y: 845 * scale
+                            )
+                    }
+
                     marketingButton(
                         title: "Advertisement",
                         systemImage: "megaphone.fill",
@@ -100,7 +119,22 @@ struct MarketingView: View {
                         x: 450 * scale,
                         y: 1_145 * scale
                     )
+
+                    marketingButton(
+                        title: "Certification",
+                        systemImage: "seal.fill",
+                        scale: scale,
+                        action: onCertificationTapped
+                    )
+                    .position(
+                        x: 650 * scale,
+                        y: 965 * scale
+                    )
                 }
+                .animation(
+                    .easeInOut(duration: 0.45),
+                    value: certificationState.achievedLevel
+                )
                 .frame(
                     width: renderedSize.width,
                     height: renderedSize.height
@@ -155,6 +189,15 @@ struct MarketingView: View {
         }
         .onDisappear {
             marketingSceneTransitionTask?.cancel()
+        }
+        .onChange(of: certificationState.achievedLevel) {
+            previousLevel,
+            achievedLevel in
+            guard achievedLevel != nil,
+                  achievedLevel != previousLevel else {
+                return
+            }
+            soundPlayer.play(.upgradeWhoosh)
         }
     }
 
@@ -303,5 +346,18 @@ struct MarketingView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
+    }
+
+    private func certificationAssetName(
+        for level: CertificationLevel
+    ) -> String {
+        switch level {
+        case .levelOne:
+            "level_1_cert"
+        case .levelTwo:
+            "level_2_cert"
+        case .levelThree:
+            "level_3_cert"
+        }
     }
 }
