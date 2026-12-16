@@ -1,5 +1,13 @@
 # Project Guidelines
 
+## iOS testing
+
+- Always run iOS tests on the `Development iPhone 17 Pro` simulator with iOS 26.5.
+- Batch related implementation changes before running tests to reduce repeated simulator permission requests.
+- When practical, run the relevant focused test group once after the related changes are complete rather than after every small edit.
+- Run the full test suite once before shipping a branch.
+- Use a consistent `xcodebuild test` command structure and avoid rediscovering simulator destinations when the required simulator is already known.
+
 ## UI image assets
 
 - Use `Assets.xcassets/SceneElements/EquipmentUI` as the sizing and compression guide for assets placed in any `*_UI` folder.
