@@ -40,7 +40,8 @@ struct EquipmentCatalog {
     let produceCooler: Equipment
 
     func secondaryEquipment(
-        for product: Product
+        for product: Product,
+        maximumSales: Int
     ) -> SecondaryEquipmentCollection {
         let equipment: [Equipment]
 
@@ -83,36 +84,45 @@ struct EquipmentCatalog {
                 var configuredEquipment = equipment
                 configuredEquipment.capacity = secondaryCapacity(
                     for: capacityStrength,
-                    product: product
+                    maximumSales: maximumSales
                 )
                 return configuredEquipment
             }
         )
     }
 
+    func secondaryEquipment(
+        for product: Product
+    ) -> SecondaryEquipmentCollection {
+        secondaryEquipment(
+            for: product,
+            maximumSales: product.standardMaximumSales
+        )
+    }
+
     private func secondaryCapacity(
         for strength: SecondaryCapacityStrength,
-        product: Product
+        maximumSales: Int
     ) -> Int {
         let lowCapacity = max(
             1,
             secondaryCapacitySchedule.capacity(
                 for: .secondaryEquipment(.low),
-                product: product
+                maximumSales: maximumSales
             )
         )
         let mediumCapacity = max(
             lowCapacity + 1,
             secondaryCapacitySchedule.capacity(
                 for: .secondaryEquipment(.medium),
-                product: product
+                maximumSales: maximumSales
             )
         )
         let highCapacity = max(
             mediumCapacity + 1,
             secondaryCapacitySchedule.capacity(
                 for: .secondaryEquipment(.high),
-                product: product
+                maximumSales: maximumSales
             )
         )
 
@@ -127,7 +137,8 @@ struct EquipmentCatalog {
     }
 
     func primaryTiers(
-        for product: Product
+        for product: Product,
+        maximumSales: Int
     ) -> [EquipmentTier] {
         let primaryEquipment: [Equipment]
 
@@ -170,10 +181,20 @@ struct EquipmentCatalog {
                 equipment: [equipment],
                 product: product,
                 capacitySchedule: primaryCapacitySchedule,
+                maximumSales: maximumSales,
                 requiredLocationTier:
                     level <= 3 ? .tierOne : .tierTwo
             )
         }
+    }
+
+    func primaryTiers(
+        for product: Product
+    ) -> [EquipmentTier] {
+        primaryTiers(
+            for: product,
+            maximumSales: product.standardMaximumSales
+        )
     }
 
     init() {
@@ -182,15 +203,15 @@ struct EquipmentCatalog {
             upgrades: [
                 CapacityUpgrade(
                     upgradeID: .secondaryEquipment(.low),
-                    scheduledCapacity: 0.03
+                    scheduledCapacity: 0.03 / 3.00
                 ),
                 CapacityUpgrade(
                     upgradeID: .secondaryEquipment(.medium),
-                    scheduledCapacity: 0.05
+                    scheduledCapacity: 0.05 / 3.00
                 ),
                 CapacityUpgrade(
                     upgradeID: .secondaryEquipment(.high),
-                    scheduledCapacity: 0.07
+                    scheduledCapacity: 0.07 / 3.00
                 )
             ]
         )

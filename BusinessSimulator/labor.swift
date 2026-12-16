@@ -63,28 +63,28 @@ struct Labor: Identifiable, Equatable, Codable, PurchasableItem,
 }
 
 enum LaborCapacityBalance {
-    static let playerBaselineRatio = 1.20
-    static let specialistRatio = 0.90
-    static let sharedWorkerRatio = 0.40
+    static let playerBaselineRatio = 1.20 / 3.30
+    static let specialistRatio = 0.90 / 3.30
+    static let sharedWorkerRatio = 0.40 / 3.30
 
     static func capacity(
         ratio: Double,
-        baseIdealUnitsSold: Int
+        maximumSales: Int
     ) -> Int {
         assert(ratio >= 0)
-        assert(baseIdealUnitsSold > 0)
+        assert(maximumSales > 0)
 
         return Int(
-            (Double(baseIdealUnitsSold) * ratio).rounded()
+            (Double(maximumSales) * ratio).rounded()
         )
     }
 
     static func playerBaselineCapacity(
-        baseIdealUnitsSold: Int
+        maximumSales: Int
     ) -> Int {
         capacity(
             ratio: playerBaselineRatio,
-            baseIdealUnitsSold: baseIdealUnitsSold
+            maximumSales: maximumSales
         )
     }
 }
@@ -183,7 +183,7 @@ final class LaborState: PurchasableState {
 
     init(
         laborCatalog: LaborCollection,
-        baseIdealUnitsSold: Int,
+        maximumSales: Int,
         ownedLabor: LaborCollection = LaborCollection()
     ) {
         let catalogIDs = Set(laborCatalog.labor.map(\.id))
@@ -199,7 +199,7 @@ final class LaborState: PurchasableState {
         self.laborCatalog = laborCatalog
         self.playerBaselineCapacity = LaborCapacityBalance.capacity(
             ratio: LaborCapacityBalance.playerBaselineRatio,
-            baseIdealUnitsSold: baseIdealUnitsSold
+            maximumSales: maximumSales
         )
         self.ownedLabor = ownedLabor
     }

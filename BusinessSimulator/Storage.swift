@@ -74,6 +74,7 @@ struct StorageTier: Identifiable, Equatable {
         storage: Storage,
         product: Product,
         capacitySchedule: CapacitySchedule,
+        maximumSales: Int,
         requiredLocationTier: LocationTierLevel
     ) {
         assert((0...5).contains(level), "Storage tier must be 0 through 5.")
@@ -85,7 +86,7 @@ struct StorageTier: Identifiable, Equatable {
         var configuredStorage = storage
         configuredStorage.capacity = capacitySchedule.capacity(
             for: .tier(upgradeTier),
-            product: product
+            maximumSales: maximumSales
         )
 
         if level == 0 {

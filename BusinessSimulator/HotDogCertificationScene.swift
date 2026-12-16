@@ -1,0 +1,1018 @@
+import SpriteKit
+
+final class HotDogCertificationScene: SKScene {
+    fileprivate enum Topping: String, CaseIterable, Hashable {
+        case ketchup
+        case mustard
+        case relish
+        case onions
+
+        var color: SKColor {
+            switch self {
+            case .ketchup:
+                return SKColor(red: 0.86, green: 0.08, blue: 0.08, alpha: 1)
+            case .mustard:
+                return SKColor(red: 1.00, green: 0.72, blue: 0.05, alpha: 1)
+            case .relish:
+                return SKColor(red: 0.22, green: 0.58, blue: 0.16, alpha: 1)
+            case .onions:
+                return SKColor(red: 0.50, green: 0.26, blue: 0.66, alpha: 1)
+            }
+        }
+
+        var nodeName: String {
+            "topping-\(rawValue)"
+        }
+
+        var toppingTexture: SKTexture {
+            let index: CGFloat
+            switch self {
+            case .ketchup: index = 0
+            case .mustard: index = 1
+            case .relish: index = 2
+            case .onions: index = 3
+            }
+
+            return SKTexture(
+                rect: CGRect(
+                    x: index / 5,
+                    y: 0,
+                    width: 1 / 5,
+                    height: 1
+                ),
+                in: SKTexture(imageNamed: "hotdog_toppings")
+            )
+        }
+    }
+
+    private enum Phase {
+        case study
+        case build
+        case reveal(timeRemaining: TimeInterval)
+        case finished
+    }
+
+    private struct Order {
+        let toppings: Set<Topping>
+    }
+
+    private let configuration: HotDogCertificationGameConfiguration
+    private let onFinished: (Int) -> Void
+    private let revealDuration: TimeInterval = 2.2
+    private let availableToppings = Topping.allCases
+
+    private var orderSlotPositions: [CGPoint] {
+        if configuration.ordersPerRound == 5 {
+            let threeItemXs = [
+                size.width / 6,
+                size.width / 2,
+                size.width * 5 / 6
+            ]
+            let twoItemXs = [size.width / 3, size.width * 2 / 3]
+
+            return threeItemXs.map { CGPoint(x: $0, y: 590) }
+                + twoItemXs.map { CGPoint(x: $0, y: 470) }
+        }
+
+        guard configuration.ordersPerRound > 1 else {
+            return [CGPoint(x: size.width / 2, y: 544)]
+        }
+
+        let edgeInset: CGFloat = 55
+        let availableWidth = size.width - edgeInset * 2
+        let spacing = availableWidth
+            / CGFloat(configuration.ordersPerRound - 1)
+        return (0..<configuration.ordersPerRound).map {
+            CGPoint(
+                x: edgeInset + CGFloat($0) * spacing,
+                y: 544
+            )
+        }
+    }
+
+    private var hotDogSlotPositions: [CGPoint] {
+        if configuration.ordersPerRound == 5 {
+            let threeItemXs = [
+                size.width / 6,
+                size.width / 2,
+                size.width * 5 / 6
+            ]
+            let twoItemXs = [size.width / 3, size.width * 2 / 3]
+
+            return threeItemXs.map { CGPoint(x: $0, y: 375) }
+                + twoItemXs.map { CGPoint(x: $0, y: 330) }
+        }
+
+        return orderSlotPositions.map { CGPoint(x: $0.x, y: 352) }
+    }
+
+    private let timerLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    private let phaseLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    private let scoreLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    private let checkButton = SKShapeNode(
+        rectOf: CGSize(width: 220, height: 48),
+        cornerRadius: 22
+    )
+    private let checkButtonLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    private let clearButton = SKShapeNode(
+        rectOf: CGSize(width: 190, height: 38),
+        cornerRadius: 18
+    )
+    private let clearButtonLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+
+    private var phase: Phase = .study
+    private var orders: [Order] = []
+    private var assembledToppings: [Set<Topping>] = []
+    private var ticketNodes: [HotDogTicketNode] = []
+    private var hotDogNodes: [HotDogAssemblyNode] = []
+    private var toppingButtons: [Topping: SKShapeNode] = [:]
+    private var selectedSlot: Int?
+    private var remainingTime: TimeInterval = 0
+    private var lastUpdateTime: TimeInterval?
+    private var correctCount = 0
+    private var incorrectCount = 0
+
+    private var score: Int {
+        correctCount * configuration.correctOrderPoints
+            + incorrectCount * configuration.incorrectOrderPoints
+    }
+
+    init(
+        size: CGSize,
+        configuration: HotDogCertificationGameConfiguration,
+        onFinished: @escaping (Int) -> Void = { _ in }
+    ) {
+        self.configuration = configuration
+        self.onFinished = onFinished
+        super.init(size: size)
+        scaleMode = .aspectFill
+        backgroundColor = SKColor(
+            red: 0.55,
+            green: 0.10,
+            blue: 0.05,
+            alpha: 1
+        )
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func didMove(to view: SKView) {
+        resetAttempt()
+    }
+
+    override func update(_ currentTime: TimeInterval) {
+        guard let lastUpdateTime else {
+            self.lastUpdateTime = currentTime
+            return
+        }
+
+        let deltaTime = min(currentTime - lastUpdateTime, 0.05)
+        self.lastUpdateTime = currentTime
+
+        if case .finished = phase {
+            return
+        }
+
+        remainingTime = max(0, remainingTime - deltaTime)
+        updateHUD()
+
+        if remainingTime == 0 {
+            switch phase {
+            case .study, .build:
+                finishAttempt()
+                return
+
+            case .reveal, .finished:
+                break
+            }
+        }
+
+        switch phase {
+        case .study:
+            break
+
+        case let .reveal(timeRemaining):
+            let updatedTimeRemaining = timeRemaining - deltaTime
+            if updatedTimeRemaining <= 0 {
+                if remainingTime == 0 {
+                    finishAttempt()
+                } else {
+                    beginRound()
+                }
+            } else {
+                phase = .reveal(timeRemaining: updatedTimeRemaining)
+            }
+
+        case .build, .finished:
+            break
+        }
+    }
+
+    override func touchesBegan(
+        _ touches: Set<UITouch>,
+        with event: UIEvent?
+    ) {
+        guard let location = touches.first?.location(in: self) else {
+            return
+        }
+
+        if case .finished = phase {
+            if containsNode(named: "restart", at: location) {
+                onFinished(score)
+            }
+            return
+        }
+
+        if case .study = phase,
+           containsNode(named: "check-orders", at: location) {
+            beginBuildPhase()
+            return
+        }
+
+        guard case .build = phase else {
+            return
+        }
+
+        if let slot = hotDogSlot(at: location) {
+            selectHotDog(at: slot)
+            return
+        }
+
+        if let topping = topping(at: location) {
+            toggle(topping)
+            return
+        }
+
+        if containsNode(named: "clear-hotdog", at: location) {
+            clearSelectedHotDog()
+            return
+        }
+
+        if containsNode(named: "check-orders", at: location) {
+            evaluateRound()
+        }
+    }
+
+    private func resetAttempt() {
+        removeAllChildren()
+        phase = .study
+        orders.removeAll()
+        assembledToppings = Array(
+            repeating: [],
+            count: configuration.ordersPerRound
+        )
+        ticketNodes.removeAll()
+        hotDogNodes.removeAll()
+        toppingButtons.removeAll()
+        selectedSlot = nil
+        remainingTime = configuration.attemptDuration
+        lastUpdateTime = nil
+        correctCount = 0
+        incorrectCount = 0
+
+        buildBackground()
+        buildHUD()
+        buildToppingButtons()
+        buildClearButton()
+        buildCheckButton()
+        beginRound()
+    }
+
+    private func buildBackground() {
+        let background = SKSpriteNode(
+            imageNamed: "hotdog_certification_background"
+        )
+        background.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        if let textureSize = background.texture?.size() {
+            let scale = max(
+                size.width / textureSize.width,
+                size.height / textureSize.height
+            )
+            background.size = CGSize(
+                width: textureSize.width * scale,
+                height: textureSize.height * scale
+            )
+        }
+        background.zPosition = -20
+        addChild(background)
+    }
+
+    private func buildHUD() {
+        let title = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        title.text = "HOT DOG CERTIFICATION"
+        title.fontSize = 24
+        title.fontColor = SKColor(
+            red: 1.00,
+            green: 0.72,
+            blue: 0.16,
+            alpha: 1
+        )
+        title.position = CGPoint(x: size.width / 2, y: 790)
+        title.zPosition = 10
+        addChild(title)
+
+        phaseLabel.fontSize = 15
+        phaseLabel.fontColor = SKColor(
+            red: 1.00,
+            green: 0.91,
+            blue: 0.66,
+            alpha: 1
+        )
+        phaseLabel.position = CGPoint(x: size.width / 2, y: 759)
+        phaseLabel.zPosition = 10
+        addChild(phaseLabel)
+
+        timerLabel.fontSize = 15
+        timerLabel.fontColor = .white
+        timerLabel.horizontalAlignmentMode = .left
+        timerLabel.position = CGPoint(x: 22, y: 728)
+        timerLabel.zPosition = 10
+        addChild(timerLabel)
+
+        scoreLabel.fontSize = 15
+        scoreLabel.fontColor = .white
+        scoreLabel.horizontalAlignmentMode = .right
+        scoreLabel.position = CGPoint(x: size.width - 70, y: 728)
+        scoreLabel.zPosition = 10
+        addChild(scoreLabel)
+
+        updateHUD()
+    }
+
+    private func buildToppingButtons() {
+        let firstButtonX = size.width / 2
+            - CGFloat(availableToppings.count - 1) * 40
+        for (index, topping) in availableToppings.enumerated() {
+            let button = SKShapeNode(
+                rectOf: CGSize(width: 64, height: 58),
+                cornerRadius: 13
+            )
+            button.name = topping.nodeName
+            button.fillColor = SKColor(
+                red: 0.96,
+                green: 0.90,
+                blue: 0.76,
+                alpha: 0.92
+            )
+            button.strokeColor = topping.color
+            button.lineWidth = 4
+            button.position = CGPoint(
+                x: firstButtonX + CGFloat(index) * 80,
+                y: 250
+            )
+            button.zPosition = 12
+
+            let toppingIcon = SKSpriteNode(texture: topping.toppingTexture)
+            toppingIcon.name = topping.nodeName
+            toppingIcon.size = CGSize(width: 58, height: 58)
+            if topping == .onions {
+                toppingIcon.color = topping.color
+                toppingIcon.colorBlendFactor = 0.28
+            }
+            toppingIcon.zPosition = 2
+            button.addChild(toppingIcon)
+
+            toppingButtons[topping] = button
+            addChild(button)
+        }
+    }
+
+    private func buildCheckButton() {
+        checkButton.name = "check-orders"
+        checkButton.fillColor = SKColor(
+            red: 0.12,
+            green: 0.56,
+            blue: 0.22,
+            alpha: 1
+        )
+        checkButton.strokeColor = .white
+        checkButton.lineWidth = 3
+        checkButton.position = CGPoint(x: size.width / 2, y: 69)
+        checkButton.zPosition = 12
+
+        checkButtonLabel.text = "START BUILDING"
+        checkButtonLabel.fontSize = 19
+        checkButtonLabel.fontColor = .white
+        checkButtonLabel.verticalAlignmentMode = .center
+        checkButtonLabel.name = "check-orders"
+        checkButton.addChild(checkButtonLabel)
+        addChild(checkButton)
+    }
+
+    private func buildClearButton() {
+        clearButton.name = "clear-hotdog"
+        clearButton.fillColor = SKColor(
+            red: 0.72,
+            green: 0.15,
+            blue: 0.10,
+            alpha: 1
+        )
+        clearButton.strokeColor = .white
+        clearButton.lineWidth = 3
+        clearButton.position = CGPoint(x: size.width / 2, y: 139)
+        clearButton.zPosition = 12
+
+        clearButtonLabel.text = "CLEAR ALL TOPPINGS"
+        clearButtonLabel.name = "clear-hotdog"
+        clearButtonLabel.fontSize = 15
+        clearButtonLabel.fontColor = .white
+        clearButtonLabel.verticalAlignmentMode = .center
+        clearButton.addChild(clearButtonLabel)
+        addChild(clearButton)
+    }
+
+    private func beginRound() {
+        phase = .study
+        selectedSlot = nil
+        orders = makeOrders()
+        assembledToppings = Array(
+            repeating: [],
+            count: configuration.ordersPerRound
+        )
+
+        ticketNodes.forEach { $0.removeFromParent() }
+        hotDogNodes.forEach { $0.removeFromParent() }
+        ticketNodes.removeAll()
+        hotDogNodes.removeAll()
+
+        for index in 0..<configuration.ordersPerRound {
+            let ticket = HotDogTicketNode(
+                slot: index,
+                toppings: orders[index].toppings
+            )
+            ticket.position = orderSlotPositions[index]
+            if configuration.ordersPerRound == 5 {
+                ticket.setScale(0.76)
+            }
+            ticket.zPosition = 8
+            ticketNodes.append(ticket)
+            addChild(ticket)
+
+            let hotDog = HotDogAssemblyNode(
+                slot: index,
+                placesSlotNumberBesideHotDog:
+                    configuration.ordersPerRound == 5
+            )
+            hotDog.position = hotDogSlotPositions[index]
+            hotDog.zPosition = 9
+            hotDogNodes.append(hotDog)
+            addChild(hotDog)
+        }
+
+        setControls(enabled: false)
+        checkButton.alpha = 1
+        checkButtonLabel.text = "START BUILDING"
+        phaseLabel.text = "MEMORIZE • TAP WHEN READY"
+    }
+
+    private func beginBuildPhase() {
+        phase = .build
+        let orderNoun = configuration.ordersPerRound == 1 ? "ORDER" : "ORDERS"
+        phaseLabel.text = "BUILD \(configuration.ordersPerRound) \(orderNoun)"
+        setControls(enabled: true)
+        checkButtonLabel.text = "CHECK ORDERS"
+        ticketNodes.forEach { $0.flip(faceUp: false) }
+        selectHotDog(at: 0)
+    }
+
+    private func makeOrders() -> [Order] {
+        (0..<configuration.ordersPerRound).map { _ in
+            let toppingCount = randomToppingCount()
+            let toppings = Set(
+                availableToppings
+                    .shuffled()
+                    .prefix(toppingCount)
+            )
+            return Order(toppings: toppings)
+        }
+    }
+
+    private func randomToppingCount() -> Int {
+        let probabilities = configuration.toppingCountProbabilities
+        let counts = probabilities.keys.sorted()
+        let randomValue = Double.random(in: 0..<1)
+        var cumulativeProbability = 0.0
+
+        for count in counts {
+            cumulativeProbability += probabilities[count, default: 0]
+            if randomValue < cumulativeProbability {
+                return count
+            }
+        }
+
+        // Validation ensures the probabilities total 1.0. This fallback only
+        // protects against floating-point rounding at the upper boundary.
+        return counts.last!
+    }
+
+    private func selectHotDog(at slot: Int) {
+        selectedSlot = slot
+        for (index, node) in hotDogNodes.enumerated() {
+            node.setSelected(index == slot)
+        }
+        refreshToppingButtons()
+    }
+
+    private func toggle(_ topping: Topping) {
+        guard let selectedSlot else {
+            return
+        }
+
+        if assembledToppings[selectedSlot].contains(topping) {
+            assembledToppings[selectedSlot].remove(topping)
+        } else {
+            assembledToppings[selectedSlot].insert(topping)
+        }
+
+        hotDogNodes[selectedSlot].update(
+            toppings: assembledToppings[selectedSlot]
+        )
+        refreshToppingButtons()
+    }
+
+    private func clearSelectedHotDog() {
+        guard let selectedSlot else {
+            return
+        }
+
+        assembledToppings[selectedSlot].removeAll()
+        hotDogNodes[selectedSlot].update(toppings: [])
+        refreshToppingButtons()
+    }
+
+    private func refreshToppingButtons() {
+        for (topping, button) in toppingButtons {
+            let isSelected = selectedSlot.map {
+                assembledToppings[$0].contains(topping)
+            } ?? false
+            button.fillColor = isSelected
+                ? topping.color.withAlphaComponent(0.88)
+                : SKColor(
+                    red: 0.96,
+                    green: 0.90,
+                    blue: 0.76,
+                    alpha: 0.92
+                )
+        }
+    }
+
+    private func evaluateRound() {
+        guard case .build = phase else {
+            return
+        }
+
+        phase = .reveal(timeRemaining: revealDuration)
+        setControls(enabled: false)
+
+        var unmatchedOrderIndices = Array(orders.indices)
+        var matchedOrderIndices: Set<Int> = []
+        var matchedHotDogIndices: Set<Int> = []
+
+        for hotDogIndex in assembledToppings.indices {
+            let toppings = assembledToppings[hotDogIndex]
+            guard let unmatchedIndex = unmatchedOrderIndices.firstIndex(
+                where: { orders[$0].toppings == toppings }
+            ) else {
+                continue
+            }
+
+            let matchedOrderIndex = unmatchedOrderIndices.remove(
+                at: unmatchedIndex
+            )
+            matchedOrderIndices.insert(matchedOrderIndex)
+            matchedHotDogIndices.insert(hotDogIndex)
+        }
+
+        let roundCorrect = matchedHotDogIndices.count
+        correctCount += roundCorrect
+        incorrectCount += assembledToppings.count - roundCorrect
+
+        for index in ticketNodes.indices {
+            ticketNodes[index].showResult(
+                isCorrect: matchedOrderIndices.contains(index)
+            )
+        }
+
+        for index in hotDogNodes.indices {
+            hotDogNodes[index].showResult(
+                isCorrect: matchedHotDogIndices.contains(index)
+            )
+        }
+
+        phaseLabel.text = "\(roundCorrect) OF \(configuration.ordersPerRound) CORRECT"
+        updateHUD()
+    }
+
+    private func finishAttempt() {
+        phase = .finished
+        setControls(enabled: false)
+
+        let dimmer = SKShapeNode(rectOf: size)
+        dimmer.fillColor = SKColor(white: 0, alpha: 0.68)
+        dimmer.strokeColor = .clear
+        dimmer.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        dimmer.zPosition = 40
+        addChild(dimmer)
+
+        let card = SKShapeNode(
+            rectOf: CGSize(width: 320, height: 285),
+            cornerRadius: 28
+        )
+        card.fillColor = SKColor(
+            red: 1.00,
+            green: 0.91,
+            blue: 0.69,
+            alpha: 1
+        )
+        card.strokeColor = SKColor(
+            red: 0.65,
+            green: 0.10,
+            blue: 0.04,
+            alpha: 1
+        )
+        card.lineWidth = 6
+        card.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        card.zPosition = 41
+        addChild(card)
+
+        let title = resultLabel(
+            text: "SHIFT COMPLETE!",
+            fontSize: 27,
+            y: 87
+        )
+        card.addChild(title)
+
+        let correct = resultLabel(
+            text: "CORRECT: \(correctCount)",
+            fontSize: 22,
+            y: 37
+        )
+        correct.fontColor = SKColor(
+            red: 0.08,
+            green: 0.48,
+            blue: 0.13,
+            alpha: 1
+        )
+        card.addChild(correct)
+
+        let incorrect = resultLabel(
+            text: "INCORRECT: \(incorrectCount)",
+            fontSize: 18,
+            y: 1
+        )
+        incorrect.fontColor = SKColor(
+            red: 0.73,
+            green: 0.08,
+            blue: 0.05,
+            alpha: 1
+        )
+        card.addChild(incorrect)
+
+        card.addChild(
+            resultLabel(
+                text: "SCORE: \(score)",
+                fontSize: 20,
+                y: -40
+            )
+        )
+
+        let restart = SKShapeNode(
+            rectOf: CGSize(width: 190, height: 48),
+            cornerRadius: 22
+        )
+        restart.name = "restart"
+        restart.fillColor = SKColor(
+            red: 0.12,
+            green: 0.56,
+            blue: 0.22,
+            alpha: 1
+        )
+        restart.strokeColor = .white
+        restart.lineWidth = 3
+        restart.position = CGPoint(x: 0, y: -98)
+        card.addChild(restart)
+
+        let restartLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        restartLabel.text = "CONTINUE"
+        restartLabel.name = "restart"
+        restartLabel.fontSize = 18
+        restartLabel.fontColor = .white
+        restartLabel.verticalAlignmentMode = .center
+        restart.addChild(restartLabel)
+    }
+
+    private func resultLabel(
+        text: String,
+        fontSize: CGFloat,
+        y: CGFloat
+    ) -> SKLabelNode {
+        let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        label.text = text
+        label.fontSize = fontSize
+        label.fontColor = SKColor(
+            red: 0.22,
+            green: 0.12,
+            blue: 0.05,
+            alpha: 1
+        )
+        label.position = CGPoint(x: 0, y: y)
+        return label
+    }
+
+    private func updateHUD() {
+        timerLabel.text = "TIME \(Int(ceil(remainingTime)))"
+        scoreLabel.text = "SCORE \(score)"
+    }
+
+    private func setControls(enabled: Bool) {
+        toppingButtons.values.forEach {
+            $0.alpha = enabled ? 1 : 0.80
+        }
+        clearButton.alpha = enabled ? 1 : 0.48
+        checkButton.alpha = enabled ? 1 : 0.48
+    }
+
+    private func hotDogSlot(at location: CGPoint) -> Int? {
+        hotDogNodes.firstIndex {
+            $0.calculateAccumulatedFrame()
+                .insetBy(dx: -10, dy: -14)
+                .contains(location)
+        }
+    }
+
+    private func topping(at location: CGPoint) -> Topping? {
+        let names = Set(nodes(at: location).compactMap { nodeName(from: $0) })
+        return availableToppings.first {
+            names.contains($0.nodeName)
+        }
+    }
+
+    private func containsNode(named name: String, at location: CGPoint) -> Bool {
+        nodes(at: location).contains { nodeName(from: $0) == name }
+    }
+
+    private func nodeName(from node: SKNode) -> String? {
+        var current: SKNode? = node
+        while let candidate = current {
+            if let name = candidate.name {
+                return name
+            }
+            current = candidate.parent
+        }
+        return nil
+    }
+}
+
+private final class HotDogTicketNode: SKNode {
+    private let slot: Int
+    private let toppings: Set<HotDogCertificationScene.Topping>
+    private let card = SKShapeNode(
+        rectOf: CGSize(width: 108, height: 142),
+        cornerRadius: 10
+    )
+
+    init(
+        slot: Int,
+        toppings: Set<HotDogCertificationScene.Topping>
+    ) {
+        self.slot = slot
+        self.toppings = toppings
+        super.init()
+        buildCard(faceUp: true)
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func flip(faceUp: Bool) {
+        let close = SKAction.scaleX(to: 0.03, duration: 0.15)
+        close.timingMode = .easeIn
+        let swap = SKAction.run { [weak self] in
+            self?.buildCard(faceUp: faceUp)
+        }
+        let open = SKAction.scaleX(to: 1, duration: 0.15)
+        open.timingMode = .easeOut
+        run(.sequence([close, swap, open]))
+    }
+
+    func showResult(isCorrect: Bool) {
+        let close = SKAction.scaleX(to: 0.03, duration: 0.15)
+        close.timingMode = .easeIn
+        let swap = SKAction.run { [weak self] in
+            guard let self else { return }
+            self.buildCard(faceUp: true)
+            self.card.strokeColor = isCorrect ? .systemGreen : .systemRed
+            self.card.lineWidth = 6
+
+            let result = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+            result.text = isCorrect ? "✓" : "✕"
+            result.fontColor = isCorrect ? .systemGreen : .systemRed
+            result.fontSize = 24
+            result.position = CGPoint(x: 0, y: -59)
+            result.zPosition = 5
+            self.addChild(result)
+        }
+        let open = SKAction.scaleX(to: 1, duration: 0.15)
+        open.timingMode = .easeOut
+        run(.sequence([close, swap, open]))
+    }
+
+    private func buildCard(faceUp: Bool) {
+        removeAllChildren()
+        card.removeAllChildren()
+        card.fillColor = faceUp
+            ? SKColor(red: 1.00, green: 0.96, blue: 0.82, alpha: 0.96)
+            : SKColor(red: 0.73, green: 0.10, blue: 0.05, alpha: 0.96)
+        card.strokeColor = SKColor(
+            red: 0.30,
+            green: 0.18,
+            blue: 0.08,
+            alpha: 1
+        )
+        card.lineWidth = 3
+        addChild(card)
+
+        let header = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        header.text = faceUp ? "ORDER \(slot + 1)" : "ORDER \(slot + 1)"
+        header.fontSize = 14
+        header.fontColor = faceUp
+            ? SKColor(red: 0.30, green: 0.12, blue: 0.05, alpha: 1)
+            : .white
+        header.position = CGPoint(x: 0, y: 47)
+        addChild(header)
+
+        guard faceUp else {
+            let memory = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+            memory.text = "?"
+            memory.fontSize = 48
+            memory.fontColor = SKColor(white: 1, alpha: 0.88)
+            memory.position = CGPoint(x: 0, y: -20)
+            addChild(memory)
+            return
+        }
+
+        let orderedHotDog = HotDogAssemblyNode(
+            slot: slot,
+            showsSlotNumber: false
+        )
+        orderedHotDog.update(toppings: toppings)
+        orderedHotDog.setScale(0.82)
+        orderedHotDog.position = CGPoint(x: 0, y: -7)
+        addChild(orderedHotDog)
+    }
+}
+
+private final class HotDogAssemblyNode: SKNode {
+    private let slot: Int
+    private let showsSlotNumber: Bool
+    private let placesSlotNumberBesideHotDog: Bool
+    private let selectionRing = SKShapeNode(
+        rectOf: CGSize(width: 116, height: 78),
+        cornerRadius: 18
+    )
+    private let toppingContainer = SKNode()
+
+    init(
+        slot: Int,
+        showsSlotNumber: Bool = true,
+        placesSlotNumberBesideHotDog: Bool = false
+    ) {
+        self.slot = slot
+        self.showsSlotNumber = showsSlotNumber
+        self.placesSlotNumberBesideHotDog = placesSlotNumberBesideHotDog
+        super.init()
+        name = "hotdog-\(slot)"
+        buildHotDog()
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func setSelected(_ selected: Bool) {
+        selectionRing.isHidden = !selected
+        setScale(selected ? 1.05 : 1)
+    }
+
+    func showResult(isCorrect: Bool) {
+        selectionRing.isHidden = false
+        selectionRing.strokeColor = isCorrect ? .systemGreen : .systemRed
+        selectionRing.lineWidth = 6
+        setScale(1)
+    }
+
+    func update(toppings: Set<HotDogCertificationScene.Topping>) {
+        toppingContainer.removeAllChildren()
+
+        // Sauces span almost the full sausage so they remain visible at both
+        // ends even when the chopped toppings are added above them.
+        if toppings.contains(.ketchup) {
+            toppingContainer.addChild(
+                sauceLine(
+                    color: HotDogCertificationScene.Topping.ketchup.color,
+                    y: 5
+                )
+            )
+        }
+
+        if toppings.contains(.mustard) {
+            toppingContainer.addChild(
+                sauceLine(
+                    color: HotDogCertificationScene.Topping.mustard.color,
+                    y: -5
+                )
+            )
+        }
+
+        // Relish occupies only the lower half of the center section. Onions
+        // occupy only the upper half, so both remain distinct when combined.
+        if toppings.contains(.relish) {
+            for index in 0..<8 {
+                let relish = SKShapeNode(circleOfRadius: 3)
+                relish.fillColor = HotDogCertificationScene.Topping.relish.color
+                relish.strokeColor = .clear
+                relish.position = CGPoint(
+                    x: -28 + CGFloat(index) * 8,
+                    y: index.isMultiple(of: 2) ? -3 : -9
+                )
+                toppingContainer.addChild(relish)
+            }
+        }
+
+        if toppings.contains(.onions) {
+            for index in 0..<6 {
+                let onion = SKShapeNode(rectOf: CGSize(width: 7, height: 7))
+                onion.fillColor = SKColor(
+                    red: 0.76,
+                    green: 0.58,
+                    blue: 0.84,
+                    alpha: 1
+                )
+                onion.strokeColor = HotDogCertificationScene.Topping.onions.color
+                onion.lineWidth = 1
+                onion.position = CGPoint(
+                    x: -25 + CGFloat(index) * 10,
+                    y: index.isMultiple(of: 2) ? 3 : 9
+                )
+                toppingContainer.addChild(onion)
+            }
+        }
+    }
+
+    private func buildHotDog() {
+        selectionRing.fillColor = .clear
+        selectionRing.strokeColor = SKColor(
+            red: 1.00,
+            green: 0.78,
+            blue: 0.10,
+            alpha: 1
+        )
+        selectionRing.lineWidth = 5
+        selectionRing.isHidden = true
+        selectionRing.zPosition = -2
+        addChild(selectionRing)
+
+        let hotDog = SKSpriteNode(imageNamed: "hotdog_plain")
+        hotDog.size = CGSize(width: 106, height: 53)
+        hotDog.zPosition = 1
+        addChild(hotDog)
+
+        toppingContainer.zPosition = 3
+        addChild(toppingContainer)
+
+        if showsSlotNumber {
+            let number = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+            number.text = "\(slot + 1)"
+            number.fontSize = 14
+            number.fontColor = .white
+            number.position = placesSlotNumberBesideHotDog
+                ? CGPoint(x: -58, y: -6)
+                : CGPoint(x: 0, y: -38)
+            addChild(number)
+        }
+    }
+
+    private func sauceLine(color: SKColor, y: CGFloat) -> SKShapeNode {
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: -42, y: y))
+        for index in 1...12 {
+            path.addLine(
+                to: CGPoint(
+                    x: -42 + CGFloat(index) * 7,
+                    y: y + (index.isMultiple(of: 2) ? 4 : -4)
+                )
+            )
+        }
+        let line = SKShapeNode(path: path)
+        line.strokeColor = color
+        line.lineWidth = 4
+        line.lineCap = .round
+        return line
+    }
+}

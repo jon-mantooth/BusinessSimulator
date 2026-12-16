@@ -148,11 +148,8 @@ extension SalesAnalyticsTests {
     }
 
     @Test
-    func maximumCapacityUsesCentralizedTierFiveSchedule() {
-        let expectedCapacity = ProductionCapacityBalance.schedule.capacity(
-            for: .tier(.tierFive),
-            product: salesAnalyticsProduct
-        )
+    func maximumCapacityUsesProductsStandardMaximumSales() {
+        let expectedCapacity = salesAnalyticsProduct.standardMaximumSales
         let analytics = SalesAnalytics(product: salesAnalyticsProduct)
 
         #expect(analytics.maximumOperationalCapacity == expectedCapacity)

@@ -33,6 +33,12 @@ final class EnvironmentDepartment: Department {
         return marketSize
     }
 
+    func calculateMaximumMarketSize() -> Double {
+        dimensions.reduce(1.0) {
+            $0 * $1.calculateMaximumMarketSize()
+        }
+    }
+
     func calculateSalesLimits() -> [SalesLimit] {
         dimensions.flatMap { $0.calculateSalesLimits() }
     }

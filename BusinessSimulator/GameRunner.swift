@@ -25,6 +25,17 @@ struct GameRunner {
             startingBalance: self.gameState.finance.actualBalance
         )
     }
+
+    func calculateMaximumSales() -> Int {
+        let maximumMarketSizeMultiplier = departments.reduce(1.0) {
+            $0 * $1.calculateMaximumMarketSize()
+        }
+
+        return MaximumSalesBalance.maximumSales(
+            for: gameState.productState!.product,
+            maximumMarketSizeMultiplier: maximumMarketSizeMultiplier
+        )
+    }
     
     func simulateDay() -> DaySummary {
         var demand = 1.0

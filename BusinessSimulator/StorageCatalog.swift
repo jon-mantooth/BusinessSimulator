@@ -11,11 +11,11 @@ struct StorageCatalog {
         capacitySchedule = CapacitySchedule(
             upgrades: [
                 CapacityUpgrade(upgradeID: .tier(.tierZero), scheduledCapacity: 0),
-                CapacityUpgrade(upgradeID: .tier(.tierOne), scheduledCapacity: 2.30),
-                CapacityUpgrade(upgradeID: .tier(.tierTwo), scheduledCapacity: 2.55),
-                CapacityUpgrade(upgradeID: .tier(.tierThree), scheduledCapacity: 2.80),
-                CapacityUpgrade(upgradeID: .tier(.tierFour), scheduledCapacity: 3.05),
-                CapacityUpgrade(upgradeID: .tier(.tierFive), scheduledCapacity: 3.30)
+                CapacityUpgrade(upgradeID: .tier(.tierOne), scheduledCapacity: 2.30 / 3.30),
+                CapacityUpgrade(upgradeID: .tier(.tierTwo), scheduledCapacity: 2.55 / 3.30),
+                CapacityUpgrade(upgradeID: .tier(.tierThree), scheduledCapacity: 2.80 / 3.30),
+                CapacityUpgrade(upgradeID: .tier(.tierFour), scheduledCapacity: 3.05 / 3.30),
+                CapacityUpgrade(upgradeID: .tier(.tierFive), scheduledCapacity: 1.00)
             ]
         )
 
@@ -137,7 +137,10 @@ struct StorageCatalog {
         ]
     }
 
-    func tiers(for product: Product) -> [StorageTier] {
+    func tiers(
+        for product: Product,
+        maximumSales: Int
+    ) -> [StorageTier] {
         let items: [Storage]
         switch product.id {
         case .pies:
@@ -157,9 +160,17 @@ struct StorageCatalog {
                 storage: storage,
                 product: product,
                 capacitySchedule: capacitySchedule,
+                maximumSales: maximumSales,
                 requiredLocationTier: level <= 1 ? .tierOne : .tierTwo
             )
         }
+    }
+
+    func tiers(for product: Product) -> [StorageTier] {
+        tiers(
+            for: product,
+            maximumSales: product.standardMaximumSales
+        )
     }
 
 }

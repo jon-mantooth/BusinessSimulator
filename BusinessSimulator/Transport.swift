@@ -383,6 +383,26 @@ final class TransportDimension: Dimension {
         )
     }
 
+    func calculateMaximumMarketSize() -> Double {
+        let maximumPrimaryProgress = transportState.primaryTiers
+            .map(\.trackProgress)
+            .max()
+            ?? 0.0
+        let maximumSecondaryProgress = transportState.secondaryTiers
+            .map(\.trackProgress)
+            .max()
+            ?? 0.0
+        let maximumTargetMultiplier = 1.0
+            + TransportState.locationTwoBaseIncrease
+            + maximumPrimaryProgress
+            + maximumSecondaryProgress
+
+        return SimulationBalance.marketSize.multiplier(
+            weight: Self.marketSizeWeight,
+            targetMultiplier: maximumTargetMultiplier
+        )
+    }
+
     func calculateWeeklyCosts(
         summary: DaySummary,
         multiplier: Double

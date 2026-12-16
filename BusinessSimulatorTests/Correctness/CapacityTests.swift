@@ -23,13 +23,13 @@ extension CapacityTests {
         #expect(
             schedule.capacity(
                 for: upgradeID,
-                idealUnitsSold: 3
+                maximumSales: 3
             ) == 2
         )
     }
 
     @Test(arguments: capacityProductIDs)
-    func scheduleUsesProductsIdealUnitSales(productID: ProductID) {
+    func scheduleUsesProductsStandardMaximumSales(productID: ProductID) {
         let product = ProductCatalog().product(for: productID)
         let upgrade = CapacityUpgrade(
             upgradeID: .laborBaseline,
@@ -43,7 +43,7 @@ extension CapacityTests {
         )
         let expectedCapacity = Int(
             (
-                Double(product.idealUnitsSold)
+                Double(product.standardMaximumSales)
                     * upgrade.scheduledCapacity
             ).rounded()
         )
@@ -72,11 +72,11 @@ extension CapacityTests {
             #expect(
                 ordered.capacity(
                     for: upgrade.upgradeID,
-                    idealUnitsSold: 47
+                    maximumSales: 47
                 )
                     == reversed.capacity(
                         for: upgrade.upgradeID,
-                        idealUnitsSold: 47
+                        maximumSales: 47
                     )
             )
         }
@@ -274,7 +274,7 @@ extension CapacityTests {
         let labor = catalog.labor(for: product)
         let state = LaborState(
             laborCatalog: LaborCollection(labor: labor),
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
         let expectedBaseline = catalog.capacitySchedule.capacity(
             for: .laborBaseline,

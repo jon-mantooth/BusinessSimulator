@@ -36,6 +36,7 @@ final class GameState {
     var laborState: LaborState?
     var storageState: StorageState?
     var transportState: TransportState?
+    var certificationState: CertificationState?
     var businessHours: BusinessHours?
     var production: Production?
     var distribution: Distribution?
@@ -45,6 +46,7 @@ final class GameState {
     var pendingUpgrades: [PendingUpgrade] = []
     var upgradeTracker = UpgradeTracker()
     var simulationSummary : SimulationSummary = SimulationSummary()
+    private(set) var maximumSales: Int?
 
     var departments: [any Department] {
         guard let production,
@@ -157,28 +159,53 @@ final class GameState {
             )
         )
 
+        self.transportState = TransportState(
+            tiers: TransportCatalog().tiers(for: product)
+        )
+        self.certificationState = CertificationState(
+            product: product.id,
+            startDate: self.calendar.currentDate
+        )
+
+        let maximumMarketSizeDimensions = BusinessDimensions
+            .createMaximumMarketSizeDimensions(gameState: self)
+        let maximumSales = MaximumSalesBalance.maximumSales(
+            for: product,
+            maximumMarketSizeMultiplier:
+                maximumMarketSizeDimensions.maximumMarketSizeMultiplier
+        )
+        self.maximumSales = maximumSales
+
         let equipmentCatalog = EquipmentCatalog()
         self.equipmentState = EquipmentState(
-            primaryTiers: equipmentCatalog.primaryTiers(for: product),
+            primaryTiers: equipmentCatalog.primaryTiers(
+                for: product,
+                maximumSales: maximumSales
+            ),
             secondaryEquipmentCatalog:
-                equipmentCatalog.secondaryEquipment(for: product)
+                equipmentCatalog.secondaryEquipment(
+                    for: product,
+                    maximumSales: maximumSales
+                )
         )
 
         let laborCatalog = LaborCatalog()
         self.laborState = LaborState(
             laborCatalog: LaborCollection(
-                labor: laborCatalog.labor(for: product)
+                labor: laborCatalog.labor(
+                    for: product,
+                    maximumSales: maximumSales
+                )
             ),
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: maximumSales
         )
 
         let storageCatalog = StorageCatalog()
         self.storageState = StorageState(
-            tiers: storageCatalog.tiers(for: product)
-        )
-
-        self.transportState = TransportState(
-            tiers: TransportCatalog().tiers(for: product)
+            tiers: storageCatalog.tiers(
+                for: product,
+                maximumSales: maximumSales
+            )
         )
         
         let dimensions = BusinessDimensions.create(
@@ -372,11 +399,61 @@ final class GameState {
             purchasedAdvertisementIDs: purchasedAdvertisementIDs
         )
 
+        let transportTiers = TransportCatalog().tiers(for: product)
+        let savedActiveTransport = gameSave.transportState.activeTransport
+        let savedTransportItems = [
+            (savedActiveTransport.primary, TransportTrack.primary),
+            (savedActiveTransport.secondary, TransportTrack.secondary)
+        ]
+
+        guard savedTransportItems.allSatisfy({ entry in
+            let (savedItem, track) = entry
+            guard let savedItem else { return true }
+            return transportTiers.contains {
+                $0.track == track
+                    && $0.level == savedItem.tierLevel
+                    && $0.transport.id == savedItem.id
+            }
+        }),
+        savedActiveTransport.secondary == nil
+            || savedActiveTransport.primary != nil else {
+            throw GameStateRestoreError.invalidTransportData
+        }
+
+        transportState = TransportState(
+            tiers: transportTiers,
+            activeTransport: savedActiveTransport
+        )
+        certificationState = CertificationState(
+            product: product.id,
+            startDate: gameSave.certificationState.startDate,
+            achievedLevel: gameSave.certificationState.achievedLevel,
+            lastAttemptDate: gameSave.certificationState.lastAttemptDate,
+            lastCompletedOperatingPeriodNumber:
+                gameSave.certificationState
+                    .lastCompletedOperatingPeriodNumber
+        )
+
+        let maximumMarketSizeDimensions = BusinessDimensions
+            .createMaximumMarketSizeDimensions(gameState: self)
+        let maximumSales = MaximumSalesBalance.maximumSales(
+            for: product,
+            maximumMarketSizeMultiplier:
+                maximumMarketSizeDimensions.maximumMarketSizeMultiplier
+        )
+        self.maximumSales = maximumSales
+
         let equipmentCatalog = EquipmentCatalog()
         let secondaryEquipmentCatalog =
-            equipmentCatalog.secondaryEquipment(for: product)
+            equipmentCatalog.secondaryEquipment(
+                for: product,
+                maximumSales: maximumSales
+            )
 
-        let primaryTiers = equipmentCatalog.primaryTiers(for: product)
+        let primaryTiers = equipmentCatalog.primaryTiers(
+            for: product,
+            maximumSales: maximumSales
+        )
         let savedActiveEquipment =
             gameSave.equipmentState.activePrimaryEquipment
         let savedOwnedEquipment =
@@ -410,7 +487,10 @@ final class GameState {
         )
 
         let laborCatalog = LaborCollection(
-            labor: LaborCatalog().labor(for: product)
+            labor: LaborCatalog().labor(
+                for: product,
+                maximumSales: maximumSales
+            )
         )
         let savedOwnedLabor = gameSave.laborState.ownedLabor
         let laborCatalogIDs = Set(laborCatalog.labor.map(\.id))
@@ -423,11 +503,14 @@ final class GameState {
 
         laborState = LaborState(
             laborCatalog: laborCatalog,
-            baseIdealUnitsSold: product.idealUnitsSold,
+            maximumSales: maximumSales,
             ownedLabor: savedOwnedLabor
         )
 
-        let storageTiers = StorageCatalog().tiers(for: product)
+        let storageTiers = StorageCatalog().tiers(
+            for: product,
+            maximumSales: maximumSales
+        )
         let savedActiveStorage = gameSave.storageState.activeStorage
         guard storageTiers.contains(where: {
             $0.level == savedActiveStorage.tierLevel
@@ -439,32 +522,6 @@ final class GameState {
         storageState = StorageState(
             tiers: storageTiers,
             activeStorage: savedActiveStorage
-        )
-
-        let transportTiers = TransportCatalog().tiers(for: product)
-        let savedActiveTransport = gameSave.transportState.activeTransport
-        let savedTransportItems = [
-            (savedActiveTransport.primary, TransportTrack.primary),
-            (savedActiveTransport.secondary, TransportTrack.secondary)
-        ]
-
-        guard savedTransportItems.allSatisfy({ entry in
-            let (savedItem, track) = entry
-            guard let savedItem else { return true }
-            return transportTiers.contains {
-                $0.track == track
-                    && $0.level == savedItem.tierLevel
-                    && $0.transport.id == savedItem.id
-            }
-        }),
-        savedActiveTransport.secondary == nil
-            || savedActiveTransport.primary != nil else {
-            throw GameStateRestoreError.invalidTransportData
-        }
-
-        transportState = TransportState(
-            tiers: transportTiers,
-            activeTransport: savedActiveTransport
         )
 
         pendingBusinessEvents = gameSave.pendingBusinessEvents

@@ -32,12 +32,14 @@ struct GameRootView: View {
     @State private var showingCalendar = false
     @State private var showingWeather = false
     @State private var showingLocationMap = false
+    @State private var showingCertification = false
     @State private var selectedMapLocation: Location?
     @State private var relocationWarning: GamePopupType?
     @State private var hasSavedGame = false
     @State private var showingNewJourneyConfirmation = false
     @State private var showingLoadError = false
     @State private var showingSaveError = false
+    @State private var showingCertificationSaveError = false
     @State private var selectedArea: GameArea = .gameMode
     @State private var playedDepartmentSounds: Set<GameArea> = []
     @State private var isEditingPrice = false
@@ -45,6 +47,7 @@ struct GameRootView: View {
 
     let productCatalog = ProductCatalog()
     let locationCatalog = LocationCatalog()
+    let certificationCatalog = CertificationCatalog()
     let locationSceneResolver = LocationSceneResolver()
     let simulationAudioResolver = SimulationAudioResolver()
 
@@ -60,6 +63,38 @@ struct GameRootView: View {
             gameState: gameState,
             saveRepository: saveRepository
         )
+    }
+
+    private var certificationWorkflow: CertificationWorkflow? {
+        guard let certificationState = gameState.certificationState,
+              let targetLevel = certificationState.targetLevel,
+              let configuration = certificationCatalog.configuration(
+                for: certificationState.product,
+                level: targetLevel
+              ) else {
+            return nil
+        }
+
+        return CertificationWorkflow(
+            gameState: gameState,
+            certificationState: certificationState,
+            configuration: configuration,
+            saveRepository: saveRepository
+        )
+    }
+
+    private func completeCertification(
+        passed: Bool,
+        using workflow: CertificationWorkflow
+    ) {
+        switch workflow.complete(passed: passed) {
+        case .completed:
+            hasSavedGame = true
+        case .notPassed:
+            break
+        case .saveFailed:
+            showingCertificationSaveError = true
+        }
     }
 
     private func relocationRequest(
@@ -530,14 +565,19 @@ struct GameRootView: View {
             if selectedArea == .marketing,
                 let product = gameState.productState?.product,
                 let reputation = gameState.reputation,
-                let advertisementState = gameState.advertisementState {
+                let advertisementState = gameState.advertisementState,
+                let certificationState = gameState.certificationState {
                 MarketingView(
                     product: product,
                     reputation: reputation,
                     advertisementState: advertisementState,
+                    certificationState: certificationState,
                     purchaseWorkflow: purchaseWorkflow,
                     simulationDay: gameState.calendar.simulationDay,
-                    soundPlayer: soundPlayer
+                    soundPlayer: soundPlayer,
+                    onCertificationTapped: {
+                        showingCertification = true
+                    }
                 )
                 .ignoresSafeArea()
             }
@@ -660,6 +700,28 @@ struct GameRootView: View {
             }
 
             DayTransitionOverlay(message: dayTransitionState.message)
+
+            if showingCertification,
+               let certificationWorkflow,
+               let gameConfiguration = certificationCatalog.gameConfiguration(
+                   for: certificationWorkflow.configuration.productID,
+                   level: certificationWorkflow.configuration.level
+               ) {
+                CertificationView(
+                    certificationWorkflow: certificationWorkflow,
+                    gameConfiguration: gameConfiguration,
+                    onClose: {
+                        showingCertification = false
+                    },
+                    onCertificationFinished: { passed in
+                        completeCertification(
+                            passed: passed,
+                            using: certificationWorkflow
+                        )
+                    }
+                )
+                .zIndex(20)
+            }
 
             if showingLocationMap,
                let locationState = gameState.locationState {
@@ -801,6 +863,16 @@ struct GameRootView: View {
         } message: {
             Text(
                 "The day was not completed because your game could not be saved. Please try again."
+            )
+        }
+        .alert(
+            "Unable to Save Certification",
+            isPresented: $showingCertificationSaveError
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(
+                "Your certification level was not changed because the result could not be saved. Please try again."
             )
         }
     }

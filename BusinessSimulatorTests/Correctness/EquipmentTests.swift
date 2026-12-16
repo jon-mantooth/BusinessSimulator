@@ -315,7 +315,7 @@ extension EquipmentTests {
             ProductCatalog().products.first { $0.id == .pies }
         )
         let baselineCapacity = ProductionCapacityBalance.baseCapacity(
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
         let dailyBenefit = UpgradePricing.calculateDailyBenefit(
             tierLevel: 1,
@@ -343,7 +343,7 @@ extension EquipmentTests {
         )
         let addedCapacity = 10
         let baselineCapacity = ProductionCapacityBalance.baseCapacity(
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
         let totalCapacity = baselineCapacity + addedCapacity
         let expectedPrice = Double(totalCapacity)
@@ -371,7 +371,7 @@ extension EquipmentTests {
             ProductCatalog().products.first { $0.id == .pies }
         )
         let baselineCapacity = ProductionCapacityBalance.baseCapacity(
-            baseIdealUnitsSold: product.idealUnitsSold
+            maximumSales: product.standardMaximumSales
         )
         let smallerBenefit = UpgradePricing.calculateDailyBenefit(
             tierLevel: 1,

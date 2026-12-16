@@ -375,6 +375,61 @@ struct DepartmentSceneResolverTests {
     // MARK: - Marketing Scene
 
     @Test
+    func marketingResolverSelectsCertificateForAchievedLevel() throws {
+        for productID in productIDs {
+            for level in [
+                CertificationLevel.levelOne,
+                .levelTwo,
+                .levelThree
+            ] {
+                let layers = DepartmentSceneResolver.assets(
+                    for: productID,
+                    department: .marketing,
+                    replacementAssetLevels: [
+                        ReplacementSceneAssetLevel(
+                            dimension: .certification,
+                            level: level.rawValue
+                        )
+                    ],
+                    cumulativeAssetItems: []
+                )
+                let certificateLayer = try #require(
+                    layers.first { $0.layerOrder == 300 }
+                )
+                let certificate = try #require(
+                    certificateLayer.assets.first
+                )
+
+                #expect(certificateLayer.assets.count == 1)
+                #expect(
+                    certificate.id
+                        == "certification-level-\(level.rawValue)"
+                )
+                #expect(
+                    certificate.imageName
+                        == "level_\(level.rawValue)_cert"
+                )
+            }
+        }
+    }
+
+    @Test
+    func marketingResolverOmitsCertificateWhenNoLevelIsRequested() {
+        let layers = DepartmentSceneResolver.assets(
+            for: .pies,
+            department: .marketing,
+            replacementAssetLevels: [],
+            cumulativeAssetItems: []
+        )
+
+        #expect(
+            !assetIDs(in: layers).contains {
+                $0.hasPrefix("certification-level-")
+            }
+        )
+    }
+
+    @Test
     func everyPurchasableAdvertisementHasApplicableMarketingSceneAsset() throws {
         let sceneCatalog = MarketingSceneCatalog()
 

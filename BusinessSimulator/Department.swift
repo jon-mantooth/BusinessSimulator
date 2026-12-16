@@ -11,6 +11,8 @@ protocol Department {
 
     func calculateMarketSize() -> Double
 
+    func calculateMaximumMarketSize() -> Double
+
     func calculateSalesLimits() -> [SalesLimit]
     
     func calculateDailyCosts(
@@ -36,6 +38,10 @@ extension Department {
     }
 
     func calculateMarketSize() -> Double {
+        return 1.0
+    }
+
+    func calculateMaximumMarketSize() -> Double {
         return 1.0
     }
 

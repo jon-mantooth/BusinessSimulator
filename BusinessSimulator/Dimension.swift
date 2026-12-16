@@ -13,36 +13,45 @@ enum PaymentSchedule: String, Codable, Hashable {
     case weekly
 }
 
-/// Defines primary equipment's capacity progression. Location Tier 1 equipment
-/// grows from 90% to 210% of ideal unit sales, while Location Tier 2 equipment
-/// extends capacity to 330%.
+/// Defines primary equipment's share of maximum potential sales. Primary
+/// equipment supplies 91% at its final tier; additive secondary equipment
+/// supplies the remainder.
 enum ProductionCapacityBalance {
+
+    private static let primaryTargetShare = 0.91
+    private static let legacyCapacityTarget = 3.30
+
+    private static func normalizedPrimaryShare(
+        _ legacyRatio: Double
+    ) -> Double {
+        legacyRatio / legacyCapacityTarget * primaryTargetShare
+    }
 
     static let schedule = CapacitySchedule(
         upgrades: [
             CapacityUpgrade(
                 upgradeID: .tier(.tierZero),
-                scheduledCapacity: 0.90
+                scheduledCapacity: normalizedPrimaryShare(0.90)
             ),
             CapacityUpgrade(
                 upgradeID: .tier(.tierOne),
-                scheduledCapacity: 1.30
+                scheduledCapacity: normalizedPrimaryShare(1.30)
             ),
             CapacityUpgrade(
                 upgradeID: .tier(.tierTwo),
-                scheduledCapacity: 1.70
+                scheduledCapacity: normalizedPrimaryShare(1.70)
             ),
             CapacityUpgrade(
                 upgradeID: .tier(.tierThree),
-                scheduledCapacity: 2.10
+                scheduledCapacity: normalizedPrimaryShare(2.10)
             ),
             CapacityUpgrade(
                 upgradeID: .tier(.tierFour),
-                scheduledCapacity: 2.70
+                scheduledCapacity: normalizedPrimaryShare(2.70)
             ),
             CapacityUpgrade(
                 upgradeID: .tier(.tierFive),
-                scheduledCapacity: 3.30
+                scheduledCapacity: primaryTargetShare
             )
         ]
     )
@@ -55,21 +64,21 @@ enum ProductionCapacityBalance {
     )
 
     static func baseCapacity(
-        baseIdealUnitsSold: Int
+        maximumSales: Int
     ) -> Int {
         schedule.capacity(
             for: .tier(.tierZero),
-            idealUnitsSold: baseIdealUnitsSold
+            maximumSales: maximumSales
         )
     }
 
     /// Returns the cumulative capacity increase above the 90% baseline after
     /// reaching the supplied primary-equipment tier.
     static func expectedCapacityIncrease(
-        baseIdealUnitsSold: Int,
+        maximumSales: Int,
         tierLevel: Int
     ) -> Int {
-        assert(baseIdealUnitsSold > 0)
+        assert(maximumSales > 0)
         assert((0...totalTiers).contains(tierLevel))
 
         guard let tier = UpgradeTierLevel(rawValue: tierLevel) else {
@@ -78,10 +87,10 @@ enum ProductionCapacityBalance {
 
         return schedule.capacity(
             for: .tier(tier),
-            idealUnitsSold: baseIdealUnitsSold
+            maximumSales: maximumSales
         ) - schedule.capacity(
             for: .tier(.tierZero),
-            idealUnitsSold: baseIdealUnitsSold
+            maximumSales: maximumSales
         )
     }
 }
@@ -126,6 +135,8 @@ protocol Dimension {
 
     func calculateMarketSize() -> Double
 
+    func calculateMaximumMarketSize() -> Double
+
     func calculateSalesLimits() -> [SalesLimit]
     
     func calculateDailyCosts(
@@ -151,6 +162,10 @@ extension Dimension {
     }
 
     func calculateMarketSize() -> Double {
+        return 1.0
+    }
+
+    func calculateMaximumMarketSize() -> Double {
         return 1.0
     }
 
@@ -219,7 +234,9 @@ struct BusinessDimensions {
     static func create(
         gameState: GameState
     ) -> BusinessDimensions {
-        let product = gameState.productState!.product
+        let maximumMarketSizeDimensions = createMaximumMarketSizeDimensions(
+            gameState: gameState
+        )
 
         return BusinessDimensions(
             production: [
@@ -237,7 +254,22 @@ struct BusinessDimensions {
                 StorageDimension(
                     storageState: gameState.storageState!,
                     locationState: gameState.locationState!
-                ),
+                )
+            ] + maximumMarketSizeDimensions.distribution,
+            marketing: maximumMarketSizeDimensions.marketing,
+            environment: maximumMarketSizeDimensions.environment
+        )
+    }
+
+    /// Builds every dimension that can affect maximum market size without
+    /// requiring capacity-providing state. This lets GameState calculate the
+    /// maximum-sales denominator before equipment, labor, and storage are
+    /// configured, while keeping dimension registration in one place.
+    static func createMaximumMarketSizeDimensions(
+        gameState: GameState
+    ) -> MaximumMarketSizeDimensions {
+        MaximumMarketSizeDimensions(
+            distribution: [
                 TransportDimension(
                     transportState: gameState.transportState!,
                     locationState: gameState.locationState!
@@ -251,6 +283,9 @@ struct BusinessDimensions {
                 AdvertisementDimension(
                     advertisementState: gameState.advertisementState!,
                     businessHours: gameState.businessHours!
+                ),
+                CertificationDimension(
+                    certificationState: gameState.certificationState!
                 )
             ],
             environment: [
@@ -264,6 +299,22 @@ struct BusinessDimensions {
                 )
             ]
         )
+    }
+}
+
+struct MaximumMarketSizeDimensions {
+    let distribution: [any Dimension]
+    let marketing: [any Dimension]
+    let environment: [any Dimension]
+
+    var all: [any Dimension] {
+        distribution + marketing + environment
+    }
+
+    var maximumMarketSizeMultiplier: Double {
+        all.reduce(1.0) {
+            $0 * $1.calculateMaximumMarketSize()
+        }
     }
 }
 

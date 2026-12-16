@@ -4,9 +4,11 @@ struct MarketingView: View {
     let product: Product
     let reputation: BusinessReputationState
     let advertisementState: AdvertisementState
+    let certificationState: CertificationState
     let purchaseWorkflow: PurchaseWorkflow
     let simulationDay: Int
     let soundPlayer: SoundPlayer
+    let onCertificationTapped: () -> Void
 
     @State private var showingBusinessReputation = false
     @State private var showingAdvertisement = false
@@ -22,21 +24,27 @@ struct MarketingView: View {
         product: Product,
         reputation: BusinessReputationState,
         advertisementState: AdvertisementState,
+        certificationState: CertificationState,
         purchaseWorkflow: PurchaseWorkflow,
         simulationDay: Int,
-        soundPlayer: SoundPlayer
+        soundPlayer: SoundPlayer,
+        onCertificationTapped: @escaping () -> Void
     ) {
         self.product = product
         self.reputation = reputation
         self.advertisementState = advertisementState
+        self.certificationState = certificationState
         self.purchaseWorkflow = purchaseWorkflow
         self.simulationDay = simulationDay
         self.soundPlayer = soundPlayer
+        self.onCertificationTapped = onCertificationTapped
         _displayedSceneLayers = State(
             initialValue: Self.resolveSceneLayers(
                 productID: product.id,
                 purchasedAdvertisementIDs:
-                    advertisementState.purchasedAdvertisementIDs
+                    advertisementState.purchasedAdvertisementIDs,
+                achievedCertificationLevel:
+                    certificationState.achievedLevel
             )
         )
     }
@@ -100,6 +108,17 @@ struct MarketingView: View {
                         x: 450 * scale,
                         y: 1_145 * scale
                     )
+
+                    marketingButton(
+                        title: "Certification",
+                        systemImage: "seal.fill",
+                        scale: scale,
+                        action: onCertificationTapped
+                    )
+                    .position(
+                        x: 650 * scale,
+                        y: 965 * scale
+                    )
                 }
                 .frame(
                     width: renderedSize.width,
@@ -156,6 +175,15 @@ struct MarketingView: View {
         .onDisappear {
             marketingSceneTransitionTask?.cancel()
         }
+        .onChange(of: certificationState.achievedLevel) {
+            previousLevel,
+            achievedLevel in
+            guard achievedLevel != nil,
+                  achievedLevel != previousLevel else {
+                return
+            }
+            scheduleMarketingSceneUpdate()
+        }
     }
 
     @ViewBuilder
@@ -206,7 +234,9 @@ struct MarketingView: View {
         let updatedSceneLayers = Self.resolveSceneLayers(
             productID: product.id,
             purchasedAdvertisementIDs:
-                advertisementState.purchasedAdvertisementIDs
+                advertisementState.purchasedAdvertisementIDs,
+            achievedCertificationLevel:
+                certificationState.achievedLevel
         )
         guard sceneAssetIDs(in: updatedSceneLayers)
                 != sceneAssetIDs(in: displayedSceneLayers) else {
@@ -247,12 +277,20 @@ struct MarketingView: View {
 
     private static func resolveSceneLayers(
         productID: ProductID,
-        purchasedAdvertisementIDs: [String]
+        purchasedAdvertisementIDs: [String],
+        achievedCertificationLevel: CertificationLevel?
     ) -> [DepartmentSceneLayer] {
         DepartmentSceneResolver.assets(
             for: productID,
             department: .marketing,
-            replacementAssetLevels: [],
+            replacementAssetLevels: achievedCertificationLevel.map {
+                [
+                    ReplacementSceneAssetLevel(
+                        dimension: .certification,
+                        level: $0.rawValue
+                    )
+                ]
+            } ?? [],
             cumulativeAssetItems: [
                 CumulativeSceneAssetItems(
                     dimension: .advertisement,
@@ -304,4 +342,5 @@ struct MarketingView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(title)
     }
+
 }

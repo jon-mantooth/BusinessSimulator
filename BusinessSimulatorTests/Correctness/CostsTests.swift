@@ -389,7 +389,7 @@ private func makeLaborDimensionForCosts(
     let labor = LaborCatalog().labor(for: product)
     let state = LaborState(
         laborCatalog: LaborCollection(labor: labor),
-        baseIdealUnitsSold: product.idealUnitsSold
+        maximumSales: product.standardMaximumSales
     )
 
     for worker in labor.prefix(ownedWorkerCount) {

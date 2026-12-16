@@ -285,6 +285,89 @@ private let progressionTestAllocations = [
     )
 ]
 
+// MARK: - Certification
+
+extension MarketSizeTests {
+
+    @Test
+    func uncertifiedBusinessHasNoCertificationMarketSizeBenefit() {
+        let dimension = makeCertificationDimension(achievedLevel: nil)
+
+        #expect(dimension.calculateMarketSize() == 1.0)
+    }
+
+    @Test
+    func certificationLevelsUseCumulativeMarketSizeProgression() {
+        let levelOne = makeCertificationDimension(
+            achievedLevel: .levelOne
+        )
+        let levelTwo = makeCertificationDimension(
+            achievedLevel: .levelTwo
+        )
+        let levelThree = makeCertificationDimension(
+            achievedLevel: .levelThree
+        )
+
+        #expect(
+            levelOne.calculateMarketSize()
+                == CertificationDimension.levelOneMultiplier
+        )
+        #expect(
+            levelTwo.calculateMarketSize()
+                == CertificationDimension.levelTwoMultiplier
+        )
+        #expect(
+            levelThree.calculateMarketSize()
+                == CertificationDimension.levelThreeMultiplier
+        )
+    }
+
+    @Test
+    func certificationOnlyAffectsMarketSize() {
+        let dimension = makeCertificationDimension(
+            achievedLevel: .levelThree
+        )
+
+        #expect(dimension.calculateDemand() == 1.0)
+        #expect(dimension.calculateSalesLimits().isEmpty)
+    }
+
+    @Test
+    func maximumCertificationBenefitIsThirtyPercent() {
+        let dimension = makeCertificationDimension(achievedLevel: nil)
+
+        #expect(dimension.calculateMaximumMarketSize() == 1.30)
+    }
+
+    @Test
+    func certificationExpandsFullyUpgradedMarketSizeToThreePointNine() {
+        let fullyUpgradedPermanentMarketSize =
+            SimulationBalance.marketSize.targetMultiplier
+        let certificationMultiplier =
+            CertificationDimension.maximumMarketSizeMultiplier
+
+        #expect(
+            abs(
+                fullyUpgradedPermanentMarketSize
+                    * certificationMultiplier
+                    - 3.90
+            ) < 0.000_001
+        )
+    }
+}
+
+private func makeCertificationDimension(
+    achievedLevel: CertificationLevel?
+) -> CertificationDimension {
+    CertificationDimension(
+        certificationState: CertificationState(
+            product: .pies,
+            startDate: Date(timeIntervalSince1970: 0),
+            achievedLevel: achievedLevel
+        )
+    )
+}
+
 // MARK: - Total Market Size Allocation
 
 extension MarketSizeTests {
