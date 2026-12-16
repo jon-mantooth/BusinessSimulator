@@ -72,10 +72,41 @@ struct HotDogCertificationGameConfiguration {
     }
 }
 
+struct PieCertificationGameConfiguration {
+    let level: CertificationLevel
+    let attemptDuration: TimeInterval
+    let fireCycleDurationRange: ClosedRange<CGFloat>
+    let sparkIntervalRange: ClosedRange<TimeInterval>
+    let sparkWarningDuration: TimeInterval
+    let targetScore: Int
+
+    init(
+        level: CertificationLevel,
+        attemptDuration: TimeInterval,
+        fireCycleDurationRange: ClosedRange<CGFloat>,
+        sparkIntervalRange: ClosedRange<TimeInterval>,
+        sparkWarningDuration: TimeInterval,
+        targetScore: Int
+    ) {
+        precondition(attemptDuration > 0)
+        precondition(fireCycleDurationRange.lowerBound > 0)
+        precondition(sparkIntervalRange.lowerBound > 0)
+        precondition(sparkWarningDuration > 0)
+        precondition(targetScore > 0)
+
+        self.level = level
+        self.attemptDuration = attemptDuration
+        self.fireCycleDurationRange = fireCycleDurationRange
+        self.sparkIntervalRange = sparkIntervalRange
+        self.sparkWarningDuration = sparkWarningDuration
+        self.targetScore = targetScore
+    }
+}
+
 enum CertificationGameConfiguration {
     case hotDogs(HotDogCertificationGameConfiguration)
     case smoothies(SmoothieCertificationGameConfiguration)
-    case pies(CertificationLevel)
+    case pies(PieCertificationGameConfiguration)
 }
 
 struct CertificationConfiguration {
@@ -95,6 +126,9 @@ struct CertificationCatalog {
     ]
     private let hotDogGameConfigurations: [
         CertificationLevel: HotDogCertificationGameConfiguration
+    ]
+    private let pieGameConfigurations: [
+        CertificationLevel: PieCertificationGameConfiguration
     ]
 
     init() {
@@ -164,6 +198,33 @@ struct CertificationCatalog {
             )
         ]
 
+        pieGameConfigurations = [
+            .levelOne: PieCertificationGameConfiguration(
+                level: .levelOne,
+                attemptDuration: 45,
+                fireCycleDurationRange: 0.90...1.65,
+                sparkIntervalRange: 1.5...2.5,
+                sparkWarningDuration: 0.38,
+                targetScore: 10
+            ),
+            .levelTwo: PieCertificationGameConfiguration(
+                level: .levelTwo,
+                attemptDuration: 45,
+                fireCycleDurationRange: 0.75...1.35,
+                sparkIntervalRange: 1.2...2.0,
+                sparkWarningDuration: 0.32,
+                targetScore: 20
+            ),
+            .levelThree: PieCertificationGameConfiguration(
+                level: .levelThree,
+                attemptDuration: 45,
+                fireCycleDurationRange: 0.60...1.10,
+                sparkIntervalRange: 0.9...1.6,
+                sparkWarningDuration: 0.26,
+                targetScore: 30
+            )
+        ]
+
         configurations = [
             .hotDogs: [
                 .levelOne: CertificationConfiguration(
@@ -189,7 +250,7 @@ struct CertificationCatalog {
                     level: .levelOne,
                     price: 100,
                     attemptCount: 3,
-                    targetScore: 300
+                    targetScore: 10
                 )
             ]
         ]
@@ -218,7 +279,10 @@ struct CertificationCatalog {
             }
             return .smoothies(configuration)
         case .pies:
-            return .pies(level)
+            guard let configuration = pieGameConfigurations[level] else {
+                return nil
+            }
+            return .pies(configuration)
         }
     }
 }
