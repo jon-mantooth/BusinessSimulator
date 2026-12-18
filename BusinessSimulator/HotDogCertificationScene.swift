@@ -652,6 +652,8 @@ final class HotDogCertificationTutorialScene: SKScene {
     }
 
     private let presentation: Presentation
+    private let correctOrderPoints: Int
+    private let incorrectOrderPoints: Int
     private let demonstrationRecipes: [
         [HotDogCertificationScene.Topping]
     ] = [
@@ -668,8 +670,15 @@ final class HotDogCertificationTutorialScene: SKScene {
         HotDogCertificationScene.Topping: SKShapeNode
     ] = [:]
 
-    init(size: CGSize, presentation: Presentation) {
+    init(
+        size: CGSize,
+        presentation: Presentation,
+        correctOrderPoints: Int,
+        incorrectOrderPoints: Int
+    ) {
         self.presentation = presentation
+        self.correctOrderPoints = correctOrderPoints
+        self.incorrectOrderPoints = incorrectOrderPoints
         super.init(size: size)
         scaleMode = .aspectFill
         backgroundColor = SKColor(
@@ -751,6 +760,35 @@ final class HotDogCertificationTutorialScene: SKScene {
         hotDogNodes = board.hotDogNodes
         toppingButtons = board.toppingButtons
 
+        let correctIcon = scorecardHotDog()
+        let incorrectIcon = scorecardHotDog()
+        let scorecard = CertificationScorecardNode(
+            rows: [
+                .init(
+                    title: "Correct",
+                    points: correctOrderPoints,
+                    icon: correctIcon
+                ),
+                .init(
+                    title: "Incorrect",
+                    points: incorrectOrderPoints,
+                    icon: incorrectIcon,
+                    showsStrikeThrough: true
+                )
+            ]
+        )
+        scorecard.position = CGPoint(x: size.width / 2, y: 710)
+        scorecard.zPosition = 30
+        scorecard.setScale(0)
+        addChild(scorecard)
+        scorecard.run(
+            .sequence([
+                .wait(forDuration: 0.65),
+                .scale(to: 1.05, duration: 0.22),
+                .scale(to: 1, duration: 0.10)
+            ])
+        )
+
         run(
             .sequence([
                 .wait(forDuration: 0.35),
@@ -761,6 +799,15 @@ final class HotDogCertificationTutorialScene: SKScene {
                 }
             ])
         )
+    }
+
+    private func scorecardHotDog() -> HotDogAssemblyNode {
+        let hotDog = HotDogAssemblyNode(
+            slot: 0,
+            showsSlotNumber: false
+        )
+        hotDog.update(toppings: [.mustard, .ketchup, .relish])
+        return hotDog
     }
 
     private func startRepeatingBuildDemonstration() {

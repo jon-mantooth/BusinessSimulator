@@ -559,7 +559,9 @@ struct CertificationView: View {
             case "hotdog-study-orders":
                 tutorialScene = HotDogCertificationTutorialScene(
                     size: CGSize(width: 390, height: 844),
-                    presentation: .studyOrders
+                    presentation: .studyOrders,
+                    correctOrderPoints: hotDogScoring.correct,
+                    incorrectOrderPoints: hotDogScoring.incorrect
                 )
 
             case "certification-background":
@@ -575,13 +577,17 @@ struct CertificationView: View {
             case "hotdog-build-orders":
                 tutorialScene = HotDogCertificationTutorialScene(
                     size: CGSize(width: 390, height: 844),
-                    presentation: .buildOrders
+                    presentation: .buildOrders,
+                    correctOrderPoints: hotDogScoring.correct,
+                    incorrectOrderPoints: hotDogScoring.incorrect
                 )
 
             case "hotdog-results":
                 tutorialScene = HotDogCertificationTutorialScene(
                     size: CGSize(width: 390, height: 844),
-                    presentation: .results
+                    presentation: .results,
+                    correctOrderPoints: hotDogScoring.correct,
+                    incorrectOrderPoints: hotDogScoring.incorrect
                 )
 
             default:
@@ -589,6 +595,17 @@ struct CertificationView: View {
                 tutorialScene = nil
             }
         }
+    }
+
+    private var hotDogScoring: (correct: Int, incorrect: Int) {
+        guard case let .hotDogs(configuration) = gameConfiguration else {
+            assertionFailure("Hot Dog tutorial requested for another product")
+            return (5, -2)
+        }
+        return (
+            configuration.correctOrderPoints,
+            configuration.incorrectOrderPoints
+        )
     }
 
     private func startCertification() {
