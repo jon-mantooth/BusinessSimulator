@@ -267,31 +267,10 @@ final class SmoothieCertificationScene: SKScene {
             y: buttonY
         )
 
-        let pourButton = SKShapeNode(
-            rectOf: CGSize(width: 146, height: 54),
-            cornerRadius: 17
+        pourControl = SmoothieCertificationSceneBuilder.addPourControl(
+            to: self,
+            y: 454
         )
-        pourButton.name = "pour-control"
-        pourButton.fillColor = SKColor(
-            red: 0.18,
-            green: 0.62,
-            blue: 0.34,
-            alpha: 1
-        )
-        pourButton.strokeColor = .white
-        pourButton.lineWidth = 4
-        pourButton.position = CGPoint(x: size.width / 2, y: 454)
-        pourButton.zPosition = 6
-        addChild(pourButton)
-        pourControl = pourButton
-
-        let pourLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        pourLabel.name = "pour-control"
-        pourLabel.text = "HOLD TO POUR"
-        pourLabel.fontSize = 15
-        pourLabel.fontColor = .white
-        pourLabel.verticalAlignmentMode = .center
-        pourButton.addChild(pourLabel)
         updateFlavorSelectionAppearance()
     }
 
@@ -485,30 +464,16 @@ final class SmoothieCertificationScene: SKScene {
             return
         }
 
-        let clampedEndY = min(endY, spoutBottomY - 4)
-        let height = max(8, spoutBottomY - clampedEndY)
-        let stream = streamNode ?? SKShapeNode()
-        stream.path = CGPath(
-            roundedRect: CGRect(
-                x: -6.5,
-                y: -height / 2,
-                width: 13,
-                height: height
-            ),
-            cornerWidth: 6,
-            cornerHeight: 6,
-            transform: nil
-        )
         let pourColor = SmoothieCertificationSceneBuilder.blendedColor(
             for: activePourFlavors
         )
-        stream.fillColor = pourColor.withAlphaComponent(0.90)
-        stream.strokeColor = pourColor
-        stream.position = CGPoint(
-            x: spoutX,
-            y: clampedEndY + height / 2
+        let stream = SmoothieCertificationSceneBuilder.configureStream(
+            streamNode,
+            endY: endY,
+            color: pourColor,
+            spoutX: spoutX,
+            spoutBottomY: spoutBottomY
         )
-        stream.zPosition = 4
 
         if stream.parent == nil {
             streamNode = stream
@@ -776,6 +741,7 @@ final class SmoothieCertificationTutorialScene: SKScene {
     enum Presentation {
         case observeRecipe
         case selectFlavors
+        case perfectPour
     }
 
     private let presentation: Presentation
@@ -785,6 +751,8 @@ final class SmoothieCertificationTutorialScene: SKScene {
         SmoothieCertificationScene.Flavor: SKShapeNode
     ] = [:]
     private var selectedFlavors: Set<SmoothieCertificationScene.Flavor> = []
+    private var pourControl: SKShapeNode?
+    private var streamNode: SKShapeNode?
 
     init(size: CGSize, presentation: Presentation) {
         self.presentation = presentation
@@ -821,6 +789,23 @@ final class SmoothieCertificationTutorialScene: SKScene {
                 y: 575
             )
             showRecipeCup(demonstratesFlavorSelection: true)
+
+        case .perfectPour:
+            flavorButtons = SmoothieCertificationSceneBuilder.addFlavorButtons(
+                to: self,
+                y: 575
+            )
+            selectedFlavors = [.strawberry, .mango]
+            SmoothieCertificationSceneBuilder.updateFlavorButtons(
+                flavorButtons,
+                selectedFlavors: selectedFlavors,
+                isPouring: false
+            )
+            pourControl = SmoothieCertificationSceneBuilder.addPourControl(
+                to: self,
+                y: 454
+            )
+            showPerfectPourCup()
         }
     }
 
@@ -838,18 +823,7 @@ final class SmoothieCertificationTutorialScene: SKScene {
             .strawberry,
             .mango
         ]
-        let recipeTitle = SmoothieCertificationScene.Flavor.allCases
-            .filter(recipe.contains)
-            .map(\.emoji)
-            .joined(separator: " + ")
-        let cup = SmoothieCupNode(
-            requiredFlavorNames: Set(recipe.map(\.rawValue)),
-            requiredFlavorTitle: recipeTitle,
-            requiredFlavorColor:
-                SmoothieCertificationSceneBuilder.blendedColor(for: recipe),
-            size: cupSize,
-            targetFill: 0.80
-        )
+        let cup = makeCup(recipe: recipe)
         cup.position = CGPoint(x: -cupSize.width, y: conveyorY + 61)
         cup.zPosition = 5
         addChild(cup)
@@ -916,6 +890,117 @@ final class SmoothieCertificationTutorialScene: SKScene {
                 },
                 .scale(to: 0.95, duration: 0.16)
             ])
+        )
+    }
+
+    private func showPerfectPourCup() {
+        streamNode?.removeFromParent()
+        streamNode = nil
+        pourControl?.setScale(1)
+
+        let recipe: Set<SmoothieCertificationScene.Flavor> = [
+            .strawberry,
+            .mango
+        ]
+        let cup = makeCup(recipe: recipe)
+        cup.position = CGPoint(x: -cupSize.width, y: conveyorY + 61)
+        cup.zPosition = 5
+        addChild(cup)
+
+        let travelDuration: TimeInterval = 7.5
+        cup.run(
+            .sequence([
+                .moveTo(
+                    x: size.width + cupSize.width,
+                    duration: travelDuration
+                ),
+                .run { [weak self] in
+                    cup.removeFromParent()
+                    self?.run(
+                        .sequence([
+                            .wait(forDuration: 0.45),
+                            .run { [weak self] in
+                                self?.showPerfectPourCup()
+                            }
+                        ])
+                    )
+                }
+            ])
+        )
+
+        run(
+            .sequence([
+                .wait(forDuration: 3.43),
+                .run { [weak self] in
+                    self?.beginPerfectPour(into: cup, recipe: recipe)
+                }
+            ])
+        )
+    }
+
+    private func beginPerfectPour(
+        into cup: SmoothieCupNode,
+        recipe: Set<SmoothieCertificationScene.Flavor>
+    ) {
+        let pourColor = SmoothieCertificationSceneBuilder.blendedColor(
+            for: recipe
+        )
+        pourControl?.run(.scale(to: 0.92, duration: 0.10))
+        let stream = SmoothieCertificationSceneBuilder.configureStream(
+            nil,
+            endY: cup.position.y + cupSize.height / 2,
+            color: pourColor,
+            spoutX: size.width / 2,
+            spoutBottomY: 421
+        )
+        streamNode = stream
+        addChild(stream)
+
+        var previousElapsed: CGFloat = 0
+        cup.run(
+            .sequence([
+                .customAction(withDuration: 0.64) { _, elapsed in
+                    let delta = max(0, elapsed - previousElapsed)
+                    previousElapsed = elapsed
+                    _ = cup.pour(
+                        amount: 1.25 * delta,
+                        flavorNames: Set(recipe.map(\.rawValue)),
+                        color: pourColor
+                    )
+                },
+                .run { [weak self] in
+                    let remainingFill = max(0, 0.80 - cup.fillAmount)
+                    if remainingFill > 0 {
+                        _ = cup.pour(
+                            amount: remainingFill,
+                            flavorNames: Set(recipe.map(\.rawValue)),
+                            color: pourColor
+                        )
+                    }
+                    self?.streamNode?.removeFromParent()
+                    self?.streamNode = nil
+                    self?.pourControl?.run(
+                        .scale(to: 1, duration: 0.10)
+                    )
+                }
+            ])
+        )
+    }
+
+    private func makeCup(
+        recipe: Set<SmoothieCertificationScene.Flavor>
+    ) -> SmoothieCupNode {
+        let recipeTitle = SmoothieCertificationScene.Flavor.allCases
+            .filter(recipe.contains)
+            .map(\.emoji)
+            .joined(separator: " + ")
+        return SmoothieCupNode(
+            requiredFlavorNames: Set(recipe.map(\.rawValue)),
+            requiredFlavorTitle: recipeTitle,
+            requiredFlavorColor:
+                SmoothieCertificationSceneBuilder.blendedColor(for: recipe),
+            size: cupSize,
+            targetFill: 0.80
         )
     }
 }
@@ -998,6 +1083,69 @@ private enum SmoothieCertificationSceneBuilder {
                     return (flavor, button)
                 }
         )
+    }
+
+    @discardableResult
+    static func addPourControl(
+        to scene: SKScene,
+        y: CGFloat
+    ) -> SKShapeNode {
+        let pourButton = SKShapeNode(
+            rectOf: CGSize(width: 146, height: 54),
+            cornerRadius: 17
+        )
+        pourButton.name = "pour-control"
+        pourButton.fillColor = SKColor(
+            red: 0.18,
+            green: 0.62,
+            blue: 0.34,
+            alpha: 1
+        )
+        pourButton.strokeColor = .white
+        pourButton.lineWidth = 4
+        pourButton.position = CGPoint(x: scene.size.width / 2, y: y)
+        pourButton.zPosition = 6
+        scene.addChild(pourButton)
+
+        let pourLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        pourLabel.name = "pour-control"
+        pourLabel.text = "HOLD TO POUR"
+        pourLabel.fontSize = 15
+        pourLabel.fontColor = .white
+        pourLabel.verticalAlignmentMode = .center
+        pourButton.addChild(pourLabel)
+        return pourButton
+    }
+
+    static func configureStream(
+        _ existingStream: SKShapeNode?,
+        endY: CGFloat,
+        color: SKColor,
+        spoutX: CGFloat,
+        spoutBottomY: CGFloat
+    ) -> SKShapeNode {
+        let clampedEndY = min(endY, spoutBottomY - 4)
+        let height = max(8, spoutBottomY - clampedEndY)
+        let stream = existingStream ?? SKShapeNode()
+        stream.path = CGPath(
+            roundedRect: CGRect(
+                x: -6.5,
+                y: -height / 2,
+                width: 13,
+                height: height
+            ),
+            cornerWidth: 6,
+            cornerHeight: 6,
+            transform: nil
+        )
+        stream.fillColor = color.withAlphaComponent(0.90)
+        stream.strokeColor = color
+        stream.position = CGPoint(
+            x: spoutX,
+            y: clampedEndY + height / 2
+        )
+        stream.zPosition = 4
+        return stream
     }
 
     static func updateFlavorButtons(

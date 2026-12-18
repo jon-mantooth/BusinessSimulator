@@ -593,6 +593,12 @@ struct CertificationView: View {
                     presentation: .selectFlavors
                 )
 
+            case "smoothie-perfect-pour":
+                tutorialScene = SmoothieCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .perfectPour
+                )
+
             case "hotdog-build-orders":
                 tutorialScene = HotDogCertificationTutorialScene(
                     size: CGSize(width: 390, height: 844),

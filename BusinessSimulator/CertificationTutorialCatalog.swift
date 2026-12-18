@@ -89,7 +89,10 @@ struct CertificationTutorialCatalog {
                 ),
                 TutorialStep(
                     id: "pour",
-                    text: "When the cup approaches the spout, hold the lever to pour. Time it just right to reach the line without going over."
+                    text: "When the cup approaches the spout, hold the lever to pour. Time it just right to reach the line without going over.",
+                    sceneInstruction: .playDemonstration(
+                        id: "smoothie-perfect-pour"
+                    )
                 ),
                 TutorialStep(
                     id: "scoring",
