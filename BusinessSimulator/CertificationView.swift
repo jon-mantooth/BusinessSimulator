@@ -578,6 +578,12 @@ struct CertificationView: View {
                     presentation: .buildOrders
                 )
 
+            case "hotdog-results":
+                tutorialScene = HotDogCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .results
+                )
+
             default:
                 assertionFailure("Unknown tutorial demonstration: \(id)")
                 tutorialScene = nil
