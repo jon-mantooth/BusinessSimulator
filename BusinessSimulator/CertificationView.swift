@@ -47,6 +47,7 @@ struct CertificationView: View {
     @State private var mode: Mode?
     @State private var introOpacity = 1.0
     @State private var scene: SKScene
+    @State private var tutorialScene: SKScene?
     @State private var attemptNumber = 1
     @State private var completedScore: Int?
     @State private var unavailableMessage: String?
@@ -370,7 +371,14 @@ struct CertificationView: View {
             let isLastStep = tutorialStepIndex == tutorial.steps.count - 1
 
             ZStack {
-                certificationBackground
+                if let tutorialScene {
+                    SpriteView(
+                        scene: tutorialScene,
+                        options: [.ignoresSiblingOrder]
+                    )
+                } else {
+                    certificationBackground
+                }
 
                 Color.black.opacity(0.10)
 
@@ -480,6 +488,7 @@ struct CertificationView: View {
 
     private func startTutorial() {
         tutorialStepIndex = 0
+        applyTutorialSceneInstruction(for: 0)
         mode = nil
         completedScore = nil
         stage = .tutorial
@@ -519,6 +528,7 @@ struct CertificationView: View {
             return
         }
         tutorialStepIndex -= 1
+        applyTutorialSceneInstruction(for: tutorialStepIndex)
     }
 
     private func advanceTutorial() {
@@ -527,11 +537,38 @@ struct CertificationView: View {
             return
         }
         tutorialStepIndex += 1
+        applyTutorialSceneInstruction(for: tutorialStepIndex)
     }
 
     private func endTutorial() {
         tutorialStepIndex = 0
+        tutorialScene = nil
         returnToMenu()
+    }
+
+    private func applyTutorialSceneInstruction(for stepIndex: Int) {
+        switch tutorial.steps[stepIndex].sceneInstruction {
+        case .keepCurrent:
+            break
+
+        case let .showScene(id):
+            switch id {
+            case "hotdog-study-orders":
+                tutorialScene = HotDogCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844)
+                )
+
+            case "certification-background":
+                tutorialScene = nil
+
+            default:
+                assertionFailure("Unknown tutorial scene: \(id)")
+                tutorialScene = nil
+            }
+
+        case .playDemonstration:
+            break
+        }
     }
 
     private func startCertification() {
