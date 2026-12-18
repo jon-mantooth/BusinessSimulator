@@ -62,32 +62,10 @@ final class HotDogCertificationScene: SKScene {
     private let availableToppings = Topping.allCases
 
     private var orderSlotPositions: [CGPoint] {
-        if configuration.ordersPerRound == 5 {
-            let threeItemXs = [
-                size.width / 6,
-                size.width / 2,
-                size.width * 5 / 6
-            ]
-            let twoItemXs = [size.width / 3, size.width * 2 / 3]
-
-            return threeItemXs.map { CGPoint(x: $0, y: 590) }
-                + twoItemXs.map { CGPoint(x: $0, y: 470) }
-        }
-
-        guard configuration.ordersPerRound > 1 else {
-            return [CGPoint(x: size.width / 2, y: 544)]
-        }
-
-        let edgeInset: CGFloat = 55
-        let availableWidth = size.width - edgeInset * 2
-        let spacing = availableWidth
-            / CGFloat(configuration.ordersPerRound - 1)
-        return (0..<configuration.ordersPerRound).map {
-            CGPoint(
-                x: edgeInset + CGFloat($0) * spacing,
-                y: 544
-            )
-        }
+        HotDogCertificationSceneBuilder.orderSlotPositions(
+            count: configuration.ordersPerRound,
+            sceneSize: size
+        )
     }
 
     private var hotDogSlotPositions: [CGPoint] {
@@ -273,31 +251,12 @@ final class HotDogCertificationScene: SKScene {
         correctCount = 0
         incorrectCount = 0
 
-        buildBackground()
+        HotDogCertificationSceneBuilder.addBackground(to: self)
         buildHUD()
         buildToppingButtons()
         buildClearButton()
         buildCheckButton()
         beginRound()
-    }
-
-    private func buildBackground() {
-        let background = SKSpriteNode(
-            imageNamed: "hotdog_certification_background"
-        )
-        background.position = CGPoint(x: size.width / 2, y: size.height / 2)
-        if let textureSize = background.texture?.size() {
-            let scale = max(
-                size.width / textureSize.width,
-                size.height / textureSize.height
-            )
-            background.size = CGSize(
-                width: textureSize.width * scale,
-                height: textureSize.height * scale
-            )
-        }
-        background.zPosition = -20
-        addChild(background)
     }
 
     private func buildHUD() {
@@ -438,19 +397,14 @@ final class HotDogCertificationScene: SKScene {
         ticketNodes.removeAll()
         hotDogNodes.removeAll()
 
-        for index in 0..<configuration.ordersPerRound {
-            let ticket = HotDogTicketNode(
-                slot: index,
-                toppings: orders[index].toppings
-            )
-            ticket.position = orderSlotPositions[index]
-            if configuration.ordersPerRound == 5 {
-                ticket.setScale(0.76)
-            }
-            ticket.zPosition = 8
-            ticketNodes.append(ticket)
-            addChild(ticket)
+        ticketNodes = HotDogCertificationSceneBuilder.addOrderTickets(
+            to: self,
+            recipes: orders.map(\.toppings),
+            positions: orderSlotPositions,
+            scale: configuration.ordersPerRound == 5 ? 0.76 : 1
+        )
 
+        for index in 0..<configuration.ordersPerRound {
             let hotDog = HotDogAssemblyNode(
                 slot: index,
                 placesSlotNumberBesideHotDog:
@@ -763,6 +717,131 @@ final class HotDogCertificationScene: SKScene {
             current = candidate.parent
         }
         return nil
+    }
+}
+
+/// A noninteractive scene used by the certification guide. It deliberately
+/// displays three fixed orders so the guide can refer to the same examples
+/// every time it is opened, regardless of certification level.
+final class HotDogCertificationTutorialScene: SKScene {
+    override init(size: CGSize) {
+        super.init(size: size)
+        scaleMode = .aspectFill
+        backgroundColor = SKColor(
+            red: 0.55,
+            green: 0.10,
+            blue: 0.05,
+            alpha: 1
+        )
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func didMove(to view: SKView) {
+        removeAllChildren()
+        HotDogCertificationSceneBuilder.addBackground(to: self)
+        buildStudyOrders()
+    }
+
+    private func buildStudyOrders() {
+        let recipes: [Set<HotDogCertificationScene.Topping>] = [
+            [.mustard, .ketchup],
+            [.mustard],
+            [.mustard, .ketchup, .relish]
+        ]
+        _ = HotDogCertificationSceneBuilder.addOrderTickets(
+            to: self,
+            recipes: recipes,
+            positions: HotDogCertificationSceneBuilder.orderSlotPositions(
+                count: recipes.count,
+                sceneSize: size
+            )
+        )
+    }
+}
+
+private enum HotDogCertificationSceneBuilder {
+    static func addBackground(to scene: SKScene) {
+        let background = SKSpriteNode(
+            imageNamed: "hotdog_certification_background"
+        )
+        background.position = CGPoint(
+            x: scene.size.width / 2,
+            y: scene.size.height / 2
+        )
+        if let textureSize = background.texture?.size() {
+            let scale = max(
+                scene.size.width / textureSize.width,
+                scene.size.height / textureSize.height
+            )
+            background.size = CGSize(
+                width: textureSize.width * scale,
+                height: textureSize.height * scale
+            )
+        }
+        background.zPosition = -20
+        scene.addChild(background)
+    }
+
+    static func orderSlotPositions(
+        count: Int,
+        sceneSize: CGSize
+    ) -> [CGPoint] {
+        precondition(count > 0)
+
+        if count == 5 {
+            let threeItemXs = [
+                sceneSize.width / 6,
+                sceneSize.width / 2,
+                sceneSize.width * 5 / 6
+            ]
+            let twoItemXs = [
+                sceneSize.width / 3,
+                sceneSize.width * 2 / 3
+            ]
+
+            return threeItemXs.map { CGPoint(x: $0, y: 590) }
+                + twoItemXs.map { CGPoint(x: $0, y: 470) }
+        }
+
+        guard count > 1 else {
+            return [CGPoint(x: sceneSize.width / 2, y: 544)]
+        }
+
+        let edgeInset: CGFloat = 55
+        let availableWidth = sceneSize.width - edgeInset * 2
+        let spacing = availableWidth / CGFloat(count - 1)
+        return (0..<count).map {
+            CGPoint(
+                x: edgeInset + CGFloat($0) * spacing,
+                y: 544
+            )
+        }
+    }
+
+    @discardableResult
+    static func addOrderTickets(
+        to scene: SKScene,
+        recipes: [Set<HotDogCertificationScene.Topping>],
+        positions: [CGPoint],
+        scale: CGFloat = 1
+    ) -> [HotDogTicketNode] {
+        precondition(recipes.count == positions.count)
+
+        return recipes.enumerated().map { index, recipe in
+            let ticket = HotDogTicketNode(
+                slot: index,
+                toppings: recipe
+            )
+            ticket.position = positions[index]
+            ticket.setScale(scale)
+            ticket.zPosition = 8
+            scene.addChild(ticket)
+            return ticket
+        }
     }
 }
 
