@@ -82,7 +82,10 @@ struct CertificationTutorialCatalog {
                 ),
                 TutorialStep(
                     id: "select-flavors",
-                    text: "Tap the flavors on the fountain to match the incoming cup. Some may have more than one flavor."
+                    text: "Tap the flavors on the fountain to match the incoming cup. Some may have more than one flavor.",
+                    sceneInstruction: .playDemonstration(
+                        id: "smoothie-select-flavors"
+                    )
                 ),
                 TutorialStep(
                     id: "pour",

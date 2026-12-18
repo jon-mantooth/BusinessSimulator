@@ -551,13 +551,11 @@ final class SmoothieCertificationScene: SKScene {
     }
 
     private func updateFlavorSelectionAppearance() {
-        for (flavor, button) in flavorButtons {
-            let isSelected = selectedFlavors.contains(flavor)
-            button.setScale(isSelected ? 0.95 : 1)
-            button.alpha = isPouring && !isSelected ? 0.48 : 1
-            button.childNode(withName: "checkmark")?.alpha = isSelected ? 1 : 0
-            button.childNode(withName: "select-label")?.alpha = isSelected ? 0 : 1
-        }
+        SmoothieCertificationSceneBuilder.updateFlavorButtons(
+            flavorButtons,
+            selectedFlavors: selectedFlavors,
+            isPouring: isPouring
+        )
 
         pourControl?.alpha = selectedFlavors.isEmpty ? 0.52 : 1
     }
@@ -777,11 +775,16 @@ final class SmoothieCertificationScene: SKScene {
 final class SmoothieCertificationTutorialScene: SKScene {
     enum Presentation {
         case observeRecipe
+        case selectFlavors
     }
 
     private let presentation: Presentation
     private let cupSize = CGSize(width: 70, height: 88)
     private let conveyorY: CGFloat = 272
+    private var flavorButtons: [
+        SmoothieCertificationScene.Flavor: SKShapeNode
+    ] = [:]
+    private var selectedFlavors: Set<SmoothieCertificationScene.Flavor> = []
 
     init(size: CGSize, presentation: Presentation) {
         self.presentation = presentation
@@ -806,15 +809,31 @@ final class SmoothieCertificationTutorialScene: SKScene {
 
         switch presentation {
         case .observeRecipe:
-            _ = SmoothieCertificationSceneBuilder.addFlavorButtons(
+            flavorButtons = SmoothieCertificationSceneBuilder.addFlavorButtons(
                 to: self,
                 y: 575
             )
             showRecipeCup()
+
+        case .selectFlavors:
+            flavorButtons = SmoothieCertificationSceneBuilder.addFlavorButtons(
+                to: self,
+                y: 575
+            )
+            showRecipeCup(demonstratesFlavorSelection: true)
         }
     }
 
-    private func showRecipeCup() {
+    private func showRecipeCup(
+        demonstratesFlavorSelection: Bool = false
+    ) {
+        selectedFlavors.removeAll()
+        SmoothieCertificationSceneBuilder.updateFlavorButtons(
+            flavorButtons,
+            selectedFlavors: selectedFlavors,
+            isPouring: false
+        )
+
         let recipe: Set<SmoothieCertificationScene.Flavor> = [
             .strawberry,
             .mango
@@ -836,15 +855,66 @@ final class SmoothieCertificationTutorialScene: SKScene {
         addChild(cup)
         cup.emphasizeRecipe()
 
+        if demonstratesFlavorSelection {
+            run(
+                .sequence([
+                    .wait(forDuration: 1.25),
+                    .run { [weak self] in
+                        self?.selectFlavor(.strawberry)
+                    },
+                    .wait(forDuration: 0.75),
+                    .run { [weak self] in
+                        self?.selectFlavor(.mango)
+                    }
+                ])
+            )
+        }
+
         cup.run(
             .sequence([
                 .moveTo(
                     x: size.width + cupSize.width,
                     duration: 7.5
                 ),
-                .removeFromParent(),
-                .wait(forDuration: 0.45),
-                .run { [weak self] in self?.showRecipeCup() }
+                .run { [weak self] in
+                    cup.removeFromParent()
+                    self?.run(
+                        .sequence([
+                            .wait(forDuration: 0.45),
+                            .run { [weak self] in
+                                self?.showRecipeCup(
+                                    demonstratesFlavorSelection:
+                                        demonstratesFlavorSelection
+                                )
+                            }
+                        ])
+                    )
+                }
+            ])
+        )
+    }
+
+    private func selectFlavor(
+        _ flavor: SmoothieCertificationScene.Flavor
+    ) {
+        guard let button = flavorButtons[flavor] else {
+            return
+        }
+
+        button.removeAllActions()
+        button.run(
+            .sequence([
+                .scale(to: 1.12, duration: 0.16),
+                .run { [weak self] in
+                    guard let self else { return }
+                    selectedFlavors.insert(flavor)
+                    SmoothieCertificationSceneBuilder.updateFlavorButtons(
+                        flavorButtons,
+                        selectedFlavors: selectedFlavors,
+                        isPouring: false
+                    )
+                },
+                .scale(to: 0.95, duration: 0.16)
             ])
         )
     }
@@ -928,6 +998,20 @@ private enum SmoothieCertificationSceneBuilder {
                     return (flavor, button)
                 }
         )
+    }
+
+    static func updateFlavorButtons(
+        _ buttons: [SmoothieCertificationScene.Flavor: SKShapeNode],
+        selectedFlavors: Set<SmoothieCertificationScene.Flavor>,
+        isPouring: Bool
+    ) {
+        for (flavor, button) in buttons {
+            let isSelected = selectedFlavors.contains(flavor)
+            button.setScale(isSelected ? 0.95 : 1)
+            button.alpha = isPouring && !isSelected ? 0.48 : 1
+            button.childNode(withName: "checkmark")?.alpha = isSelected ? 1 : 0
+            button.childNode(withName: "select-label")?.alpha = isSelected ? 0 : 1
+        }
     }
 
     private static func makeFlavorButton(
