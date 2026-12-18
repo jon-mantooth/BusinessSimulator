@@ -376,6 +376,7 @@ struct CertificationView: View {
                         scene: tutorialScene,
                         options: [.ignoresSiblingOrder]
                     )
+                    .id(tutorialStepIndex)
                 } else {
                     certificationBackground
                 }
@@ -527,8 +528,9 @@ struct CertificationView: View {
         guard tutorialStepIndex > 0 else {
             return
         }
-        tutorialStepIndex -= 1
-        applyTutorialSceneInstruction(for: tutorialStepIndex)
+        let previousStepIndex = tutorialStepIndex - 1
+        tutorialStepIndex = previousStepIndex
+        applyTutorialSceneInstruction(for: previousStepIndex)
     }
 
     private func advanceTutorial() {
@@ -536,8 +538,9 @@ struct CertificationView: View {
             endTutorial()
             return
         }
-        tutorialStepIndex += 1
-        applyTutorialSceneInstruction(for: tutorialStepIndex)
+        let nextStepIndex = tutorialStepIndex + 1
+        tutorialStepIndex = nextStepIndex
+        applyTutorialSceneInstruction(for: nextStepIndex)
     }
 
     private func endTutorial() {
@@ -555,7 +558,8 @@ struct CertificationView: View {
             switch id {
             case "hotdog-study-orders":
                 tutorialScene = HotDogCertificationTutorialScene(
-                    size: CGSize(width: 390, height: 844)
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .studyOrders
                 )
 
             case "certification-background":
@@ -566,8 +570,18 @@ struct CertificationView: View {
                 tutorialScene = nil
             }
 
-        case .playDemonstration:
-            break
+        case let .playDemonstration(id):
+            switch id {
+            case "hotdog-build-orders":
+                tutorialScene = HotDogCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .buildOrders
+                )
+
+            default:
+                assertionFailure("Unknown tutorial demonstration: \(id)")
+                tutorialScene = nil
+            }
         }
     }
 
