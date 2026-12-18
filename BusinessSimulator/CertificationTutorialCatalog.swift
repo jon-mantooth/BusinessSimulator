@@ -41,8 +41,8 @@ struct CertificationTutorialCatalog {
                 TutorialStep(
                     id: "build-orders",
                     text: "The order cards will turn over. Select a hot dog, then tap the toppings needed to recreate an order. Finish all the hot dogs you can before submitting the round.",
-                    sceneInstruction: .showScene(
-                        id: "certification-background"
+                    sceneInstruction: .playDemonstration(
+                        id: "hotdog-build-orders"
                     )
                 ),
                 TutorialStep(
