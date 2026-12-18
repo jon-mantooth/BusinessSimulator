@@ -37,7 +37,7 @@ final class SmoothieCertificationScene: SKScene {
         }
     }
 
-    private struct Scoring {
+    struct Scoring {
         let perfectPourPoints: Int
         let goodPourPoints: Int
         let badPourPoints: Int
@@ -54,7 +54,7 @@ final class SmoothieCertificationScene: SKScene {
     private let targetFill: CGFloat = 0.80
     private let flowRate: CGFloat = 1.25
     private let pourCaptureWidthRatio: CGFloat = 0.58
-    private let scoring = Scoring(
+    static let standardScoring = Scoring(
         perfectPourPoints: 10,
         goodPourPoints: 5,
         badPourPoints: -5,
@@ -63,6 +63,7 @@ final class SmoothieCertificationScene: SKScene {
         perfectFillTolerance: 0.05,
         goodFillTolerance: 0.15
     )
+    private let scoring = standardScoring
     private let configuration: SmoothieCertificationGameConfiguration
     private let onFinished: (Int) -> Void
     private let spoutBottomY: CGFloat = 421
@@ -800,7 +801,7 @@ final class SmoothieCertificationScene: SKScene {
         let resultRows = [
             ("PERFECT POURS", perfectPourCount),
             ("GOOD POURS", goodPourCount),
-            ("BAD POURS", badPourCount),
+            ("MODERATE POURS", badPourCount),
             ("WRONG FLAVORS", wrongFlavorCount),
             ("SPILLS", spillCount)
         ]
@@ -853,7 +854,7 @@ final class SmoothieCertificationScene: SKScene {
         if totalPoured == 0 {
             points = scoring.badPourPoints
             badPourCount += 1
-            message = "BAD POUR"
+            message = "MODERATE POUR"
             color = .red
         } else if !hasCorrectRecipe {
             points = scoring.wrongFlavorPoints
@@ -874,8 +875,8 @@ final class SmoothieCertificationScene: SKScene {
             points = scoring.badPourPoints
             badPourCount += 1
             message = cup.fillAmount < targetFill
-                ? "BAD • UNDERFILLED"
-                : "BAD • OVERFILLED"
+                ? "MODERATE • UNDERFILLED"
+                : "MODERATE • OVERFILLED"
             color = .orange
         }
         cupScore += points

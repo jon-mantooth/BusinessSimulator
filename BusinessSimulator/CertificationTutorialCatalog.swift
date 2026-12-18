@@ -47,7 +47,7 @@ struct CertificationTutorialCatalog {
                 ),
                 TutorialStep(
                     id: "scoring",
-                    text: "Each correct hot dog earns \(configuration.correctOrderPoints) points, and each incorrect hot dog loses \(incorrectPenalty). Match the orders in any order and reach \(configuration.targetScore) points to earn certification.",
+                    text: "Each correct hot dog earns \(configuration.correctOrderPoints) points, and each incorrect hot dog loses \(incorrectPenalty). Match the orders in any order.",
                     sceneInstruction: .playDemonstration(
                         id: "hotdog-results"
                     )
@@ -59,24 +59,35 @@ struct CertificationTutorialCatalog {
     private static func smoothieTutorial(
         configuration: SmoothieCertificationGameConfiguration
     ) -> Tutorial {
-        Tutorial(
+        let scoring = SmoothieCertificationScene.standardScoring
+        let moderatePourPenalty = abs(scoring.badPourPoints)
+        let spillPenalty = abs(scoring.spillPoints)
+
+        return Tutorial(
             id: "smoothie-certification",
             steps: [
                 TutorialStep(
                     id: "introduction",
-                    text: "Read the recipe on each approaching cup and prepare as many accurate smoothies as you can before time expires."
+                    text: "The secret to serving smoothies is getting the perfect pour. In this certification, you will be tested on your pouring precision.",
+                    sceneInstruction: .showScene(
+                        id: "certification-background"
+                    )
+                ),
+                TutorialStep(
+                    id: "read-recipes",
+                    text: "Observe the cups as they pass through on the conveyor. Notice the recipe on each cup."
                 ),
                 TutorialStep(
                     id: "select-flavors",
-                    text: "Select every flavor shown on the cup. Watch the next cup while you work so you can prepare its flavors quickly."
+                    text: "Tap the flavors on the fountain to match the incoming cup. Some may have more than one flavor."
                 ),
                 TutorialStep(
                     id: "pour",
-                    text: "Hold the lever while the cup is below the spout. Release it near the fill line and avoid pouring outside the cup."
+                    text: "When the cup approaches the spout, hold the lever to pour. Time it just right to reach the line without going over."
                 ),
                 TutorialStep(
                     id: "scoring",
-                    text: "Accurate flavors and careful pours build your score. Reach \(configuration.targetScore) points to earn certification."
+                    text: "A perfect pour earns \(scoring.perfectPourPoints) points. A good pour earns \(scoring.goodPourPoints) points, while a moderate pour loses \(moderatePourPenalty) points. Every spill loses \(spillPenalty) point."
                 )
             ]
         )

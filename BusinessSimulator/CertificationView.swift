@@ -265,6 +265,13 @@ struct CertificationView: View {
                 .foregroundStyle(Color(red: 0.34, green: 0.20, blue: 0.09))
                 .multilineTextAlignment(.center)
 
+                Text(
+                    "Score \(certificationTargetScore) points to earn certification."
+                )
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .foregroundStyle(Color(red: 0.34, green: 0.20, blue: 0.09))
+                .multilineTextAlignment(.center)
+
                 if let message = availabilityMessage(for: availability) {
                     Text(message)
                         .font(.system(size: 14, weight: .bold, design: .rounded))
