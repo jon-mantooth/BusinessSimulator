@@ -48,8 +48,8 @@ struct CertificationTutorialCatalog {
                 TutorialStep(
                     id: "scoring",
                     text: "Each correct hot dog earns \(configuration.correctOrderPoints) points, and each incorrect hot dog loses \(incorrectPenalty). Match the orders in any order and reach \(configuration.targetScore) points to earn certification.",
-                    sceneInstruction: .showScene(
-                        id: "certification-background"
+                    sceneInstruction: .playDemonstration(
+                        id: "hotdog-results"
                     )
                 )
             ]
