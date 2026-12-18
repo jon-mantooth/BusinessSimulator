@@ -19,7 +19,6 @@ struct CertificationTutorialCatalog {
     private static func hotDogTutorial(
         configuration: HotDogCertificationGameConfiguration
     ) -> Tutorial {
-        let duration = Int(configuration.attemptDuration.rounded())
         let incorrectPenalty = abs(configuration.incorrectOrderPoints)
 
         return Tutorial(
@@ -27,19 +26,31 @@ struct CertificationTutorialCatalog {
             steps: [
                 TutorialStep(
                     id: "introduction",
-                    text: "To succeed as a Hot Dog Stand Manager, you must take and complete multiple orders in a fast-paced environment."
+                    text: "To succeed as a Hot Dog Stand Manager, you must take and complete multiple orders in a fast-paced environment.",
+                    sceneInstruction: .showScene(
+                        id: "certification-background"
+                    )
                 ),
                 TutorialStep(
                     id: "study-orders",
-                    text: "First, study the order cards. Memorize the toppings on each hot dog, then tap Start Building when you are ready. The timer keeps running while you study."
+                    text: "First, study the order cards. Memorize the toppings on each hot dog, then tap Start Building when you are ready. The timer keeps running while you study.",
+                    sceneInstruction: .showScene(
+                        id: "hotdog-study-orders"
+                    )
                 ),
                 TutorialStep(
                     id: "build-orders",
-                    text: "The order cards will turn over. Select a hot dog, then tap the toppings needed to recreate an order. Finish all the hot dogs you can before submitting the round."
+                    text: "The order cards will turn over. Select a hot dog, then tap the toppings needed to recreate an order. Finish all the hot dogs you can before submitting the round.",
+                    sceneInstruction: .showScene(
+                        id: "certification-background"
+                    )
                 ),
                 TutorialStep(
                     id: "scoring",
-                    text: "Each correct hot dog earns \(configuration.correctOrderPoints) points, and each incorrect hot dog loses \(incorrectPenalty). Match the orders in any order and reach \(configuration.targetScore) points to earn certification."
+                    text: "Each correct hot dog earns \(configuration.correctOrderPoints) points, and each incorrect hot dog loses \(incorrectPenalty). Match the orders in any order and reach \(configuration.targetScore) points to earn certification.",
+                    sceneInstruction: .showScene(
+                        id: "certification-background"
+                    )
                 )
             ]
         )
