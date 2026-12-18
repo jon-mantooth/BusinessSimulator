@@ -581,6 +581,12 @@ struct CertificationView: View {
 
         case let .playDemonstration(id):
             switch id {
+            case "smoothie-observe-recipe":
+                tutorialScene = SmoothieCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .observeRecipe
+                )
+
             case "hotdog-build-orders":
                 tutorialScene = HotDogCertificationTutorialScene(
                     size: CGSize(width: 390, height: 844),

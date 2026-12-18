@@ -75,7 +75,10 @@ struct CertificationTutorialCatalog {
                 ),
                 TutorialStep(
                     id: "read-recipes",
-                    text: "Observe the cups as they pass through on the conveyor. Notice the recipe on each cup."
+                    text: "Observe the cups as they pass through on the conveyor. Notice the recipe on each cup.",
+                    sceneInstruction: .playDemonstration(
+                        id: "smoothie-observe-recipe"
+                    )
                 ),
                 TutorialStep(
                     id: "select-flavors",
