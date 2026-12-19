@@ -642,13 +642,22 @@ struct GameRootView: View {
                             }
 
                         case .productSelection:
-                            ProductSelectionView(
-                                products: productCatalog.products,
-                                onSelectionChanged: { product in
-                                    previewedProduct = product
-                                },
-                                onContinue: onContinue
-                            )
+                            ZStack {
+                                ProductSelectionView(
+                                    products: productCatalog.products,
+                                    onSelectionChanged: { product in
+                                        previewedProduct = product
+                                    },
+                                    onContinue: onContinue
+                                )
+
+                                TutorialGuideView(
+                                    tutorial: IntroTutorialCatalog
+                                        .productSelectionGuide,
+                                    stepIndex: .constant(0),
+                                    onEnd: {}
+                                )
+                            }
 
                         case .neighborhood:
                             EmptyView()

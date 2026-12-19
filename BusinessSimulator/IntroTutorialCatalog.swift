@@ -57,4 +57,16 @@ struct IntroTutorialCatalog {
             )
         ]
     )
+
+    static let productSelectionGuide = Tutorial(
+        id: "product-selection-guide",
+        steps: [
+            TutorialStep(
+                id: "choose-product",
+                text: "Choose a product for your business.",
+                navigation: .externallyDriven,
+                bubbleSize: .compact
+            )
+        ]
+    )
 }

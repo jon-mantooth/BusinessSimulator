@@ -44,22 +44,30 @@ struct TutorialNavigation: Equatable {
     )
 }
 
+enum TutorialGuideBubbleSize: Equatable {
+    case standard
+    case compact
+}
+
 struct TutorialStep: Identifiable, Equatable {
     let id: String
     let text: String
     let sceneInstruction: TutorialSceneInstruction
     let navigation: TutorialNavigation
+    let bubbleSize: TutorialGuideBubbleSize
 
     init(
         id: String,
         text: String,
         sceneInstruction: TutorialSceneInstruction = .keepCurrent,
-        navigation: TutorialNavigation = .standard
+        navigation: TutorialNavigation = .standard,
+        bubbleSize: TutorialGuideBubbleSize = .standard
     ) {
         self.id = id
         self.text = text
         self.sceneInstruction = sceneInstruction
         self.navigation = navigation
+        self.bubbleSize = bubbleSize
     }
 }
 

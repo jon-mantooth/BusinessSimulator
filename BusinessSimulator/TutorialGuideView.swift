@@ -29,6 +29,13 @@ struct TutorialGuideView: View {
                     stepIndex < tutorial.steps.count - 1
                         || navigation.allowsNextOnFinalStep
                 )
+            let hasNavigationControls = showsBack
+                || navigation.allowsEnd
+                || showsNext
+            let bubbleWidth = bubbleWidth(
+                for: step.bubbleSize,
+                in: size
+            )
 
             ZStack {
                 Color.black.opacity(0.10)
@@ -66,32 +73,34 @@ struct TutorialGuideView: View {
                             .minimumScaleFactor(0.82)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                        HStack(spacing: 7) {
-                            if showsBack {
-                                tutorialButton(
-                                    title: "Back",
-                                    color: Color(red: 0.46, green: 0.35, blue: 0.24),
-                                    action: showPreviousStep
-                                )
-                            }
+                        if hasNavigationControls {
+                            HStack(spacing: 7) {
+                                if showsBack {
+                                    tutorialButton(
+                                        title: "Back",
+                                        color: Color(red: 0.46, green: 0.35, blue: 0.24),
+                                        action: showPreviousStep
+                                    )
+                                }
 
-                            if navigation.allowsEnd {
-                                tutorialButton(
-                                    title: "End",
-                                    color: Color(red: 0.63, green: 0.18, blue: 0.12),
-                                    action: onEnd
-                                )
-                            }
+                                if navigation.allowsEnd {
+                                    tutorialButton(
+                                        title: "End",
+                                        color: Color(red: 0.63, green: 0.18, blue: 0.12),
+                                        action: onEnd
+                                    )
+                                }
 
-                            if showsNext {
-                                tutorialButton(
-                                    title: "Next",
-                                    color: Color(red: 0.12, green: 0.57, blue: 0.25),
-                                    action: showNextStep
-                                )
+                                if showsNext {
+                                    tutorialButton(
+                                        title: "Next",
+                                        color: Color(red: 0.12, green: 0.57, blue: 0.25),
+                                        action: showNextStep
+                                    )
+                                }
                             }
+                            .frame(height: 30)
                         }
-                        .frame(height: 30)
                     }
                     .padding(.leading, size.width * 0.13)
                     .padding(.trailing, size.width * 0.035)
@@ -99,13 +108,14 @@ struct TutorialGuideView: View {
                     .padding(.bottom, size.height * 0.016)
                 }
                 .frame(
-                    width: size.width * 0.76 - 10,
-                    height: (size.width * 0.76 - 10) * 478 / 850
+                    width: bubbleWidth,
+                    height: bubbleWidth * 478 / 850
                 )
                 .position(
                     x: size.width * 0.62 + 5,
                     y: size.height * 0.85
                 )
+                .allowsHitTesting(hasNavigationControls)
             }
         }
         .ignoresSafeArea()
@@ -141,6 +151,18 @@ struct TutorialGuideView: View {
         let newIndex = stepIndex + 1
         stepIndex = newIndex
         onStepChanged(newIndex)
+    }
+
+    private func bubbleWidth(
+        for bubbleSize: TutorialGuideBubbleSize,
+        in size: CGSize
+    ) -> CGFloat {
+        switch bubbleSize {
+        case .standard:
+            return size.width * 0.76 - 10
+        case .compact:
+            return size.width * 0.55 - 10
+        }
     }
 
 }
