@@ -41,6 +41,7 @@ struct GameRootView: View {
     @State private var showingNewJourneyConfirmation = false
     @State private var showingLoadError = false
     @State private var showingSaveError = false
+    @State private var showingNewBusinessSaveError = false
     @State private var showingCertificationSaveError = false
     @State private var selectedArea: GameArea = .gameMode
     @State private var playedDepartmentSounds: Set<GameArea> = []
@@ -239,8 +240,15 @@ struct GameRootView: View {
             product: selectedProduct,
             startingDate: season.startingDate
         )
-        previewedProduct = nil
-        showNewDayBackground()
+
+        do {
+            try saveRepository.save(GameSave(gameState: gameState))
+            hasSavedGame = true
+            previewedProduct = nil
+            showNewDayBackground()
+        } catch {
+            showingNewBusinessSaveError = true
+        }
     }
     
     private func onNextDay() {
@@ -919,6 +927,16 @@ struct GameRootView: View {
         } message: {
             Text(
                 "The day was not completed because your game could not be saved. Please try again."
+            )
+        }
+        .alert(
+            "Unable to Start Business",
+            isPresented: $showingNewBusinessSaveError
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(
+                "Your new business could not be saved. Please select your season and try again."
             )
         }
         .alert(
