@@ -1,7 +1,7 @@
 import SpriteKit
 
 final class PieCertificationScene: SKScene {
-    private enum PieResult: String {
+    enum PieResult: String {
         case raw = "RAW"
         case good = "GOOD PIE!"
         case perfect = "PERFECT PIE!"
@@ -19,7 +19,7 @@ final class PieCertificationScene: SKScene {
         }
     }
 
-    private struct Scoring {
+    struct Scoring {
         let perfectPiePoints: Int
         let goodPiePoints: Int
         let rawPiePoints: Int
@@ -49,7 +49,7 @@ final class PieCertificationScene: SKScene {
         }
     }
 
-    private let scoring = Scoring(
+    static let standardScoring = Scoring(
         perfectPiePoints: 10,
         goodPiePoints: 5,
         rawPiePoints: -5,
@@ -59,6 +59,7 @@ final class PieCertificationScene: SKScene {
         perfectRange: 0.78...0.86,
         sparkHitsToBurn: 3
     )
+    private let scoring = standardScoring
     private let configuration: PieCertificationGameConfiguration
     private let pieY: CGFloat = 515
     private let pieRadius: CGFloat = 52

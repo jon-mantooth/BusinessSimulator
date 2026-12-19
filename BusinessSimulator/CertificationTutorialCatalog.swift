@@ -108,26 +108,47 @@ struct CertificationTutorialCatalog {
     private static func pieTutorial(
         configuration: PieCertificationGameConfiguration
     ) -> Tutorial {
-        let duration = Int(configuration.attemptDuration.rounded())
+        let scoring = PieCertificationScene.standardScoring
+        let rawOrBurnedPenalty = abs(scoring.rawPiePoints)
+        let sparkPenalty = abs(scoring.sparkHitPoints)
 
         return Tutorial(
             id: "pie-certification",
             steps: [
                 TutorialStep(
                     id: "introduction",
-                    text: "Cook as many pies as you can in \(duration) seconds. Follow the heat carefully and remove each pie at the right moment."
+                    text: "Baking is an art as much as it is a science. To earn this certification, use your instincts to get the perfect bake.",
+                    sceneInstruction: .showScene(
+                        id: "certification-background"
+                    )
+                ),
+                TutorialStep(
+                    id: "moving-flame",
+                    text: "The flame moves around inside the oven."
                 ),
                 TutorialStep(
                     id: "follow-fire",
-                    text: "Move the pie over the strongest part of the flame. Staying near the heat cooks it faster, but leaving it too long will burn it."
+                    text: "Tap and hold the pie, then drag it to follow the flame and cook the pie."
+                ),
+                TutorialStep(
+                    id: "cooking-progress",
+                    text: "The meter above the oven shows the pie's cooking progress."
+                ),
+                TutorialStep(
+                    id: "remove-pie",
+                    text: "When the pie is fully cooked, drag it to the removal hatch and release it."
+                ),
+                TutorialStep(
+                    id: "avoid-overcooking",
+                    text: "Be careful not to leave the pie in the oven too long, or it will burn."
                 ),
                 TutorialStep(
                     id: "avoid-sparks",
-                    text: "Watch for warning sparks and move the pie away before they land. Three spark hits will completely burn a pie."
+                    text: "Watch out for sparks. Sparks damage the pie, and three spark hits will burn it."
                 ),
                 TutorialStep(
                     id: "scoring",
-                    text: "Remove each pie when its cooking meter reaches the ideal range. Reach \(configuration.targetScore) points to earn certification."
+                    text: "A perfectly cooked pie earns \(scoring.perfectPiePoints) points. A well-cooked pie earns \(scoring.goodPiePoints) points. Raw or burnt pies lose \(rawOrBurnedPenalty) points. Each spark hit loses \(sparkPenalty) point unless three sparks burn the pie."
                 )
             ]
         )
