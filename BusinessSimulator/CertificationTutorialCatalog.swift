@@ -145,7 +145,10 @@ struct CertificationTutorialCatalog {
                 ),
                 TutorialStep(
                     id: "remove-pie",
-                    text: "When the pie is fully cooked, drag it to the removal hatch and release it."
+                    text: "When the pie is fully cooked, drag it to the removal hatch and release it.",
+                    sceneInstruction: .playDemonstration(
+                        id: "pie-remove-pie"
+                    )
                 ),
                 TutorialStep(
                     id: "avoid-overcooking",

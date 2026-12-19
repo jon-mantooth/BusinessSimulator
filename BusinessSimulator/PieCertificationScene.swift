@@ -795,6 +795,7 @@ final class PieCertificationTutorialScene: SKScene {
         case movingFlame
         case followFlame
         case cookingMeter
+        case removePie
     }
 
     private let presentation: Presentation
@@ -854,6 +855,21 @@ final class PieCertificationTutorialScene: SKScene {
             )
             startMovingFlameDemonstration(followsPie: true)
             startAcceleratedCookingDemonstration()
+
+        case .removePie:
+            pieNodes = PieCertificationSceneBuilder.addPie(
+                to: self,
+                position: CGPoint(x: size.width / 2, y: 515)
+            )
+            pieNode = pieNodes?.node
+            PieCertificationSceneBuilder.addCookingMeter(
+                to: self,
+                y: 635,
+                scoring: PieCertificationScene.standardScoring,
+                fillNode: cookingFill
+            )
+            showCompletedPie()
+            startPieRemovalDemonstration()
         }
     }
 
@@ -980,6 +996,40 @@ final class PieCertificationTutorialScene: SKScene {
             cookingFill,
             progress: progress,
             result: result
+        )
+    }
+
+    private func showCompletedPie() {
+        let scoring = PieCertificationScene.standardScoring
+        let completedProgress = (
+            scoring.perfectRange.lowerBound
+                + scoring.perfectRange.upperBound
+        ) / 2
+        updateTutorialCooking(progress: completedProgress)
+    }
+
+    private func startPieRemovalDemonstration() {
+        guard let pieNode else {
+            return
+        }
+
+        pieNode.removeAllActions()
+        pieNode.position = CGPoint(x: size.width / 2, y: 515)
+        pieNode.setScale(1)
+        pieNode.alpha = 1
+        pieNode.run(
+            .sequence([
+                .wait(forDuration: 0.75),
+                .moveTo(x: 350, duration: 1.20),
+                .group([
+                    .fadeOut(withDuration: 0.35),
+                    .scale(to: 0.58, duration: 0.35)
+                ]),
+                .wait(forDuration: 0.70),
+                .run { [weak self] in
+                    self?.startPieRemovalDemonstration()
+                }
+            ])
         )
     }
 }
