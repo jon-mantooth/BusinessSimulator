@@ -159,7 +159,10 @@ struct CertificationTutorialCatalog {
                 ),
                 TutorialStep(
                     id: "avoid-sparks",
-                    text: "Watch out for sparks. Sparks damage the pie, and three spark hits will burn it."
+                    text: "Watch out for sparks. Sparks damage the pie, and three spark hits will burn it.",
+                    sceneInstruction: .playDemonstration(
+                        id: "pie-spark-hits"
+                    )
                 ),
                 TutorialStep(
                     id: "scoring",

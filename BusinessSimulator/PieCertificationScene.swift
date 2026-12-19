@@ -497,24 +497,7 @@ final class PieCertificationScene: SKScene {
         }
 
         sparkHitCount += 1
-
-        let scorch = SKShapeNode(
-            ellipseOf: CGSize(width: 18, height: 9)
-        )
-        scorch.fillColor = SKColor(
-            red: 0.10,
-            green: 0.025,
-            blue: 0.01,
-            alpha: 0.82
-        )
-        scorch.strokeColor = SKColor.orange.withAlphaComponent(0.45)
-        scorch.lineWidth = 2
-        scorch.position = CGPoint(
-            x: CGFloat.random(in: -45...18),
-            y: CGFloat.random(in: 2...16)
-        )
-        scorch.zPosition = 10
-        pieNode.addChild(scorch)
+        PieCertificationSceneBuilder.addScorch(to: pieNode)
 
         feedbackLabel.text = sparkHitCount >= scoring.sparkHitsToBurn
             ? "PIE SCORCHED!"
@@ -797,6 +780,7 @@ final class PieCertificationTutorialScene: SKScene {
         case cookingMeter
         case removePie
         case overcookPie
+        case sparkHits
     }
 
     private let presentation: Presentation
@@ -805,6 +789,9 @@ final class PieCertificationTutorialScene: SKScene {
     private var pieNode: SKNode?
     private var pieNodes: PieCertificationSceneNodes?
     private let cookingFill = SKShapeNode()
+    private var tutorialSparks: [PieSparkNode] = []
+    private var tutorialSparkHits = 0
+    private var lastUpdateTime: TimeInterval?
 
     init(size: CGSize, presentation: Presentation) {
         self.presentation = presentation
@@ -873,7 +860,28 @@ final class PieCertificationTutorialScene: SKScene {
                 resultPause: 2.0,
                 actionKey: "accelerated-overcooking"
             )
+
+        case .sparkHits:
+            buildFire()
+            pieNodes = PieCertificationSceneBuilder.addPie(
+                to: self,
+                position: CGPoint(x: size.width / 2, y: 515)
+            )
+            pieNode = pieNodes?.node
+            showCompletedPie()
+            startSparkHitDemonstration()
         }
+    }
+
+    override func update(_ currentTime: TimeInterval) {
+        guard let lastUpdateTime else {
+            self.lastUpdateTime = currentTime
+            return
+        }
+        let deltaTime = min(currentTime - lastUpdateTime, 0.05)
+        self.lastUpdateTime = currentTime
+        tutorialSparks.forEach { $0.update(deltaTime: deltaTime) }
+        tutorialSparks.removeAll { $0.parent == nil }
     }
 
     private func buildFire() {
@@ -1047,6 +1055,73 @@ final class PieCertificationTutorialScene: SKScene {
                     self?.startPieRemovalDemonstration()
                 }
             ])
+        )
+    }
+
+    private func startSparkHitDemonstration() {
+        let sparkOrigins = [1, 3, 2]
+        var actions: [SKAction] = [
+            .run { [weak self] in self?.resetSparkDemonstration() },
+            .wait(forDuration: 0.55)
+        ]
+
+        for origin in sparkOrigins {
+            actions.append(
+                .run { [weak self] in
+                    self?.launchTutorialSpark(fromFlameAt: origin)
+                }
+            )
+            actions.append(.wait(forDuration: 0.95))
+            actions.append(
+                .run { [weak self] in self?.applyTutorialSparkHit() }
+            )
+            actions.append(.wait(forDuration: 0.38))
+        }
+        actions.append(.wait(forDuration: 2.0))
+        run(.repeatForever(.sequence(actions)), withKey: "spark-hits")
+    }
+
+    private func resetSparkDemonstration() {
+        tutorialSparks.forEach { $0.removeFromParent() }
+        tutorialSparks.removeAll()
+        tutorialSparkHits = 0
+        pieNode?.children
+            .filter { $0.name == "pie-scorch" }
+            .forEach { $0.removeFromParent() }
+        showCompletedPie()
+    }
+
+    private func launchTutorialSpark(fromFlameAt index: Int) {
+        guard let pieNode, flameNodes.indices.contains(index) else {
+            return
+        }
+        showFlame(at: index)
+        let spark = PieSparkNode(
+            start: CGPoint(
+                x: flameNodes[index].position.x,
+                y: 395
+            ),
+            target: pieNode.position,
+            duration: 0.92
+        )
+        spark.zPosition = 2
+        tutorialSparks.append(spark)
+        addChild(spark)
+    }
+
+    private func applyTutorialSparkHit() {
+        guard let pieNode, let pieNodes else {
+            return
+        }
+        tutorialSparkHits += 1
+        PieCertificationSceneBuilder.addScorch(to: pieNode)
+        PieCertificationSceneBuilder.updatePieAppearance(
+            rawSprite: pieNodes.rawSprite,
+            bakedSprite: pieNodes.bakedSprite,
+            burnedSprite: pieNodes.burnedSprite,
+            progress: perfectCookingProgress,
+            sparkHits: tutorialSparkHits,
+            scoring: PieCertificationScene.standardScoring
         )
     }
 }
@@ -1244,6 +1319,27 @@ private enum PieCertificationSceneBuilder {
             transform: nil
         )
         fillNode.fillColor = result.color
+    }
+
+    static func addScorch(to pieNode: SKNode) {
+        let scorch = SKShapeNode(
+            ellipseOf: CGSize(width: 18, height: 9)
+        )
+        scorch.name = "pie-scorch"
+        scorch.fillColor = SKColor(
+            red: 0.10,
+            green: 0.025,
+            blue: 0.01,
+            alpha: 0.82
+        )
+        scorch.strokeColor = SKColor.orange.withAlphaComponent(0.45)
+        scorch.lineWidth = 2
+        scorch.position = CGPoint(
+            x: CGFloat.random(in: -45...18),
+            y: CGFloat.random(in: 2...16)
+        )
+        scorch.zPosition = 10
+        pieNode.addChild(scorch)
     }
 }
 
