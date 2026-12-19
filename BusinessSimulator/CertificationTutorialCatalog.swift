@@ -138,7 +138,10 @@ struct CertificationTutorialCatalog {
                 ),
                 TutorialStep(
                     id: "cooking-progress",
-                    text: "The meter above the oven shows the pie's cooking progress."
+                    text: "The meter above the oven shows the pie's cooking progress.",
+                    sceneInstruction: .playDemonstration(
+                        id: "pie-cooking-meter"
+                    )
                 ),
                 TutorialStep(
                     id: "remove-pie",

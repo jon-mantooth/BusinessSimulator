@@ -312,45 +312,12 @@ final class PieCertificationScene: SKScene {
         scoreLabel.zPosition = 5
         addChild(scoreLabel)
 
-        let meter = SKShapeNode(
-            rectOf: CGSize(width: 286, height: 34),
-            cornerRadius: 13
+        PieCertificationSceneBuilder.addCookingMeter(
+            to: self,
+            y: 635,
+            scoring: scoring,
+            fillNode: cookingFill
         )
-        meter.fillColor = SKColor.white.withAlphaComponent(0.15)
-        meter.strokeColor = SKColor.white.withAlphaComponent(0.80)
-        meter.lineWidth = 3
-        meter.position = CGPoint(x: size.width / 2, y: 635)
-        meter.zPosition = 4
-        addChild(meter)
-
-        let perfectBand = SKShapeNode(
-            rectOf: CGSize(
-                width: 274 * (
-                    scoring.perfectRange.upperBound
-                        - scoring.perfectRange.lowerBound
-                ),
-                height: 20
-            ),
-            cornerRadius: 5
-        )
-        perfectBand.fillColor = SKColor.green.withAlphaComponent(0.60)
-        perfectBand.strokeColor = .clear
-        perfectBand.position = CGPoint(
-            x: 58 + 274 * scoring.perfectRange.lowerBound
-                + 274 * (
-                    scoring.perfectRange.upperBound
-                        - scoring.perfectRange.lowerBound
-                ) / 2,
-            y: 635
-        )
-        perfectBand.zPosition = 5
-        addChild(perfectBand)
-
-        cookingFill.fillColor = SKColor.orange
-        cookingFill.strokeColor = .clear
-        cookingFill.position = CGPoint(x: 58, y: 625)
-        cookingFill.zPosition = 6
-        addChild(cookingFill)
 
         feedbackLabel.fontSize = 25
         feedbackLabel.fontColor = .white
@@ -591,29 +558,14 @@ final class PieCertificationScene: SKScene {
     }
 
     private func updatePieAppearance() {
-        let bakedProgress = min(
-            max(cookingProgress / scoring.perfectRange.lowerBound, 0),
-            1
+        PieCertificationSceneBuilder.updatePieAppearance(
+            rawSprite: rawPieSprite,
+            bakedSprite: bakedPieSprite,
+            burnedSprite: burnedPieSprite,
+            progress: cookingProgress,
+            sparkHits: sparkHitCount,
+            scoring: scoring
         )
-        let cookingBurnedProgress = min(
-            max(
-                (cookingProgress - scoring.perfectRange.upperBound)
-                    / (
-                        scoring.goodRange.upperBound
-                            - scoring.perfectRange.upperBound
-                    ),
-                0
-            ),
-            1
-        )
-        let burnedProgress = max(
-            cookingBurnedProgress,
-            sparkHitCount >= scoring.sparkHitsToBurn ? 1 : 0
-        )
-
-        rawPieSprite?.alpha = 1 - bakedProgress
-        bakedPieSprite?.alpha = bakedProgress * (1 - burnedProgress)
-        burnedPieSprite?.alpha = burnedProgress
     }
 
     private func finishDragging() {
@@ -682,17 +634,11 @@ final class PieCertificationScene: SKScene {
     }
 
     private func result(for progress: CGFloat) -> PieResult {
-        if sparkHitCount >= scoring.sparkHitsToBurn {
-            return .burned
-        }
-
-        if scoring.perfectRange.contains(progress) {
-            return .perfect
-        }
-        if scoring.goodRange.contains(progress) {
-            return .good
-        }
-        return progress < scoring.goodRange.lowerBound ? .raw : .burned
+        PieCertificationSceneBuilder.result(
+            for: progress,
+            sparkHits: sparkHitCount,
+            scoring: scoring
+        )
     }
 
     private func updateTimerLabel() {
@@ -705,15 +651,11 @@ final class PieCertificationScene: SKScene {
     }
 
     private func updateCookingMeter(with result: PieResult) {
-        let visibleProgress = min(cookingProgress, 1.12)
-        let width = max(2, 274 * visibleProgress / 1.12)
-        cookingFill.path = CGPath(
-            roundedRect: CGRect(x: 0, y: 0, width: width, height: 20),
-            cornerWidth: 7,
-            cornerHeight: 7,
-            transform: nil
+        PieCertificationSceneBuilder.updateCookingMeter(
+            cookingFill,
+            progress: cookingProgress,
+            result: result
         )
-        cookingFill.fillColor = result.color
     }
 
     private func finishAttempt() {
@@ -852,12 +794,15 @@ final class PieCertificationTutorialScene: SKScene {
     enum Presentation {
         case movingFlame
         case followFlame
+        case cookingMeter
     }
 
     private let presentation: Presentation
     private let fireNode = SKNode()
     private var flameNodes: [SKSpriteNode] = []
     private var pieNode: SKNode?
+    private var pieNodes: PieCertificationSceneNodes?
+    private let cookingFill = SKShapeNode()
 
     init(size: CGSize, presentation: Presentation) {
         self.presentation = presentation
@@ -887,11 +832,28 @@ final class PieCertificationTutorialScene: SKScene {
 
         case .followFlame:
             buildFire()
-            pieNode = PieCertificationSceneBuilder.addPie(
+            pieNodes = PieCertificationSceneBuilder.addPie(
                 to: self,
                 position: CGPoint(x: size.width / 2, y: 515)
-            ).node
+            )
+            pieNode = pieNodes?.node
             startMovingFlameDemonstration(followsPie: true)
+
+        case .cookingMeter:
+            buildFire()
+            pieNodes = PieCertificationSceneBuilder.addPie(
+                to: self,
+                position: CGPoint(x: size.width / 2, y: 515)
+            )
+            pieNode = pieNodes?.node
+            PieCertificationSceneBuilder.addCookingMeter(
+                to: self,
+                y: 635,
+                scoring: PieCertificationScene.standardScoring,
+                fillNode: cookingFill
+            )
+            startMovingFlameDemonstration(followsPie: true)
+            startAcceleratedCookingDemonstration()
         }
     }
 
@@ -962,6 +924,62 @@ final class PieCertificationTutorialScene: SKScene {
                 .moveTo(x: targetX, duration: 0.62)
             ]),
             withKey: "follow-flame"
+        )
+    }
+
+    private func startAcceleratedCookingDemonstration() {
+        let scoring = PieCertificationScene.standardScoring
+        let completedProgress = (
+            scoring.perfectRange.lowerBound
+                + scoring.perfectRange.upperBound
+        ) / 2
+        let cookingDuration: TimeInterval = 4.2
+
+        run(
+            .repeatForever(
+                .sequence([
+                    .run { [weak self] in
+                        self?.updateTutorialCooking(progress: 0)
+                    },
+                    .customAction(withDuration: cookingDuration) {
+                        [weak self] _, elapsed in
+                        let fraction = min(
+                            CGFloat(elapsed / cookingDuration),
+                            1
+                        )
+                        self?.updateTutorialCooking(
+                            progress: completedProgress * fraction
+                        )
+                    },
+                    .wait(forDuration: 0.85)
+                ])
+            ),
+            withKey: "accelerated-cooking"
+        )
+    }
+
+    private func updateTutorialCooking(progress: CGFloat) {
+        guard let pieNodes else {
+            return
+        }
+        let scoring = PieCertificationScene.standardScoring
+        let result = PieCertificationSceneBuilder.result(
+            for: progress,
+            sparkHits: 0,
+            scoring: scoring
+        )
+        PieCertificationSceneBuilder.updatePieAppearance(
+            rawSprite: pieNodes.rawSprite,
+            bakedSprite: pieNodes.bakedSprite,
+            burnedSprite: pieNodes.burnedSprite,
+            progress: progress,
+            sparkHits: 0,
+            scoring: scoring
+        )
+        PieCertificationSceneBuilder.updateCookingMeter(
+            cookingFill,
+            progress: progress,
+            result: result
         )
     }
 }
@@ -1052,6 +1070,113 @@ private enum PieCertificationSceneBuilder {
             bakedSprite: bakedSprite,
             burnedSprite: burnedSprite
         )
+    }
+
+    static func addCookingMeter(
+        to scene: SKScene,
+        y: CGFloat,
+        scoring: PieCertificationScene.Scoring,
+        fillNode: SKShapeNode
+    ) {
+        let meter = SKShapeNode(
+            rectOf: CGSize(width: 286, height: 34),
+            cornerRadius: 13
+        )
+        meter.fillColor = SKColor.white.withAlphaComponent(0.15)
+        meter.strokeColor = SKColor.white.withAlphaComponent(0.80)
+        meter.lineWidth = 3
+        meter.position = CGPoint(x: scene.size.width / 2, y: y)
+        meter.zPosition = 4
+        scene.addChild(meter)
+
+        let perfectWidth = 274 * (
+            scoring.perfectRange.upperBound
+                - scoring.perfectRange.lowerBound
+        )
+        let perfectBand = SKShapeNode(
+            rectOf: CGSize(width: perfectWidth, height: 20),
+            cornerRadius: 5
+        )
+        perfectBand.fillColor = SKColor.green.withAlphaComponent(0.60)
+        perfectBand.strokeColor = .clear
+        perfectBand.position = CGPoint(
+            x: 58 + 274 * scoring.perfectRange.lowerBound
+                + perfectWidth / 2,
+            y: y
+        )
+        perfectBand.zPosition = 5
+        scene.addChild(perfectBand)
+
+        fillNode.fillColor = .orange
+        fillNode.strokeColor = .clear
+        fillNode.position = CGPoint(x: 58, y: y - 10)
+        fillNode.zPosition = 6
+        scene.addChild(fillNode)
+    }
+
+    static func result(
+        for progress: CGFloat,
+        sparkHits: Int,
+        scoring: PieCertificationScene.Scoring
+    ) -> PieCertificationScene.PieResult {
+        if sparkHits >= scoring.sparkHitsToBurn {
+            return .burned
+        }
+        if scoring.perfectRange.contains(progress) {
+            return .perfect
+        }
+        if scoring.goodRange.contains(progress) {
+            return .good
+        }
+        return progress < scoring.goodRange.lowerBound ? .raw : .burned
+    }
+
+    static func updatePieAppearance(
+        rawSprite: SKSpriteNode?,
+        bakedSprite: SKSpriteNode?,
+        burnedSprite: SKSpriteNode?,
+        progress: CGFloat,
+        sparkHits: Int,
+        scoring: PieCertificationScene.Scoring
+    ) {
+        let bakedProgress = min(
+            max(progress / scoring.perfectRange.lowerBound, 0),
+            1
+        )
+        let cookingBurnedProgress = min(
+            max(
+                (progress - scoring.perfectRange.upperBound)
+                    / (
+                        scoring.goodRange.upperBound
+                            - scoring.perfectRange.upperBound
+                    ),
+                0
+            ),
+            1
+        )
+        let burnedProgress = max(
+            cookingBurnedProgress,
+            sparkHits >= scoring.sparkHitsToBurn ? 1 : 0
+        )
+        rawSprite?.alpha = 1 - bakedProgress
+        bakedSprite?.alpha = bakedProgress * (1 - burnedProgress)
+        burnedSprite?.alpha = burnedProgress
+    }
+
+    static func updateCookingMeter(
+        _ fillNode: SKShapeNode,
+        progress: CGFloat,
+        result: PieCertificationScene.PieResult
+    ) {
+        let visibleProgress = min(progress, 1.12)
+        let width = max(2, 274 * visibleProgress / 1.12)
+        fillNode.path = CGPath(
+            roundedRect: CGRect(x: 0, y: 0, width: width, height: 20),
+            cornerWidth: 7,
+            cornerHeight: 7,
+            transform: nil
+        )
+        fillNode.fillColor = result.color
     }
 }
 
