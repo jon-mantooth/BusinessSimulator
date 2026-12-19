@@ -9,6 +9,7 @@ import SwiftUI
 
 enum Screen {
     case home
+    case intro
     case productSelection
     case neighborhood
     case prep
@@ -199,7 +200,7 @@ struct GameRootView: View {
         if hasSavedGame {
             showingNewJourneyConfirmation = true
         } else {
-            currentScreen = .productSelection
+            currentScreen = .intro
         }
     }
 
@@ -605,6 +606,7 @@ struct GameRootView: View {
 
             VStack(spacing: 0) {
                 if currentScreen != .home
+                    && currentScreen != .intro
                     && currentScreen != .productSelection
                     && currentScreen != .playback
                     && currentScreen != .summary {
@@ -633,6 +635,11 @@ struct GameRootView: View {
                                 onBeginJourney: onBeginJourney,
                                 onContinue: onContinueSavedGame
                             )
+
+                        case .intro:
+                            IntroView {
+                                currentScreen = .productSelection
+                            }
 
                         case .productSelection:
                             ProductSelectionView(
@@ -688,6 +695,7 @@ struct GameRootView: View {
                 }
 
                 if currentScreen != .home
+                    && currentScreen != .intro
                     && currentScreen != .productSelection
                     && currentScreen != .playback
                     && currentScreen != .summary
@@ -795,7 +803,7 @@ struct GameRootView: View {
                     type: .newJourneyConfirmation,
                     onConfirm: {
                         showingNewJourneyConfirmation = false
-                        currentScreen = .productSelection
+                        currentScreen = .intro
                     },
                     onDismiss: {
                         showingNewJourneyConfirmation = false
