@@ -9,19 +9,57 @@ enum TutorialSceneInstruction: Equatable {
     case playDemonstration(id: String)
 }
 
+struct TutorialNavigation: Equatable {
+    let allowsBack: Bool
+    let allowsNext: Bool
+    let allowsEnd: Bool
+    let allowsNextOnFinalStep: Bool
+
+    static let standard = TutorialNavigation(
+        allowsBack: true,
+        allowsNext: true,
+        allowsEnd: true,
+        allowsNextOnFinalStep: false
+    )
+
+    static let forwardOnly = TutorialNavigation(
+        allowsBack: false,
+        allowsNext: true,
+        allowsEnd: true,
+        allowsNextOnFinalStep: false
+    )
+
+    static let forwardOnlyToCompletion = TutorialNavigation(
+        allowsBack: false,
+        allowsNext: true,
+        allowsEnd: true,
+        allowsNextOnFinalStep: true
+    )
+
+    static let externallyDriven = TutorialNavigation(
+        allowsBack: false,
+        allowsNext: false,
+        allowsEnd: false,
+        allowsNextOnFinalStep: false
+    )
+}
+
 struct TutorialStep: Identifiable, Equatable {
     let id: String
     let text: String
     let sceneInstruction: TutorialSceneInstruction
+    let navigation: TutorialNavigation
 
     init(
         id: String,
         text: String,
-        sceneInstruction: TutorialSceneInstruction = .keepCurrent
+        sceneInstruction: TutorialSceneInstruction = .keepCurrent,
+        navigation: TutorialNavigation = .standard
     ) {
         self.id = id
         self.text = text
         self.sceneInstruction = sceneInstruction
+        self.navigation = navigation
     }
 }
 
