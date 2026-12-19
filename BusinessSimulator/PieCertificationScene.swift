@@ -796,6 +796,7 @@ final class PieCertificationTutorialScene: SKScene {
         case followFlame
         case cookingMeter
         case removePie
+        case overcookPie
     }
 
     private let presentation: Presentation
@@ -841,20 +842,13 @@ final class PieCertificationTutorialScene: SKScene {
             startMovingFlameDemonstration(followsPie: true)
 
         case .cookingMeter:
-            buildFire()
-            pieNodes = PieCertificationSceneBuilder.addPie(
-                to: self,
-                position: CGPoint(x: size.width / 2, y: 515)
+            buildFollowingPieWithMeter()
+            startAcceleratedCookingDemonstration(
+                targetProgress: perfectCookingProgress,
+                duration: 4.2,
+                resultPause: 0.85,
+                actionKey: "accelerated-cooking"
             )
-            pieNode = pieNodes?.node
-            PieCertificationSceneBuilder.addCookingMeter(
-                to: self,
-                y: 635,
-                scoring: PieCertificationScene.standardScoring,
-                fillNode: cookingFill
-            )
-            startMovingFlameDemonstration(followsPie: true)
-            startAcceleratedCookingDemonstration()
 
         case .removePie:
             pieNodes = PieCertificationSceneBuilder.addPie(
@@ -870,6 +864,15 @@ final class PieCertificationTutorialScene: SKScene {
             )
             showCompletedPie()
             startPieRemovalDemonstration()
+
+        case .overcookPie:
+            buildFollowingPieWithMeter()
+            startAcceleratedCookingDemonstration(
+                targetProgress: 1.06,
+                duration: 5.2,
+                resultPause: 2.0,
+                actionKey: "accelerated-overcooking"
+            )
         }
     }
 
@@ -878,6 +881,22 @@ final class PieCertificationTutorialScene: SKScene {
         fireNode.zPosition = 1
         addChild(fireNode)
         flameNodes = PieCertificationSceneBuilder.addFlames(to: fireNode)
+    }
+
+    private func buildFollowingPieWithMeter() {
+        buildFire()
+        pieNodes = PieCertificationSceneBuilder.addPie(
+            to: self,
+            position: CGPoint(x: size.width / 2, y: 515)
+        )
+        pieNode = pieNodes?.node
+        PieCertificationSceneBuilder.addCookingMeter(
+            to: self,
+            y: 635,
+            scoring: PieCertificationScene.standardScoring,
+            fillNode: cookingFill
+        )
+        startMovingFlameDemonstration(followsPie: true)
     }
 
     private func startMovingFlameDemonstration(followsPie: Bool) {
@@ -943,34 +962,32 @@ final class PieCertificationTutorialScene: SKScene {
         )
     }
 
-    private func startAcceleratedCookingDemonstration() {
-        let scoring = PieCertificationScene.standardScoring
-        let completedProgress = (
-            scoring.perfectRange.lowerBound
-                + scoring.perfectRange.upperBound
-        ) / 2
-        let cookingDuration: TimeInterval = 4.2
-
+    private func startAcceleratedCookingDemonstration(
+        targetProgress: CGFloat,
+        duration: TimeInterval,
+        resultPause: TimeInterval,
+        actionKey: String
+    ) {
         run(
             .repeatForever(
                 .sequence([
                     .run { [weak self] in
                         self?.updateTutorialCooking(progress: 0)
                     },
-                    .customAction(withDuration: cookingDuration) {
+                    .customAction(withDuration: duration) {
                         [weak self] _, elapsed in
                         let fraction = min(
-                            CGFloat(elapsed / cookingDuration),
+                            CGFloat(elapsed / duration),
                             1
                         )
                         self?.updateTutorialCooking(
-                            progress: completedProgress * fraction
+                            progress: targetProgress * fraction
                         )
                     },
-                    .wait(forDuration: 0.85)
+                    .wait(forDuration: resultPause)
                 ])
             ),
-            withKey: "accelerated-cooking"
+            withKey: actionKey
         )
     }
 
@@ -1000,12 +1017,12 @@ final class PieCertificationTutorialScene: SKScene {
     }
 
     private func showCompletedPie() {
-        let scoring = PieCertificationScene.standardScoring
-        let completedProgress = (
-            scoring.perfectRange.lowerBound
-                + scoring.perfectRange.upperBound
-        ) / 2
-        updateTutorialCooking(progress: completedProgress)
+        updateTutorialCooking(progress: perfectCookingProgress)
+    }
+
+    private var perfectCookingProgress: CGFloat {
+        let range = PieCertificationScene.standardScoring.perfectRange
+        return (range.lowerBound + range.upperBound) / 2
     }
 
     private func startPieRemovalDemonstration() {

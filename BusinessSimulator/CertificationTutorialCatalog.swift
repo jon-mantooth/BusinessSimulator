@@ -152,7 +152,10 @@ struct CertificationTutorialCatalog {
                 ),
                 TutorialStep(
                     id: "avoid-overcooking",
-                    text: "Be careful not to leave the pie in the oven too long, or it will burn."
+                    text: "Be careful not to leave the pie in the oven too long, or it will burn.",
+                    sceneInstruction: .playDemonstration(
+                        id: "pie-overcook"
+                    )
                 ),
                 TutorialStep(
                     id: "avoid-sparks",
