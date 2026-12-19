@@ -40,6 +40,9 @@ struct IntroTutorialCatalog {
                 sceneInstruction: .showScene(id: "location-map"),
                 navigation: .forwardOnly
             ),
+            // TODO: Replace the temporary pie-kitchen background with the
+            // interactive PropertyMapView globe after the property-purchase
+            // feature is merged into main.
             TutorialStep(
                 id: "world-domination",
                 text: "Even world domination!",
