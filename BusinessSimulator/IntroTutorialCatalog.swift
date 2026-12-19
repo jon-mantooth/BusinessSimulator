@@ -1,0 +1,51 @@
+import Foundation
+
+struct IntroTutorialCatalog {
+    static let tutorial = Tutorial(
+        id: "game-introduction",
+        steps: [
+            TutorialStep(
+                id: "introduction",
+                text: "Hi, I'm Gus! I hear you're starting a food production business? Well, I'm your man! I can walk you through all the ins and outs to ensure a successful journey!",
+                sceneInstruction: .showScene(id: "pie-kitchen"),
+                navigation: .forwardOnly
+            ),
+            TutorialStep(
+                id: "serve-customers",
+                text: "This is a great business to be in right now. You get to serve delicious food to smiling faces,",
+                sceneInstruction: .showScene(id: "pie-kitchen"),
+                navigation: .forwardOnly
+            ),
+            TutorialStep(
+                id: "build-kitchen",
+                text: "Build up your kitchen as you grow,",
+                sceneInstruction: .showScene(id: "pie-kitchen"),
+                navigation: .forwardOnly
+            ),
+            TutorialStep(
+                id: "earn-certifications",
+                text: "Hone your skills and increase your popularity by earning certifications,",
+                sceneInstruction: .showScene(id: "pie-kitchen"),
+                navigation: .forwardOnly
+            ),
+            TutorialStep(
+                id: "expand-citywide",
+                text: "Expand your business throughout the city,",
+                sceneInstruction: .showScene(id: "pie-kitchen"),
+                navigation: .forwardOnly
+            ),
+            TutorialStep(
+                id: "world-domination",
+                text: "Even world domination!",
+                sceneInstruction: .showScene(id: "pie-kitchen"),
+                navigation: .forwardOnly
+            ),
+            TutorialStep(
+                id: "choose-product",
+                text: "Sorry, I'm getting ahead of myself. Let's start by choosing your product.",
+                sceneInstruction: .showScene(id: "pie-kitchen"),
+                navigation: .forwardOnlyToCompletion
+            )
+        ]
+    )
+}
