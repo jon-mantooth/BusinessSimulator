@@ -742,6 +742,7 @@ final class SmoothieCertificationTutorialScene: SKScene {
         case observeRecipe
         case selectFlavors
         case perfectPour
+        case scorecard
     }
 
     private let presentation: Presentation
@@ -806,6 +807,9 @@ final class SmoothieCertificationTutorialScene: SKScene {
                 y: 454
             )
             showPerfectPourCup()
+
+        case .scorecard:
+            showScorecard()
         }
     }
 
@@ -1002,6 +1006,120 @@ final class SmoothieCertificationTutorialScene: SKScene {
             size: cupSize,
             targetFill: 0.80
         )
+    }
+
+    private func showScorecard() {
+        let scoring = SmoothieCertificationScene.standardScoring
+        let scorecard = CertificationScorecardNode(
+            rows: [
+                .init(
+                    title: "Perfect",
+                    points: scoring.perfectPourPoints,
+                    icon: scorecardCup(fillAmount: 0.80)
+                ),
+                .init(
+                    title: "Good",
+                    points: scoring.goodPourPoints,
+                    icon: scorecardCup(fillAmount: 0.70)
+                ),
+                .init(
+                    title: "Moderate",
+                    points: scoring.badPourPoints,
+                    icon: scorecardCup(fillAmount: 0.25)
+                ),
+                .init(
+                    title: "Wrong Flavor",
+                    points: scoring.wrongFlavorPoints,
+                    icon: scorecardCup(
+                        fillAmount: 0.80,
+                        usesWrongFlavor: true
+                    )
+                ),
+                .init(
+                    title: "Spill",
+                    points: scoring.spillPoints,
+                    icon: scorecardPuddle()
+                )
+            ],
+            size: CGSize(width: 342, height: 440)
+        )
+        scorecard.position = CGPoint(x: size.width / 2, y: 510)
+        scorecard.zPosition = 20
+        addChild(scorecard)
+    }
+
+    private func scorecardCup(
+        fillAmount: CGFloat,
+        usesWrongFlavor: Bool = false
+    ) -> SmoothieCupNode {
+        let requiredFlavor: Set<SmoothieCertificationScene.Flavor> = [
+            .strawberry
+        ]
+        let cup = makeCup(recipe: requiredFlavor)
+        let pouredFlavorNames: Set<String> = usesWrongFlavor
+            ? [SmoothieCertificationScene.Flavor.blueberry.rawValue]
+            : Set(requiredFlavor.map(\.rawValue))
+        let color = usesWrongFlavor
+            ? SmoothieCertificationScene.Flavor.blueberry.color
+            : SmoothieCertificationScene.Flavor.strawberry.color
+        _ = cup.pour(
+            amount: fillAmount,
+            flavorNames: pouredFlavorNames,
+            color: color
+        )
+        return cup
+    }
+
+    private func scorecardPuddle() -> SKNode {
+        let container = SKNode()
+        let color = SmoothieCertificationScene.Flavor.strawberry.color
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: -35, y: -3))
+        path.addCurve(
+            to: CGPoint(x: -8, y: 11),
+            control1: CGPoint(x: -30, y: 10),
+            control2: CGPoint(x: -17, y: 6)
+        )
+        path.addCurve(
+            to: CGPoint(x: 19, y: 9),
+            control1: CGPoint(x: 0, y: 18),
+            control2: CGPoint(x: 11, y: 5)
+        )
+        path.addCurve(
+            to: CGPoint(x: 34, y: -5),
+            control1: CGPoint(x: 31, y: 12),
+            control2: CGPoint(x: 40, y: 1)
+        )
+        path.addCurve(
+            to: CGPoint(x: 2, y: -13),
+            control1: CGPoint(x: 24, y: -14),
+            control2: CGPoint(x: 11, y: -9)
+        )
+        path.addCurve(
+            to: CGPoint(x: -35, y: -3),
+            control1: CGPoint(x: -13, y: -18),
+            control2: CGPoint(x: -24, y: -8)
+        )
+        path.closeSubpath()
+
+        let puddle = SKShapeNode(path: path)
+        puddle.fillColor = color.withAlphaComponent(0.78)
+        puddle.strokeColor = color
+        puddle.lineWidth = 2
+        container.addChild(puddle)
+
+        let firstDrop = SKShapeNode(circleOfRadius: 4)
+        firstDrop.fillColor = color.withAlphaComponent(0.78)
+        firstDrop.strokeColor = color
+        firstDrop.position = CGPoint(x: -25, y: 17)
+        container.addChild(firstDrop)
+
+        let secondDrop = SKShapeNode(circleOfRadius: 2.5)
+        secondDrop.fillColor = color.withAlphaComponent(0.78)
+        secondDrop.strokeColor = color
+        secondDrop.position = CGPoint(x: 28, y: 15)
+        container.addChild(secondDrop)
+        return container
     }
 }
 

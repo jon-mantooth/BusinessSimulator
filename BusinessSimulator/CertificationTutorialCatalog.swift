@@ -96,7 +96,10 @@ struct CertificationTutorialCatalog {
                 ),
                 TutorialStep(
                     id: "scoring",
-                    text: "A perfect pour earns \(scoring.perfectPourPoints) points. A good pour earns \(scoring.goodPourPoints) points, while a moderate pour loses \(moderatePourPenalty) points. Every spill loses \(spillPenalty) point."
+                    text: "A perfect pour earns \(scoring.perfectPourPoints) points. A good pour earns \(scoring.goodPourPoints) points, while a moderate pour loses \(moderatePourPenalty) points. Every spill loses \(spillPenalty) point.",
+                    sceneInstruction: .showScene(
+                        id: "smoothie-scorecard"
+                    )
                 )
             ]
         )
