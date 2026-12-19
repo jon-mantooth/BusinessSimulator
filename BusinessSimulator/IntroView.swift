@@ -1,3 +1,4 @@
+import SpriteKit
 import SwiftUI
 
 struct IntroView: View {
@@ -6,6 +7,11 @@ struct IntroView: View {
     @State private var stepIndex = 0
     @State private var salesAnimationStartDate = Date()
     @State private var kitchenGrowthStartDate = Date()
+    @State private var pieCertificationTeaserScene =
+        PieCertificationTutorialScene(
+            size: CGSize(width: 390, height: 844),
+            presentation: .cookingMeter
+        )
 
     private let tutorial = IntroTutorialCatalog.tutorial
     private let locationCatalog = LocationCatalog()
@@ -38,6 +44,12 @@ struct IntroView: View {
 
         case .playDemonstration(id: "pie-kitchen-growth"):
             pieKitchenGrowthAnimation
+
+        case .playDemonstration(id: "pie-certification-teaser"):
+            SpriteView(
+                scene: pieCertificationTeaserScene,
+                options: [.ignoresSiblingOrder]
+            )
 
         case .keepCurrent, .showScene, .playDemonstration:
             Color.black

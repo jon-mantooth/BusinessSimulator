@@ -29,7 +29,9 @@ struct IntroTutorialCatalog {
             TutorialStep(
                 id: "earn-certifications",
                 text: "Hone your skills and increase your popularity by earning certifications,",
-                sceneInstruction: .showScene(id: "pie-kitchen"),
+                sceneInstruction: .playDemonstration(
+                    id: "pie-certification-teaser"
+                ),
                 navigation: .forwardOnly
             ),
             TutorialStep(
