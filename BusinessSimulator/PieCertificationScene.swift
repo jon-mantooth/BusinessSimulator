@@ -781,6 +781,7 @@ final class PieCertificationTutorialScene: SKScene {
         case removePie
         case overcookPie
         case sparkHits
+        case scorecard
     }
 
     private let presentation: Presentation
@@ -870,6 +871,9 @@ final class PieCertificationTutorialScene: SKScene {
             pieNode = pieNodes?.node
             showCompletedPie()
             startSparkHitDemonstration()
+
+        case .scorecard:
+            showScorecard()
         }
     }
 
@@ -1123,6 +1127,72 @@ final class PieCertificationTutorialScene: SKScene {
             sparkHits: tutorialSparkHits,
             scoring: PieCertificationScene.standardScoring
         )
+    }
+
+    private func showScorecard() {
+        let scoring = PieCertificationScene.standardScoring
+        let scorecard = CertificationScorecardNode(
+            rows: [
+                .init(
+                    title: "Perfect",
+                    points: scoring.perfectPiePoints,
+                    icon: scorecardPie(progress: perfectCookingProgress)
+                ),
+                .init(
+                    title: "Well Cooked",
+                    points: scoring.goodPiePoints,
+                    icon: scorecardPie(progress: 0.70)
+                ),
+                .init(
+                    title: "Raw",
+                    points: scoring.rawPiePoints,
+                    icon: scorecardPie(progress: 0)
+                ),
+                .init(
+                    title: "Burnt",
+                    points: scoring.burnedPiePoints,
+                    icon: scorecardPie(progress: 1.06)
+                ),
+                .init(
+                    title: "Spark Hit",
+                    points: scoring.sparkHitPoints,
+                    icon: scorecardSpark()
+                )
+            ],
+            size: CGSize(width: 342, height: 440)
+        )
+        scorecard.position = CGPoint(x: size.width / 2, y: 510)
+        scorecard.zPosition = 20
+        addChild(scorecard)
+    }
+
+    private func scorecardPie(progress: CGFloat) -> SKNode {
+        let container = SKNode()
+        let pie = PieCertificationSceneBuilder.addPie(
+            to: container,
+            position: .zero
+        )
+        PieCertificationSceneBuilder.updatePieAppearance(
+            rawSprite: pie.rawSprite,
+            bakedSprite: pie.bakedSprite,
+            burnedSprite: pie.burnedSprite,
+            progress: progress,
+            sparkHits: 0,
+            scoring: PieCertificationScene.standardScoring
+        )
+        return container
+    }
+
+    private func scorecardSpark() -> SKNode {
+        let container = SKNode()
+        let spark = PieSparkNode(
+            start: .zero,
+            target: .zero,
+            duration: 1
+        )
+        spark.setScale(2.1)
+        container.addChild(spark)
+        return container
     }
 }
 

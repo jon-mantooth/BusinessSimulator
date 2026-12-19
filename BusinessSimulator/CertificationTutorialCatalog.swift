@@ -166,7 +166,10 @@ struct CertificationTutorialCatalog {
                 ),
                 TutorialStep(
                     id: "scoring",
-                    text: "A perfectly cooked pie earns \(scoring.perfectPiePoints) points. A well-cooked pie earns \(scoring.goodPiePoints) points. Raw or burnt pies lose \(rawOrBurnedPenalty) points. Each spark hit loses \(sparkPenalty) point unless three sparks burn the pie."
+                    text: "A perfectly cooked pie earns \(scoring.perfectPiePoints) points. A well-cooked pie earns \(scoring.goodPiePoints) points. Raw or burnt pies lose \(rawOrBurnedPenalty) points. Each spark hit loses \(sparkPenalty) point unless three sparks burn the pie.",
+                    sceneInstruction: .showScene(
+                        id: "pie-scorecard"
+                    )
                 )
             ]
         )
