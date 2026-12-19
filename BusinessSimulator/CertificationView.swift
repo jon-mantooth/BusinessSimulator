@@ -593,6 +593,12 @@ struct CertificationView: View {
                     presentation: .movingFlame
                 )
 
+            case "pie-follow-flame":
+                tutorialScene = PieCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .followFlame
+                )
+
             case "smoothie-observe-recipe":
                 tutorialScene = SmoothieCertificationTutorialScene(
                     size: CGSize(width: 390, height: 844),

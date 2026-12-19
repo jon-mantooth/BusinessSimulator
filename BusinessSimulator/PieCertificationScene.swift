@@ -374,41 +374,14 @@ final class PieCertificationScene: SKScene {
         timeUntilNextSpark = Double.random(in: configuration.sparkIntervalRange)
         sparkHitCount = 0
         cookingProgress = 0
-        let pie = SKNode()
-        pie.position = CGPoint(x: size.width / 2, y: pieY)
-        pie.zPosition = 3
-
-        let rawSprite = SKSpriteNode(
-            imageNamed: "pie_certification_pie_raw"
+        let pie = PieCertificationSceneBuilder.addPie(
+            to: self,
+            position: CGPoint(x: size.width / 2, y: pieY)
         )
-        rawSprite.size = CGSize(width: 166, height: 55)
-        rawSprite.position.y = -3
-        rawSprite.zPosition = 3
-        pie.addChild(rawSprite)
-        rawPieSprite = rawSprite
-
-        let bakedSprite = SKSpriteNode(
-            imageNamed: "pie_certification_pie_peel"
-        )
-        bakedSprite.size = CGSize(width: 166, height: 55)
-        bakedSprite.position.y = -3
-        bakedSprite.zPosition = 4
-        bakedSprite.alpha = 0
-        pie.addChild(bakedSprite)
-        bakedPieSprite = bakedSprite
-
-        let burnedSprite = SKSpriteNode(
-            imageNamed: "pie_certification_pie_burned"
-        )
-        burnedSprite.size = CGSize(width: 166, height: 55)
-        burnedSprite.position.y = -3
-        burnedSprite.zPosition = 5
-        burnedSprite.alpha = 0
-        pie.addChild(burnedSprite)
-        burnedPieSprite = burnedSprite
-
-        pieNode = pie
-        addChild(pie)
+        pieNode = pie.node
+        rawPieSprite = pie.rawSprite
+        bakedPieSprite = pie.bakedSprite
+        burnedPieSprite = pie.burnedSprite
         updateCookingMeter(with: result(for: cookingProgress))
     }
 
@@ -878,11 +851,13 @@ final class PieCertificationScene: SKScene {
 final class PieCertificationTutorialScene: SKScene {
     enum Presentation {
         case movingFlame
+        case followFlame
     }
 
     private let presentation: Presentation
     private let fireNode = SKNode()
     private var flameNodes: [SKSpriteNode] = []
+    private var pieNode: SKNode?
 
     init(size: CGSize, presentation: Presentation) {
         self.presentation = presentation
@@ -907,20 +882,35 @@ final class PieCertificationTutorialScene: SKScene {
 
         switch presentation {
         case .movingFlame:
-            fireNode.position = CGPoint(x: 0, y: 385)
-            fireNode.zPosition = 1
-            addChild(fireNode)
-            flameNodes = PieCertificationSceneBuilder.addFlames(to: fireNode)
-            startMovingFlameDemonstration()
+            buildFire()
+            startMovingFlameDemonstration(followsPie: false)
+
+        case .followFlame:
+            buildFire()
+            pieNode = PieCertificationSceneBuilder.addPie(
+                to: self,
+                position: CGPoint(x: size.width / 2, y: 515)
+            ).node
+            startMovingFlameDemonstration(followsPie: true)
         }
     }
 
-    private func startMovingFlameDemonstration() {
+    private func buildFire() {
+        fireNode.position = CGPoint(x: 0, y: 385)
+        fireNode.zPosition = 1
+        addChild(fireNode)
+        flameNodes = PieCertificationSceneBuilder.addFlames(to: fireNode)
+    }
+
+    private func startMovingFlameDemonstration(followsPie: Bool) {
         let demonstrationOrder = [0, 3, 1, 4, 2]
         let actions = demonstrationOrder.flatMap { index in
             [
                 SKAction.run { [weak self] in
                     self?.showFlame(at: index)
+                    if followsPie {
+                        self?.movePie(towardFlameAt: index)
+                    }
                 },
                 SKAction.wait(forDuration: 1.35)
             ]
@@ -956,6 +946,31 @@ final class PieCertificationTutorialScene: SKScene {
             ])
         )
     }
+
+    private func movePie(towardFlameAt index: Int) {
+        guard let pieNode, flameNodes.indices.contains(index) else {
+            return
+        }
+
+        let targetX = min(
+            max(flameNodes[index].position.x, 60),
+            size.width - 60
+        )
+        pieNode.run(
+            .sequence([
+                .wait(forDuration: 0.16),
+                .moveTo(x: targetX, duration: 0.62)
+            ]),
+            withKey: "follow-flame"
+        )
+    }
+}
+
+private struct PieCertificationSceneNodes {
+    let node: SKNode
+    let rawSprite: SKSpriteNode
+    let bakedSprite: SKSpriteNode
+    let burnedSprite: SKSpriteNode
 }
 
 private enum PieCertificationSceneBuilder {
@@ -993,6 +1008,50 @@ private enum PieCertificationSceneBuilder {
             parent.addChild(flame)
             return flame
         }
+    }
+
+    @discardableResult
+    static func addPie(
+        to parent: SKNode,
+        position: CGPoint
+    ) -> PieCertificationSceneNodes {
+        let pie = SKNode()
+        pie.position = position
+        pie.zPosition = 3
+
+        let rawSprite = SKSpriteNode(
+            imageNamed: "pie_certification_pie_raw"
+        )
+        rawSprite.size = CGSize(width: 166, height: 55)
+        rawSprite.position.y = -3
+        rawSprite.zPosition = 3
+        pie.addChild(rawSprite)
+
+        let bakedSprite = SKSpriteNode(
+            imageNamed: "pie_certification_pie_peel"
+        )
+        bakedSprite.size = CGSize(width: 166, height: 55)
+        bakedSprite.position.y = -3
+        bakedSprite.zPosition = 4
+        bakedSprite.alpha = 0
+        pie.addChild(bakedSprite)
+
+        let burnedSprite = SKSpriteNode(
+            imageNamed: "pie_certification_pie_burned"
+        )
+        burnedSprite.size = CGSize(width: 166, height: 55)
+        burnedSprite.position.y = -3
+        burnedSprite.zPosition = 5
+        burnedSprite.alpha = 0
+        pie.addChild(burnedSprite)
+
+        parent.addChild(pie)
+        return PieCertificationSceneNodes(
+            node: pie,
+            rawSprite: rawSprite,
+            bakedSprite: bakedSprite,
+            burnedSprite: burnedSprite
+        )
     }
 }
 

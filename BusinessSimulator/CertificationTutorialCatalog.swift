@@ -131,7 +131,10 @@ struct CertificationTutorialCatalog {
                 ),
                 TutorialStep(
                     id: "follow-fire",
-                    text: "Tap and hold the pie, then drag it to follow the flame and cook the pie."
+                    text: "Tap and hold the pie, then drag it to follow the flame and cook the pie.",
+                    sceneInstruction: .playDemonstration(
+                        id: "pie-follow-flame"
+                    )
                 ),
                 TutorialStep(
                     id: "cooking-progress",
