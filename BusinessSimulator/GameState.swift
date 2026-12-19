@@ -117,17 +117,8 @@ final class GameState {
     }
     
     func initializeBusiness(
-        product: Product
-    ) {
-        initializeBusiness(
-            product: product,
-            startingDate: GameCalendar.defaultStartingDate
-        )
-    }
-
-    func initializeBusiness(
         product: Product,
-        startingDate: Date
+        startingDate: Date = GameCalendar.defaultStartingDate
     ) {
         self.pendingBusinessEvents = []
         self.pendingUpgrades = []
