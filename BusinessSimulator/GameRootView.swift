@@ -11,6 +11,7 @@ enum Screen {
     case home
     case intro
     case productSelection
+    case seasonSelection
     case neighborhood
     case prep
     case playback
@@ -220,8 +221,24 @@ struct GameRootView: View {
         }
     }
     
-    private func onContinue(product: Product){
-        gameState.initializeBusiness(product: product)
+    private func continueFromProductSelection(product: Product) {
+        previewedProduct = product
+        currentScreen = .seasonSelection
+    }
+
+    private func continueFromSeasonSelection(
+        season: BusinessStartSeason
+    ) {
+        guard let selectedProduct = previewedProduct else {
+            preconditionFailure(
+                "A product must be selected before choosing a season."
+            )
+        }
+
+        gameState.initializeBusiness(
+            product: selectedProduct,
+            startingDate: season.startingDate
+        )
         previewedProduct = nil
         showNewDayBackground()
     }
@@ -476,7 +493,8 @@ struct GameRootView: View {
     }
 
     private var displayedProduct: Product? {
-        if currentScreen == .productSelection {
+        if currentScreen == .productSelection
+            || currentScreen == .seasonSelection {
             return previewedProduct
         }
 
@@ -608,6 +626,7 @@ struct GameRootView: View {
                 if currentScreen != .home
                     && currentScreen != .intro
                     && currentScreen != .productSelection
+                    && currentScreen != .seasonSelection
                     && currentScreen != .playback
                     && currentScreen != .summary {
                     HeaderView(
@@ -648,7 +667,7 @@ struct GameRootView: View {
                                     onSelectionChanged: { product in
                                         previewedProduct = product
                                     },
-                                    onContinue: onContinue
+                                    onContinue: continueFromProductSelection
                                 )
 
                                 TutorialGuideView(
@@ -657,6 +676,25 @@ struct GameRootView: View {
                                     stepIndex: .constant(0),
                                     onEnd: {}
                                 )
+                            }
+
+                        case .seasonSelection:
+                            ZStack {
+                                SeasonSelectionView(
+                                    seasons: BusinessStartSeason.allCases,
+                                    onContinue: continueFromSeasonSelection
+                                )
+
+                                if let previewedProduct {
+                                    TutorialGuideView(
+                                        tutorial: IntroTutorialCatalog
+                                            .seasonSelectionGuide(
+                                                for: previewedProduct.id
+                                            ),
+                                        stepIndex: .constant(0),
+                                        onEnd: {}
+                                    )
+                                }
                             }
 
                         case .neighborhood:
@@ -706,6 +744,7 @@ struct GameRootView: View {
                 if currentScreen != .home
                     && currentScreen != .intro
                     && currentScreen != .productSelection
+                    && currentScreen != .seasonSelection
                     && currentScreen != .playback
                     && currentScreen != .summary
                     && !isEditingPrice {

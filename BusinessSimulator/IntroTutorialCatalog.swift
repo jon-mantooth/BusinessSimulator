@@ -69,4 +69,30 @@ struct IntroTutorialCatalog {
             )
         ]
     )
+
+    static func seasonSelectionGuide(
+        for productID: ProductID
+    ) -> Tutorial {
+        let text: String
+
+        switch productID {
+        case .pies:
+            text = "Weather affects demand. Pies thrive in cooler weather, so fall is their ideal season—but the choice is yours."
+        case .smoothies:
+            text = "Weather affects demand. Smoothies thrive in warm weather, so summer is their ideal season—but the choice is yours."
+        case .hotDogs:
+            text = "Weather affects demand. Hot dogs thrive in mild weather, so spring is their ideal season—but the choice is yours."
+        }
+
+        return Tutorial(
+            id: "season-selection-guide-\(productID.rawValue)",
+            steps: [
+                TutorialStep(
+                    id: "choose-season",
+                    text: text,
+                    navigation: .externallyDriven
+                )
+            ]
+        )
+    }
 }
