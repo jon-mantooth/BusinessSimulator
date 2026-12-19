@@ -124,7 +124,10 @@ struct CertificationTutorialCatalog {
                 ),
                 TutorialStep(
                     id: "moving-flame",
-                    text: "The flame moves around inside the oven."
+                    text: "The flame moves around inside the oven.",
+                    sceneInstruction: .playDemonstration(
+                        id: "pie-moving-flame"
+                    )
                 ),
                 TutorialStep(
                     id: "follow-fire",

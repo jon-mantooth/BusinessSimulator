@@ -248,22 +248,7 @@ final class PieCertificationScene: SKScene {
     }
 
     private func buildOven() {
-        let background = SKSpriteNode(
-            imageNamed: "pie_certification_background"
-        )
-        background.position = CGPoint(x: size.width / 2, y: size.height / 2)
-        if let textureSize = background.texture?.size() {
-            let scale = max(
-                size.width / textureSize.width,
-                size.height / textureSize.height
-            )
-            background.size = CGSize(
-                width: textureSize.width * scale,
-                height: textureSize.height * scale
-            )
-        }
-        background.zPosition = -20
-        addChild(background)
+        PieCertificationSceneBuilder.addBackground(to: self)
 
         let title = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         title.text = "PIE CERTIFICATION"
@@ -306,17 +291,8 @@ final class PieCertificationScene: SKScene {
         fireNode.zPosition = 1
         addChild(fireNode)
 
-        let sectionXPositions: [CGFloat] = [35, 115, 195, 275, 355]
-        for xPosition in sectionXPositions {
-            let flame = SKSpriteNode(imageNamed: "pie_certification_flame")
-            flame.size = CGSize(width: 112, height: 75)
-            flame.anchorPoint = CGPoint(x: 0.5, y: 0)
-            flame.position = CGPoint(x: xPosition, y: -36)
-            flame.blendMode = .add
-            fireNode.addChild(flame)
-            flameNodes.append(flame)
-            flameIntensities.append(0)
-        }
+        flameNodes = PieCertificationSceneBuilder.addFlames(to: fireNode)
+        flameIntensities = Array(repeating: 0, count: flameNodes.count)
 
         updateFire(deltaTime: 0)
     }
@@ -894,6 +870,129 @@ final class PieCertificationScene: SKScene {
             candidate = current.parent
         }
         return false
+    }
+}
+
+/// A noninteractive scene that demonstrates Pie certification mechanics with
+/// the same oven background and flame assets used by gameplay.
+final class PieCertificationTutorialScene: SKScene {
+    enum Presentation {
+        case movingFlame
+    }
+
+    private let presentation: Presentation
+    private let fireNode = SKNode()
+    private var flameNodes: [SKSpriteNode] = []
+
+    init(size: CGSize, presentation: Presentation) {
+        self.presentation = presentation
+        super.init(size: size)
+        scaleMode = .aspectFill
+        backgroundColor = SKColor(
+            red: 0.12,
+            green: 0.035,
+            blue: 0.02,
+            alpha: 1
+        )
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func didMove(to view: SKView) {
+        removeAllChildren()
+        PieCertificationSceneBuilder.addBackground(to: self)
+
+        switch presentation {
+        case .movingFlame:
+            fireNode.position = CGPoint(x: 0, y: 385)
+            fireNode.zPosition = 1
+            addChild(fireNode)
+            flameNodes = PieCertificationSceneBuilder.addFlames(to: fireNode)
+            startMovingFlameDemonstration()
+        }
+    }
+
+    private func startMovingFlameDemonstration() {
+        let demonstrationOrder = [0, 3, 1, 4, 2]
+        let actions = demonstrationOrder.flatMap { index in
+            [
+                SKAction.run { [weak self] in
+                    self?.showFlame(at: index)
+                },
+                SKAction.wait(forDuration: 1.35)
+            ]
+        }
+        run(.repeatForever(.sequence(actions)))
+    }
+
+    private func showFlame(at index: Int) {
+        guard flameNodes.indices.contains(index) else {
+            return
+        }
+
+        for flame in flameNodes {
+            flame.removeAllActions()
+            flame.alpha = 0
+            flame.xScale = 0.94
+            flame.yScale = 0.25
+        }
+
+        let flame = flameNodes[index]
+        flame.run(
+            .sequence([
+                .group([
+                    .fadeAlpha(to: 1, duration: 0.34),
+                    .scaleX(to: 1.04, duration: 0.34),
+                    .scaleY(to: 1.14, duration: 0.34)
+                ]),
+                .wait(forDuration: 0.52),
+                .group([
+                    .fadeOut(withDuration: 0.38),
+                    .scaleY(to: 0.25, duration: 0.38)
+                ])
+            ])
+        )
+    }
+}
+
+private enum PieCertificationSceneBuilder {
+    static func addBackground(to scene: SKScene) {
+        let background = SKSpriteNode(
+            imageNamed: "pie_certification_background"
+        )
+        background.position = CGPoint(
+            x: scene.size.width / 2,
+            y: scene.size.height / 2
+        )
+        if let textureSize = background.texture?.size() {
+            let scale = max(
+                scene.size.width / textureSize.width,
+                scene.size.height / textureSize.height
+            )
+            background.size = CGSize(
+                width: textureSize.width * scale,
+                height: textureSize.height * scale
+            )
+        }
+        background.zPosition = -20
+        scene.addChild(background)
+    }
+
+    @discardableResult
+    static func addFlames(to parent: SKNode) -> [SKSpriteNode] {
+        [35, 115, 195, 275, 355].map { xPosition in
+            let flame = SKSpriteNode(imageNamed: "pie_certification_flame")
+            flame.size = CGSize(width: 112, height: 75)
+            flame.anchorPoint = CGPoint(x: 0.5, y: 0)
+            flame.position = CGPoint(x: CGFloat(xPosition), y: -36)
+            flame.blendMode = .add
+            flame.alpha = 0
+            parent.addChild(flame)
+            return flame
+        }
     }
 }
 
