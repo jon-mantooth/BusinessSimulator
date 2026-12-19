@@ -5,6 +5,7 @@ struct IntroView: View {
 
     @State private var stepIndex = 0
     @State private var salesAnimationStartDate = Date()
+    @State private var kitchenGrowthStartDate = Date()
 
     private let tutorial = IntroTutorialCatalog.tutorial
     private let locationCatalog = LocationCatalog()
@@ -34,6 +35,9 @@ struct IntroView: View {
 
         case .playDemonstration(id: "neighborhood-sales"):
             neighborhoodSalesAnimation
+
+        case .playDemonstration(id: "pie-kitchen-growth"):
+            pieKitchenGrowthAnimation
 
         case .keepCurrent, .showScene, .playDemonstration:
             Color.black
@@ -99,15 +103,61 @@ struct IntroView: View {
     }
 
     private func tutorialStepChanged(_ newStepIndex: Int) {
-        guard tutorial.steps[newStepIndex].sceneInstruction
-                == .playDemonstration(id: "neighborhood-sales") else {
-            return
-        }
+        switch tutorial.steps[newStepIndex].sceneInstruction {
+        case .playDemonstration(id: "neighborhood-sales"):
+            salesAnimationStartDate = Date()
 
-        salesAnimationStartDate = Date()
+        case .playDemonstration(id: "pie-kitchen-growth"):
+            kitchenGrowthStartDate = Date()
+
+        case .keepCurrent, .showScene, .playDemonstration:
+            break
+        }
     }
 
     private var pieKitchenBackground: some View {
+        pieKitchenScene(
+            levelThreeOvenOpacity: 0,
+            doughSheeterOpacity: 0,
+            headChefOpacity: 0,
+            lineCookOpacity: 0
+        )
+    }
+
+    private var pieKitchenGrowthAnimation: some View {
+        TimelineView(.animation) { timeline in
+            let elapsedTime = timeline.date.timeIntervalSince(
+                kitchenGrowthStartDate
+            )
+            .truncatingRemainder(dividingBy: 9.5)
+
+            pieKitchenScene(
+                levelThreeOvenOpacity: revealOpacity(
+                    at: elapsedTime,
+                    startingAt: 1.5
+                ),
+                doughSheeterOpacity: revealOpacity(
+                    at: elapsedTime,
+                    startingAt: 3.0
+                ),
+                headChefOpacity: revealOpacity(
+                    at: elapsedTime,
+                    startingAt: 4.5
+                ),
+                lineCookOpacity: revealOpacity(
+                    at: elapsedTime,
+                    startingAt: 6.0
+                )
+            )
+        }
+    }
+
+    private func pieKitchenScene(
+        levelThreeOvenOpacity: Double,
+        doughSheeterOpacity: Double,
+        headChefOpacity: Double,
+        lineCookOpacity: Double
+    ) -> some View {
         GeometryReader { geometry in
             let sourceSize = CGSize(width: 851, height: 1_849)
             let scale = max(
@@ -127,6 +177,30 @@ struct IntroView: View {
                         height: renderedSize.height
                     )
 
+                Image("oven_level_3")
+                    .resizable()
+                    .frame(
+                        width: renderedSize.width,
+                        height: renderedSize.height
+                    )
+                    .opacity(levelThreeOvenOpacity)
+
+                pieKitchenElement(
+                    imageName: "head_chef_asset",
+                    sourceWidth: 500,
+                    sourcePosition: CGPoint(x: 535, y: 1_050),
+                    scale: scale
+                )
+                .opacity(headChefOpacity)
+
+                pieKitchenElement(
+                    imageName: "line_cook_asset",
+                    sourceWidth: 450,
+                    sourcePosition: CGPoint(x: 300, y: 1_050),
+                    scale: scale
+                )
+                .opacity(lineCookOpacity)
+
                 Image("center_counter")
                     .resizable()
                     .scaledToFit()
@@ -135,6 +209,14 @@ struct IntroView: View {
                         x: 425 * scale,
                         y: 1_245 * scale
                     )
+
+                pieKitchenElement(
+                    imageName: "dough_sheeter_asset",
+                    sourceWidth: 278,
+                    sourcePosition: CGPoint(x: 674, y: 1_075),
+                    scale: scale
+                )
+                .opacity(doughSheeterOpacity)
             }
             .frame(
                 width: renderedSize.width,
@@ -146,6 +228,29 @@ struct IntroView: View {
             )
         }
         .clipped()
+    }
+
+    private func pieKitchenElement(
+        imageName: String,
+        sourceWidth: CGFloat,
+        sourcePosition: CGPoint,
+        scale: CGFloat
+    ) -> some View {
+        Image(imageName)
+            .resizable()
+            .scaledToFit()
+            .frame(width: sourceWidth * scale)
+            .position(
+                x: sourcePosition.x * scale,
+                y: sourcePosition.y * scale
+            )
+    }
+
+    private func revealOpacity(
+        at elapsedTime: TimeInterval,
+        startingAt startTime: TimeInterval
+    ) -> Double {
+        min(max((elapsedTime - startTime) / 0.45, 0), 1)
     }
 
 }

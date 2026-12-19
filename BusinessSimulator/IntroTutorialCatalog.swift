@@ -21,7 +21,9 @@ struct IntroTutorialCatalog {
             TutorialStep(
                 id: "build-kitchen",
                 text: "Build up your kitchen as you grow,",
-                sceneInstruction: .showScene(id: "pie-kitchen"),
+                sceneInstruction: .playDemonstration(
+                    id: "pie-kitchen-growth"
+                ),
                 navigation: .forwardOnly
             ),
             TutorialStep(
