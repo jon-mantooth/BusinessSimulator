@@ -142,4 +142,5 @@ struct TutorialGuideView: View {
         stepIndex = newIndex
         onStepChanged(newIndex)
     }
+
 }

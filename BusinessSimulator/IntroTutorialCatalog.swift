@@ -37,7 +37,7 @@ struct IntroTutorialCatalog {
             TutorialStep(
                 id: "expand-citywide",
                 text: "Expand your business throughout the city,",
-                sceneInstruction: .showScene(id: "pie-kitchen"),
+                sceneInstruction: .showScene(id: "location-map"),
                 navigation: .forwardOnly
             ),
             TutorialStep(

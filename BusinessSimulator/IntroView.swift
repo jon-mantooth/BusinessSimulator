@@ -39,6 +39,9 @@ struct IntroView: View {
         case .showScene(id: "pie-kitchen"):
             pieKitchenBackground
 
+        case .showScene(id: "location-map"):
+            introLocationMap
+
         case .playDemonstration(id: "neighborhood-sales"):
             neighborhoodSalesAnimation
 
@@ -54,6 +57,59 @@ struct IntroView: View {
         case .keepCurrent, .showScene, .playDemonstration:
             Color.black
         }
+    }
+
+    private var introLocationMap: some View {
+        GeometryReader { geometry in
+            ZStack {
+                Image("location_map")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(
+                        width: geometry.size.width,
+                        height: geometry.size.height
+                    )
+                    .clipped()
+
+                ForEach(introLocations) { location in
+                    let placement = introMapPlacement(for: location.id)
+
+                    LocationMapMarkerView(
+                        location: location,
+                        subtitle: nil,
+                        isSelected: false,
+                        isAvailable: true
+                    )
+                    .position(
+                        x: geometry.size.width * placement.x,
+                        y: geometry.size.height * placement.y
+                            + (location.id == locationCatalog.beach.id ? 10 : 0)
+                    )
+                }
+            }
+        }
+    }
+
+    private var introLocations: [Location] {
+        [
+            locationCatalog.home,
+            locationCatalog.ballpark,
+            locationCatalog.farmersMarket,
+            locationCatalog.beach
+        ]
+    }
+
+    private func introMapPlacement(for locationID: LocationID) -> CGPoint {
+        let placement = locationID.mapPlacement
+
+        guard locationID == locationCatalog.beach.id else {
+            return placement
+        }
+
+        return CGPoint(
+            x: placement.x,
+            y: placement.y - 0.13
+        )
     }
 
     private var neighborhoodSalesAnimation: some View {
