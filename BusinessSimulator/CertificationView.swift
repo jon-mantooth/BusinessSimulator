@@ -371,96 +371,23 @@ struct CertificationView: View {
     }
 
     private var tutorialView: some View {
-        GeometryReader { proxy in
-            let size = proxy.size
-            let step = tutorial.steps[tutorialStepIndex]
-            let isFirstStep = tutorialStepIndex == 0
-            let isLastStep = tutorialStepIndex == tutorial.steps.count - 1
-
-            ZStack {
-                if let tutorialScene {
-                    SpriteView(
-                        scene: tutorialScene,
-                        options: [.ignoresSiblingOrder]
-                    )
-                    .id(tutorialStepIndex)
-                } else {
-                    certificationBackground
-                }
-
-                Color.black.opacity(0.10)
-
-                Image("guide")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: size.width * 0.42)
-                    .position(
-                        x: size.width * 0.20 - 15,
-                        y: size.height * 0.86 + 15
-                    )
-                    .allowsHitTesting(false)
-
-                ZStack {
-                    Image("speech_bubble")
-                        .resizable()
-                        .scaledToFit()
-
-                    VStack(spacing: 8) {
-                        Text(step.text)
-                            .font(
-                                .system(
-                                    size: 14,
-                                    weight: .semibold,
-                                    design: .rounded
-                                )
-                            )
-                            .foregroundStyle(
-                                Color(red: 0.25, green: 0.12, blue: 0.04)
-                            )
-                            .multilineTextAlignment(.center)
-                            .lineSpacing(1)
-                            .minimumScaleFactor(0.82)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                        HStack(spacing: 7) {
-                            if !isFirstStep {
-                                tutorialButton(
-                                    title: "Back",
-                                    color: Color(red: 0.46, green: 0.35, blue: 0.24),
-                                    action: previousTutorialStep
-                                )
-                            }
-
-                            tutorialButton(
-                                title: "End",
-                                color: Color(red: 0.63, green: 0.18, blue: 0.12),
-                                action: endTutorial
-                            )
-
-                            if !isLastStep {
-                                tutorialButton(
-                                    title: "Next",
-                                    color: Color(red: 0.12, green: 0.57, blue: 0.25),
-                                    action: advanceTutorial
-                                )
-                            }
-                        }
-                        .frame(height: 30)
-                    }
-                    .padding(.leading, size.width * 0.13)
-                    .padding(.trailing, size.width * 0.035)
-                    .padding(.top, size.height * 0.018 + 5)
-                    .padding(.bottom, size.height * 0.016)
-                }
-                .frame(
-                    width: size.width * 0.76 - 10,
-                    height: (size.width * 0.76 - 10) * 478 / 850
+        ZStack {
+            if let tutorialScene {
+                SpriteView(
+                    scene: tutorialScene,
+                    options: [.ignoresSiblingOrder]
                 )
-                .position(
-                    x: size.width * 0.62 + 5,
-                    y: size.height * 0.85
-                )
+                .id(tutorialStepIndex)
+            } else {
+                certificationBackground
             }
+
+            TutorialGuideView(
+                tutorial: tutorial,
+                stepIndex: $tutorialStepIndex,
+                onEnd: endTutorial,
+                onStepChanged: applyTutorialSceneInstruction
+            )
         }
     }
 
@@ -514,40 +441,6 @@ struct CertificationView: View {
         mode = nil
         completedScore = nil
         stage = .menu
-    }
-
-    private func tutorialButton(
-        title: String,
-        color: Color,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                .foregroundStyle(color)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func previousTutorialStep() {
-        guard tutorialStepIndex > 0 else {
-            return
-        }
-        let previousStepIndex = tutorialStepIndex - 1
-        tutorialStepIndex = previousStepIndex
-        applyTutorialSceneInstruction(for: previousStepIndex)
-    }
-
-    private func advanceTutorial() {
-        guard tutorialStepIndex < tutorial.steps.count - 1 else {
-            endTutorial()
-            return
-        }
-        let nextStepIndex = tutorialStepIndex + 1
-        tutorialStepIndex = nextStepIndex
-        applyTutorialSceneInstruction(for: nextStepIndex)
     }
 
     private func endTutorial() {
