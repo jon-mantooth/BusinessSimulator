@@ -4,8 +4,11 @@ struct IntroView: View {
     let onComplete: () -> Void
 
     @State private var stepIndex = 0
+    @State private var salesAnimationStartDate = Date()
 
     private let tutorial = IntroTutorialCatalog.tutorial
+    private let locationCatalog = LocationCatalog()
+    private let locationSceneResolver = LocationSceneResolver()
 
     var body: some View {
         ZStack {
@@ -14,7 +17,8 @@ struct IntroView: View {
             TutorialGuideView(
                 tutorial: tutorial,
                 stepIndex: $stepIndex,
-                onEnd: onComplete
+                onEnd: onComplete,
+                onStepChanged: tutorialStepChanged
             )
         }
         .ignoresSafeArea()
@@ -28,9 +32,79 @@ struct IntroView: View {
         case .showScene(id: "pie-kitchen"):
             pieKitchenBackground
 
+        case .playDemonstration(id: "neighborhood-sales"):
+            neighborhoodSalesAnimation
+
         case .keepCurrent, .showScene, .playDemonstration:
             Color.black
         }
+    }
+
+    private var neighborhoodSalesAnimation: some View {
+        let scene = locationSceneResolver.resolve(
+            locationCatalog.home.presentation.simulationScene,
+            context: LocationSceneContext(
+                productID: .pies,
+                seasonOfYear: .spring,
+                weatherCondition: .sunny
+            )
+        )
+
+        return TimelineView(.animation) { timeline in
+            let loopDuration = CustomerVisitSchedule.prototype.duration + 1
+            let elapsedTime = timeline.date.timeIntervalSince(
+                salesAnimationStartDate
+            )
+            .truncatingRemainder(dividingBy: loopDuration)
+
+            LocationSceneView(scene: scene) { content, canvasSize in
+                neighborhoodSalesContent(
+                    content,
+                    canvasSize: canvasSize,
+                    elapsedTime: elapsedTime
+                )
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func neighborhoodSalesContent(
+        _ content: ResolvedLocationSceneContent,
+        canvasSize: CGSize,
+        elapsedTime: TimeInterval
+    ) -> some View {
+        switch content {
+        case .customerAnimation(let schedule):
+            if let activeCustomer = schedule.activeVisit(at: elapsedTime) {
+                CustomerVisitView(
+                    assetName: activeCustomer.assetName,
+                    state: activeCustomer.state
+                )
+                .frame(
+                    width: canvasSize.width * 0.72,
+                    height: canvasSize.height * 0.62,
+                    alignment: .bottom
+                )
+                .position(
+                    x: activeCustomer.position.xPosition(
+                        in: canvasSize.width
+                    ),
+                    y: canvasSize.height * 0.58
+                )
+            }
+
+        case .empty, .image, .playbackInterface:
+            EmptyView()
+        }
+    }
+
+    private func tutorialStepChanged(_ newStepIndex: Int) {
+        guard tutorial.steps[newStepIndex].sceneInstruction
+                == .playDemonstration(id: "neighborhood-sales") else {
+            return
+        }
+
+        salesAnimationStartDate = Date()
     }
 
     private var pieKitchenBackground: some View {

@@ -13,7 +13,9 @@ struct IntroTutorialCatalog {
             TutorialStep(
                 id: "serve-customers",
                 text: "This is a great business to be in right now. You get to serve delicious food to smiling faces,",
-                sceneInstruction: .showScene(id: "pie-kitchen"),
+                sceneInstruction: .playDemonstration(
+                    id: "neighborhood-sales"
+                ),
                 navigation: .forwardOnly
             ),
             TutorialStep(

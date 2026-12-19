@@ -86,6 +86,17 @@ enum CustomerVisitPosition: Equatable {
     case left
     case center
     case right
+
+    func xPosition(in sceneWidth: CGFloat) -> CGFloat {
+        switch self {
+        case .left:
+            return sceneWidth * 0.34
+        case .center:
+            return sceneWidth * 0.50
+        case .right:
+            return sceneWidth * 0.66
+        }
+    }
 }
 
 struct ScheduledCustomerVisit {
@@ -102,6 +113,16 @@ struct ActiveCustomerVisit {
 
 struct CustomerVisitSchedule {
     let visits: [ScheduledCustomerVisit]
+
+    var duration: TimeInterval {
+        visits.map { visit in
+            visit.plan.appearanceTime
+                + visit.plan.arrivalDuration
+                + visit.plan.serviceDuration
+                + visit.plan.departureDuration
+        }
+        .max() ?? 0
+    }
 
     static let prototype = CustomerVisitSchedule(
         visits: [

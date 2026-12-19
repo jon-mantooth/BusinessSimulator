@@ -49,9 +49,8 @@ struct PlaybackView: View {
                     alignment: .bottom
                 )
                 .position(
-                    x: customerXPosition(
-                        activeCustomer.position,
-                        sceneWidth: canvasSize.width
+                    x: activeCustomer.position.xPosition(
+                        in: canvasSize.width
                     ),
                     y: canvasSize.height * 0.58
                 )
@@ -97,19 +96,6 @@ struct PlaybackView: View {
         )
     }
 
-    private func customerXPosition(
-        _ position: CustomerVisitPosition,
-        sceneWidth: CGFloat
-    ) -> CGFloat {
-        switch position {
-        case .left:
-            return sceneWidth * 0.34
-        case .center:
-            return sceneWidth * 0.50
-        case .right:
-            return sceneWidth * 0.66
-        }
-    }
 }
 
 private struct WeatherPlaybackLayer: View {
