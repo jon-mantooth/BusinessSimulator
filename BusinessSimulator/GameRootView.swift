@@ -724,7 +724,6 @@ struct GameRootView: View {
                                 TutorialGuideView(
                                     tutorial: IntroTutorialCatalog
                                         .productSelectionGuide,
-                                    stepIndex: .constant(0),
                                     onEnd: {}
                                 )
                             }
@@ -742,7 +741,6 @@ struct GameRootView: View {
                                             .seasonSelectionGuide(
                                                 for: previewedProduct.id
                                             ),
-                                        stepIndex: .constant(0),
                                         onEnd: {}
                                     )
                                 }
