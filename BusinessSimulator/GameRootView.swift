@@ -47,6 +47,8 @@ struct GameRootView: View {
     @State private var playedDepartmentSounds: Set<GameArea> = []
     @State private var isEditingPrice = false
     @State private var summaryNoticeIndex: Int?
+    @State private var prepNudgeTask: Task<Void, Never>?
+    @State private var showsFirstDayPrepTutorial = false
 
     let productCatalog = ProductCatalog()
     let locationCatalog = LocationCatalog()
@@ -245,7 +247,7 @@ struct GameRootView: View {
             try saveRepository.save(GameSave(gameState: gameState))
             hasSavedGame = true
             previewedProduct = nil
-            showNewDayBackground()
+            showFirstDayPrepTutorial()
         } catch {
             showingNewBusinessSaveError = true
         }
@@ -283,6 +285,7 @@ struct GameRootView: View {
     }
 
     private func showNewDayBackground() {
+        cancelPrepNudge()
         playedDepartmentSounds.removeAll()
         gameState.beginOperatingPeriodIfNeeded()
         selectedArea = .gameMode
@@ -291,6 +294,41 @@ struct GameRootView: View {
             date: gameState.calendar.currentDate,
             reduceMotion: reduceMotion
         )
+        schedulePrepNudge()
+    }
+
+    private func showFirstDayPrepTutorial() {
+        cancelPrepNudge()
+        playedDepartmentSounds.removeAll()
+        gameState.beginOperatingPeriodIfNeeded()
+        selectedArea = .gameMode
+        showsFirstDayPrepTutorial = true
+        currentScreen = .prep
+        dayTransitionState.resetToDaytime()
+    }
+
+    private func schedulePrepNudge() {
+        prepNudgeTask = Task { @MainActor in
+            do {
+                try await Task.sleep(for: .seconds(5))
+            } catch {
+                return
+            }
+
+            guard !Task.isCancelled,
+                  currentScreen == .neighborhood,
+                  selectedArea == .gameMode else {
+                return
+            }
+
+            prepNudgeTask = nil
+            currentScreen = .prep
+        }
+    }
+
+    private func cancelPrepNudge() {
+        prepNudgeTask?.cancel()
+        prepNudgeTask = nil
     }
     
     private func updateDisplayedBalance(projectedCost: Double) {
@@ -306,6 +344,8 @@ struct GameRootView: View {
     }
 
     private func selectGameArea(_ area: GameArea) {
+        cancelPrepNudge()
+
         switch area {
         case .gameMode:
             selectedArea = area
@@ -640,12 +680,15 @@ struct GameRootView: View {
                     HeaderView(
                         gameState: gameState,
                         onCalendarTapped: {
+                            cancelPrepNudge()
                             showingCalendar = true
                         },
                         onWeatherTapped: {
+                            cancelPrepNudge()
                             showingWeather = true
                         },
                         onMapTapped: {
+                            cancelPrepNudge()
                             showingLocationMap = true
                         }
                     )
@@ -721,6 +764,11 @@ struct GameRootView: View {
                                     canAffordPurchase: canAffordPurchase,
                                     onPriceEditingChanged: { isEditing in
                                         isEditingPrice = isEditing
+                                    },
+                                    showsFirstDayTutorial:
+                                        showsFirstDayPrepTutorial,
+                                    onFirstDayTutorialEnded: {
+                                        showsFirstDayPrepTutorial = false
                                     }
                                 )
                             }
