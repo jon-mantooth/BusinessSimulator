@@ -4,7 +4,9 @@ import SwiftUI
 struct IntroView: View {
     let onComplete: () -> Void
 
-    @State private var stepIndex = 0
+    @State private var tutorialSession = SequentialTutorialSession(
+        tutorial: IntroTutorialCatalog.tutorial
+    )
     @State private var salesAnimationStartDate = Date()
     @State private var kitchenGrowthStartDate = Date()
     @State private var pieCertificationTeaserScene =
@@ -13,17 +15,15 @@ struct IntroView: View {
             presentation: .cookingMeter
         )
 
-    private let tutorial = IntroTutorialCatalog.tutorial
     private let locationCatalog = LocationCatalog()
     private let locationSceneResolver = LocationSceneResolver()
 
     var body: some View {
         ZStack {
-            background(for: tutorial.steps[stepIndex].sceneInstruction)
+            background(for: tutorialSession.currentStep.instruction)
 
             TutorialGuideView(
-                tutorial: tutorial,
-                stepIndex: $stepIndex,
+                session: tutorialSession,
                 onEnd: onComplete,
                 onStepChanged: tutorialStepChanged
             )
@@ -33,7 +33,7 @@ struct IntroView: View {
 
     @ViewBuilder
     private func background(
-        for instruction: TutorialSceneInstruction
+        for instruction: SequentialTutorialInstruction
     ) -> some View {
         switch instruction {
         case .showScene(id: "pie-kitchen"):
@@ -54,7 +54,7 @@ struct IntroView: View {
                 options: [.ignoresSiblingOrder]
             )
 
-        case .keepCurrent, .showScene, .playDemonstration:
+        case .keepCurrent, .showScreen, .showScene, .playDemonstration:
             Color.black
         }
     }
@@ -171,14 +171,14 @@ struct IntroView: View {
     }
 
     private func tutorialStepChanged(_ newStepIndex: Int) {
-        switch tutorial.steps[newStepIndex].sceneInstruction {
+        switch tutorialSession.tutorial.steps[newStepIndex].instruction {
         case .playDemonstration(id: "neighborhood-sales"):
             salesAnimationStartDate = Date()
 
         case .playDemonstration(id: "pie-kitchen-growth"):
             kitchenGrowthStartDate = Date()
 
-        case .keepCurrent, .showScene, .playDemonstration:
+        case .keepCurrent, .showScreen, .showScene, .playDemonstration:
             break
         }
     }

@@ -6,35 +6,44 @@ enum TutorialGuidePlacement {
 }
 
 struct TutorialGuideView: View {
-    let tutorial: Tutorial
-    @Binding var stepIndex: Int
+    let session: SequentialTutorialSession
     let onEnd: () -> Void
     let onStepChanged: (Int) -> Void
     let placement: TutorialGuidePlacement
 
     init(
-        tutorial: Tutorial,
-        stepIndex: Binding<Int>,
+        session: SequentialTutorialSession,
         onEnd: @escaping () -> Void,
         onStepChanged: @escaping (Int) -> Void = { _ in },
         placement: TutorialGuidePlacement = .bottom
     ) {
-        self.tutorial = tutorial
-        _stepIndex = stepIndex
+        self.session = session
         self.onEnd = onEnd
         self.onStepChanged = onStepChanged
         self.placement = placement
     }
 
+    init(
+        tutorial: SequentialTutorial,
+        onEnd: @escaping () -> Void,
+        placement: TutorialGuidePlacement = .bottom
+    ) {
+        self.init(
+            session: SequentialTutorialSession(tutorial: tutorial),
+            onEnd: onEnd,
+            placement: placement
+        )
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-            let step = tutorial.steps[stepIndex]
+            let step = session.currentStep
             let navigation = step.navigation
-            let showsBack = navigation.allowsBack && stepIndex > 0
+            let showsBack = navigation.allowsBack && session.stepIndex > 0
             let showsNext = navigation.allowsNext
                 && (
-                    stepIndex < tutorial.steps.count - 1
+                    session.stepIndex < session.tutorial.steps.count - 1
                         || navigation.allowsNextOnFinalStep
                 )
             let hasNavigationControls = showsBack
@@ -95,7 +104,7 @@ struct TutorialGuideView: View {
                                     tutorialButton(
                                         title: "End",
                                         color: Color(red: 0.63, green: 0.18, blue: 0.12),
-                                        action: onEnd
+                                        action: endTutorial
                                     )
                                 }
 
@@ -145,20 +154,29 @@ struct TutorialGuideView: View {
     }
 
     private func showPreviousStep() {
-        let newIndex = stepIndex - 1
-        stepIndex = newIndex
-        onStepChanged(newIndex)
+        handle(session.perform(.back))
     }
 
     private func showNextStep() {
-        guard stepIndex < tutorial.steps.count - 1 else {
-            onEnd()
-            return
-        }
+        handle(session.perform(.advance))
+    }
 
-        let newIndex = stepIndex + 1
-        stepIndex = newIndex
-        onStepChanged(newIndex)
+    private func endTutorial() {
+        session.end()
+        onEnd()
+    }
+
+    private func handle(_ transition: SequentialTutorialTransition) {
+        switch transition {
+        case .none:
+            break
+
+        case .stepChanged(let stepIndex):
+            onStepChanged(stepIndex)
+
+        case .ended:
+            onEnd()
+        }
     }
 
     private func bubbleWidth(

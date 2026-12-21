@@ -1,67 +1,67 @@
 import Foundation
 
 struct IntroTutorialCatalog {
-    static let tutorial = Tutorial(
+    static let tutorial = SequentialTutorial(
         id: "game-introduction",
         steps: [
-            TutorialStep(
+            SequentialTutorialStep(
                 id: "introduction",
                 text: "Hi, I'm Gus! I hear you're starting a food production business? Well, I'm your man! I can walk you through all the ins and outs to ensure a successful journey!",
-                sceneInstruction: .showScene(id: "pie-kitchen"),
+                instruction: .showScene(id: "pie-kitchen"),
                 navigation: .forwardOnly
             ),
-            TutorialStep(
+            SequentialTutorialStep(
                 id: "serve-customers",
                 text: "This is a great business to be in right now. You get to serve delicious food to smiling faces,",
-                sceneInstruction: .playDemonstration(
+                instruction: .playDemonstration(
                     id: "neighborhood-sales"
                 ),
                 navigation: .forwardOnly
             ),
-            TutorialStep(
+            SequentialTutorialStep(
                 id: "build-kitchen",
                 text: "Build up your kitchen as you grow,",
-                sceneInstruction: .playDemonstration(
+                instruction: .playDemonstration(
                     id: "pie-kitchen-growth"
                 ),
                 navigation: .forwardOnly
             ),
-            TutorialStep(
+            SequentialTutorialStep(
                 id: "earn-certifications",
                 text: "Hone your skills and increase your popularity by earning certifications,",
-                sceneInstruction: .playDemonstration(
+                instruction: .playDemonstration(
                     id: "pie-certification-teaser"
                 ),
                 navigation: .forwardOnly
             ),
-            TutorialStep(
+            SequentialTutorialStep(
                 id: "expand-citywide",
                 text: "Expand your business throughout the city,",
-                sceneInstruction: .showScene(id: "location-map"),
+                instruction: .showScene(id: "location-map"),
                 navigation: .forwardOnly
             ),
             // TODO: Replace the temporary pie-kitchen background with the
             // interactive PropertyMapView globe after the property-purchase
             // feature is merged into main.
-            TutorialStep(
+            SequentialTutorialStep(
                 id: "world-domination",
                 text: "Even world domination!",
-                sceneInstruction: .showScene(id: "pie-kitchen"),
+                instruction: .showScene(id: "pie-kitchen"),
                 navigation: .forwardOnly
             ),
-            TutorialStep(
+            SequentialTutorialStep(
                 id: "choose-product",
                 text: "Sorry, I'm getting ahead of myself. Let's start by choosing your product.",
-                sceneInstruction: .showScene(id: "pie-kitchen"),
+                instruction: .showScene(id: "pie-kitchen"),
                 navigation: .forwardOnlyToCompletion
             )
         ]
     )
 
-    static let productSelectionGuide = Tutorial(
+    static let productSelectionGuide = SequentialTutorial(
         id: "product-selection-guide",
         steps: [
-            TutorialStep(
+            SequentialTutorialStep(
                 id: "choose-product",
                 text: "Choose a product for your business.",
                 navigation: .externallyDriven,
@@ -72,7 +72,7 @@ struct IntroTutorialCatalog {
 
     static func seasonSelectionGuide(
         for productID: ProductID
-    ) -> Tutorial {
+    ) -> SequentialTutorial {
         let text: String
 
         switch productID {
@@ -84,10 +84,10 @@ struct IntroTutorialCatalog {
             text = "Weather affects demand. Hot dogs thrive in mild weather, so spring is their ideal season—but the choice is yours."
         }
 
-        return Tutorial(
+        return SequentialTutorial(
             id: "season-selection-guide-\(productID.rawValue)",
             steps: [
-                TutorialStep(
+                SequentialTutorialStep(
                     id: "choose-season",
                     text: text,
                     navigation: .externallyDriven
@@ -96,25 +96,23 @@ struct IntroTutorialCatalog {
         )
     }
 
-    static let firstDayPrepGuide = Tutorial(
+    static let firstDayPrepGuide = SequentialTutorial(
         id: "first-day-prep-guide",
         steps: [
-            TutorialStep(
+            SequentialTutorialStep(
                 id: "review-prep",
                 text: "This is Game Mode. Here you can see your total list of ingredients. To purchase individual ingredients tap the arrow on the ingredient row.",
-                sceneInstruction: .showScene(id: "prep")
+                instruction: .showScreen(.prep)
             ),
-            TutorialStep(
+            SequentialTutorialStep(
                 id: "buy-ingredients",
                 text: "Select how much of each ingredient to buy. The screen shows the cost and how much product your ingredients can make.",
-                sceneInstruction: .showScene(
-                    id: "ingredient-purchase"
-                )
+                instruction: .showScreen(.ingredientPurchase)
             ),
-            TutorialStep(
+            SequentialTutorialStep(
                 id: "prep-complete",
                 text: "That's everything! Set your price, buy what you need, and tap Start Day when you're ready. Good luck!",
-                sceneInstruction: .showScene(id: "prep")
+                instruction: .showScreen(.prep)
             )
         ]
     )

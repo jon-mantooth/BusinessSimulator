@@ -125,7 +125,9 @@ struct PrepView: View {
     }
     @State private var showingInstructions = false
     @State private var priceDigits: String
-    @State private var firstDayTutorialStepIndex = 0
+    @State private var firstDayTutorialSession = SequentialTutorialSession(
+        tutorial: IntroTutorialCatalog.firstDayPrepGuide
+    )
     @FocusState private var isPriceFieldFocused: Bool
 
     init(
@@ -162,6 +164,11 @@ struct PrepView: View {
     private var price: Double {
         Double(Int(priceDigits) ?? 0) / 100
     }
+
+    private var buyViewBackButtonBehavior:
+        SequentialTutorialControlBehavior {
+        showsFirstDayTutorial ? .disabled : .normal
+    }
     
     var body: some View {
         ZStack {
@@ -169,7 +176,7 @@ struct PrepView: View {
 
             if showsFirstDayTutorial {
                 firstDayTutorialGuide(
-                    placement: firstDayTutorialStepIndex == 1
+                    placement: firstDayTutorialSession.stepIndex == 1
                         ? .top
                         : .bottom
                 )
@@ -277,6 +284,7 @@ struct PrepView: View {
                     ],
                     accent: product.accent,
                     initialPurchaseQuantity: initialQuantity,
+                    allowsDismissal: !buyViewBackButtonBehavior.isDisabled,
                     canAffordPurchase: { proposedQuantity in
                         let proposedIngredientCost =
                             Double(proposedQuantity)
@@ -316,8 +324,7 @@ struct PrepView: View {
         placement: TutorialGuidePlacement
     ) -> some View {
         TutorialGuideView(
-            tutorial: IntroTutorialCatalog.firstDayPrepGuide,
-            stepIndex: $firstDayTutorialStepIndex,
+            session: firstDayTutorialSession,
             onEnd: endFirstDayTutorial,
             onStepChanged: applyFirstDayTutorialInstruction,
             placement: placement
@@ -325,16 +332,16 @@ struct PrepView: View {
     }
 
     private func applyFirstDayTutorialInstruction(_ stepIndex: Int) {
-        let instruction = IntroTutorialCatalog.firstDayPrepGuide
+        let instruction = firstDayTutorialSession.tutorial
             .steps[stepIndex]
-            .sceneInstruction
+            .instruction
 
         switch instruction {
-        case .showScene(id: "ingredient-purchase"):
+        case .showScreen(.ingredientPurchase):
             Task { @MainActor in
                 await Task.yield()
 
-                guard firstDayTutorialStepIndex == stepIndex else {
+                guard firstDayTutorialSession.stepIndex == stepIndex else {
                     return
                 }
 
@@ -343,7 +350,7 @@ struct PrepView: View {
                 }
             }
 
-        case .showScene(id: "prep"):
+        case .showScreen(.prep):
             selectedProductInventoryState = nil
 
         case .keepCurrent, .showScene, .playDemonstration:
@@ -520,14 +527,14 @@ struct PrepView: View {
         let productInventory = productInventoryState.productInventory
         let inventory = productInventory.inventory
         let highlightsPurchaseArrow = showsFirstDayTutorial
-            && firstDayTutorialStepIndex == 0
+            && firstDayTutorialSession.stepIndex == 0
             && productInventoryState.id
                 == productInventoryStates.first(where: \.isActive)?.id
         let totalAmount = currentAmount
             + Double(purchaseAmount * inventory.purchaseAmount)
 
         return Button {
-            selectedProductInventoryState = productInventoryState
+            openIngredientPurchase(for: productInventoryState)
         } label: {
             HStack(spacing: 8) {
                 VStack(spacing: 2) {
@@ -566,25 +573,23 @@ struct PrepView: View {
                 .frame(width: 54)
 
                 Image(systemName: "chevron.right")
-                    .font(highlightsPurchaseArrow ? .title2 : .title3)
+                    .font(.title3)
                     .fontWeight(.bold)
-                    .foregroundStyle(
-                        highlightsPurchaseArrow ? .orange : .green
-                    )
+                    .foregroundStyle(.green)
                     .frame(width: 16)
                     .background {
                         if highlightsPurchaseArrow {
-                            Circle()
-                                .fill(.yellow.opacity(0.55))
-                                .frame(width: 30, height: 30)
-                                .overlay {
-                                    Circle()
-                                        .stroke(.orange, lineWidth: 2)
-                                }
-                                .shadow(
-                                    color: .orange.opacity(0.6),
-                                    radius: 6
-                                )
+                            PhaseAnimator([false, true]) { radiates in
+                                Circle()
+                                    .stroke(
+                                        .green.opacity(radiates ? 0 : 0.8),
+                                        lineWidth: 2
+                                    )
+                                    .frame(width: 26, height: 26)
+                                    .scaleEffect(radiates ? 1.65 : 0.8)
+                            } animation: { _ in
+                                .easeOut(duration: 0.9)
+                            }
                         }
                     }
             }
@@ -599,6 +604,25 @@ struct PrepView: View {
             .shadow(color: .black.opacity(0.10), radius: 4, y: 2)
         }
         .buttonStyle(.plain)
+    }
+
+    private func openIngredientPurchase(
+        for productInventoryState: ProductInventoryState
+    ) {
+        guard showsFirstDayTutorial,
+              firstDayTutorialSession.stepIndex == 0 else {
+            selectedProductInventoryState = productInventoryState
+            return
+        }
+
+        firstDayTutorialSession.perform(.performThenAdvance) {
+            Task { @MainActor in
+                await Task.yield()
+
+                guard firstDayTutorialSession.stepIndex == 1 else { return }
+                selectedProductInventoryState = productInventoryState
+            }
+        }
     }
 
     private func inventoryAmount(

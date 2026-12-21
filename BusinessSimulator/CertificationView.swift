@@ -51,7 +51,7 @@ struct CertificationView: View {
     @State private var attemptNumber = 1
     @State private var completedScore: Int?
     @State private var unavailableMessage: String?
-    @State private var tutorialStepIndex = 0
+    @State private var tutorialSession: SequentialTutorialSession
 
     init(
         certificationWorkflow: CertificationWorkflow,
@@ -80,6 +80,13 @@ struct CertificationView: View {
 
         _scene = State(
             initialValue: initialScene
+        )
+        _tutorialSession = State(
+            initialValue: SequentialTutorialSession(
+                tutorial: CertificationTutorialCatalog.tutorial(
+                    for: gameConfiguration
+                )
+            )
         )
     }
 
@@ -366,8 +373,8 @@ struct CertificationView: View {
         return behavior(for: mode, score: nil).preliminaryTitle
     }
 
-    private var tutorial: Tutorial {
-        CertificationTutorialCatalog.tutorial(for: gameConfiguration)
+    private var tutorial: SequentialTutorial {
+        tutorialSession.tutorial
     }
 
     private var tutorialView: some View {
@@ -377,16 +384,15 @@ struct CertificationView: View {
                     scene: tutorialScene,
                     options: [.ignoresSiblingOrder]
                 )
-                .id(tutorialStepIndex)
+                .id(tutorialSession.stepIndex)
             } else {
                 certificationBackground
             }
 
             TutorialGuideView(
-                tutorial: tutorial,
-                stepIndex: $tutorialStepIndex,
+                session: tutorialSession,
                 onEnd: endTutorial,
-                onStepChanged: applyTutorialSceneInstruction
+                onStepChanged: applySequentialTutorialInstruction
             )
         }
     }
@@ -422,8 +428,8 @@ struct CertificationView: View {
     }
 
     private func startTutorial() {
-        tutorialStepIndex = 0
-        applyTutorialSceneInstruction(for: 0)
+        tutorialSession.restart()
+        applySequentialTutorialInstruction(for: 0)
         mode = nil
         completedScore = nil
         stage = .tutorial
@@ -444,15 +450,19 @@ struct CertificationView: View {
     }
 
     private func endTutorial() {
-        tutorialStepIndex = 0
         tutorialScene = nil
         returnToMenu()
     }
 
-    private func applyTutorialSceneInstruction(for stepIndex: Int) {
-        switch tutorial.steps[stepIndex].sceneInstruction {
+    private func applySequentialTutorialInstruction(for stepIndex: Int) {
+        switch tutorial.steps[stepIndex].instruction {
         case .keepCurrent:
             break
+
+        case .showScreen:
+            assertionFailure(
+                "Certification tutorials cannot present game screens."
+            )
 
         case let .showScene(id):
             switch id {
