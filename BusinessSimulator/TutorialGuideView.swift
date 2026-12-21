@@ -1,21 +1,29 @@
 import SwiftUI
 
+enum TutorialGuidePlacement {
+    case top
+    case bottom
+}
+
 struct TutorialGuideView: View {
     let tutorial: Tutorial
     @Binding var stepIndex: Int
     let onEnd: () -> Void
     let onStepChanged: (Int) -> Void
+    let placement: TutorialGuidePlacement
 
     init(
         tutorial: Tutorial,
         stepIndex: Binding<Int>,
         onEnd: @escaping () -> Void,
-        onStepChanged: @escaping (Int) -> Void = { _ in }
+        onStepChanged: @escaping (Int) -> Void = { _ in },
+        placement: TutorialGuidePlacement = .bottom
     ) {
         self.tutorial = tutorial
         _stepIndex = stepIndex
         self.onEnd = onEnd
         self.onStepChanged = onStepChanged
+        self.placement = placement
     }
 
     var body: some View {
@@ -47,7 +55,7 @@ struct TutorialGuideView: View {
                     .frame(width: size.width * 0.42)
                     .position(
                         x: size.width * 0.20 - 15,
-                        y: size.height * 0.86 + 15
+                        y: guideYPosition(in: size)
                     )
                     .allowsHitTesting(false)
 
@@ -113,7 +121,7 @@ struct TutorialGuideView: View {
                 )
                 .position(
                     x: size.width * 0.62 + 5,
-                    y: size.height * 0.85
+                    y: bubbleYPosition(in: size)
                 )
                 .allowsHitTesting(hasNavigationControls)
             }
@@ -162,6 +170,24 @@ struct TutorialGuideView: View {
             return size.width * 0.76 - 10
         case .compact:
             return size.width * 0.55 - 10
+        }
+    }
+
+    private func guideYPosition(in size: CGSize) -> CGFloat {
+        switch placement {
+        case .top:
+            return size.height * 0.14
+        case .bottom:
+            return size.height * 0.86 + 15
+        }
+    }
+
+    private func bubbleYPosition(in size: CGSize) -> CGFloat {
+        switch placement {
+        case .top:
+            return size.height * 0.13
+        case .bottom:
+            return size.height * 0.85
         }
     }
 
