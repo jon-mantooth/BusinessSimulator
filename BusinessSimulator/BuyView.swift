@@ -12,6 +12,7 @@ struct BuyView: View {
     let productInventoryState: ProductInventoryState
     let currentAmount: Double
     let accent: Color
+    let allowsDismissal: Bool
     let canAffordPurchase: (Int) -> Bool
     let confirmPurchase: (Int) -> Void
 
@@ -22,12 +23,14 @@ struct BuyView: View {
         currentAmount: Double,
         accent: Color,
         initialPurchaseQuantity: Int = 0,
+        allowsDismissal: Bool = true,
         canAffordPurchase: @escaping (Int) -> Bool,
         confirmPurchase: @escaping (Int) -> Void
     ) {
         self.productInventoryState = productInventoryState
         self.currentAmount = currentAmount
         self.accent = accent
+        self.allowsDismissal = allowsDismissal
         self.canAffordPurchase = canAffordPurchase
         self.confirmPurchase = confirmPurchase
         self._purchaseQuantity = State(
@@ -97,6 +100,7 @@ struct BuyView: View {
             )
             .ignoresSafeArea()
         )
+        .interactiveDismissDisabled(!allowsDismissal)
     }
 
     private var titleHeader: some View {
@@ -389,5 +393,7 @@ struct BuyView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
+        .disabled(!allowsDismissal)
+        .opacity(allowsDismissal ? 1 : 0.35)
     }
 }
