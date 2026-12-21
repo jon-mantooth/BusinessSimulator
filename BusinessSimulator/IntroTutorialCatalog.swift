@@ -95,4 +95,27 @@ struct IntroTutorialCatalog {
             ]
         )
     }
+
+    static let firstDayPrepGuide = Tutorial(
+        id: "first-day-prep-guide",
+        steps: [
+            TutorialStep(
+                id: "review-prep",
+                text: "This is Game Mode. Here you can see your total list of ingredients. To purchase individual ingredients tap the arrow on the ingredient row.",
+                sceneInstruction: .showScene(id: "prep")
+            ),
+            TutorialStep(
+                id: "buy-ingredients",
+                text: "Select how much of each ingredient to buy. The screen shows the cost and how much product your ingredients can make.",
+                sceneInstruction: .showScene(
+                    id: "ingredient-purchase"
+                )
+            ),
+            TutorialStep(
+                id: "prep-complete",
+                text: "That's everything! Set your price, buy what you need, and tap Start Day when you're ready. Good luck!",
+                sceneInstruction: .showScene(id: "prep")
+            )
+        ]
+    )
 }
