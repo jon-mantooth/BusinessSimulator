@@ -97,6 +97,8 @@ struct PrepView: View {
     let updateDisplayedBalance: (Double) -> Void
     let canAffordPurchase: (Double) -> Bool
     let onPriceEditingChanged: (Bool) -> Void
+    let showsFirstDayTutorial: Bool
+    let onFirstDayTutorialEnded: () -> Void
     
     //a dictionary mapping the amount for purchase to the ingredient
     @State private var purchaseAmounts: [InventoryType: Int] = [:]
@@ -123,6 +125,7 @@ struct PrepView: View {
     }
     @State private var showingInstructions = false
     @State private var priceDigits: String
+    @State private var firstDayTutorialStepIndex = 0
     @FocusState private var isPriceFieldFocused: Bool
 
     init(
@@ -133,7 +136,9 @@ struct PrepView: View {
         handleStartDay: @escaping ([InventoryType: Int], String, Double) -> Void,
         updateDisplayedBalance: @escaping (Double) -> Void,
         canAffordPurchase: @escaping (Double) -> Bool,
-        onPriceEditingChanged: @escaping (Bool) -> Void
+        onPriceEditingChanged: @escaping (Bool) -> Void,
+        showsFirstDayTutorial: Bool = false,
+        onFirstDayTutorialEnded: @escaping () -> Void = {}
     ) {
         self.product = product
         self.productInventoryStates = productInventoryStates
@@ -143,6 +148,8 @@ struct PrepView: View {
         self.updateDisplayedBalance = updateDisplayedBalance
         self.canAffordPurchase = canAffordPurchase
         self.onPriceEditingChanged = onPriceEditingChanged
+        self.showsFirstDayTutorial = showsFirstDayTutorial
+        self.onFirstDayTutorialEnded = onFirstDayTutorialEnded
 
         let initialPriceInCents = Int((initialPrice * 100).rounded())
         self._priceDigits = State(
@@ -157,6 +164,20 @@ struct PrepView: View {
     }
     
     var body: some View {
+        ZStack {
+            prepContent
+
+            if showsFirstDayTutorial {
+                firstDayTutorialGuide(
+                    placement: firstDayTutorialStepIndex == 1
+                        ? .top
+                        : .bottom
+                )
+            }
+        }
+    }
+
+    private var prepContent: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 8) {
@@ -200,7 +221,7 @@ struct PrepView: View {
                     .buttonStyle(.borderedProminent)
                     .tint(.green)
                     .controlSize(.large)
-                    .disabled(price <= 0)
+                    .disabled(price <= 0 || showsFirstDayTutorial)
                 }
                 .frame(maxWidth: 700)
                 .padding(12)
@@ -271,6 +292,11 @@ struct PrepView: View {
                     purchaseAmounts[inventoryType] = confirmedQuantity
                 }
                 .presentationDetents([.fraction(0.75)])
+                .presentationBackgroundInteraction(
+                    showsFirstDayTutorial
+                        ? .enabled(upThrough: .fraction(0.75))
+                        : .automatic
+                )
                 .presentationDragIndicator(.hidden)
                 .presentationCornerRadius(28)
             }
@@ -284,6 +310,50 @@ struct PrepView: View {
                 }
             }
         }
+    }
+
+    private func firstDayTutorialGuide(
+        placement: TutorialGuidePlacement
+    ) -> some View {
+        TutorialGuideView(
+            tutorial: IntroTutorialCatalog.firstDayPrepGuide,
+            stepIndex: $firstDayTutorialStepIndex,
+            onEnd: endFirstDayTutorial,
+            onStepChanged: applyFirstDayTutorialInstruction,
+            placement: placement
+        )
+    }
+
+    private func applyFirstDayTutorialInstruction(_ stepIndex: Int) {
+        let instruction = IntroTutorialCatalog.firstDayPrepGuide
+            .steps[stepIndex]
+            .sceneInstruction
+
+        switch instruction {
+        case .showScene(id: "ingredient-purchase"):
+            Task { @MainActor in
+                await Task.yield()
+
+                guard firstDayTutorialStepIndex == stepIndex else {
+                    return
+                }
+
+                selectedProductInventoryState = productInventoryStates.first {
+                    $0.isActive
+                }
+            }
+
+        case .showScene(id: "prep"):
+            selectedProductInventoryState = nil
+
+        case .keepCurrent, .showScene, .playDemonstration:
+            break
+        }
+    }
+
+    private func endFirstDayTutorial() {
+        selectedProductInventoryState = nil
+        onFirstDayTutorialEnded()
     }
     
     private var header: some View {
@@ -449,6 +519,10 @@ struct PrepView: View {
     ) -> some View {
         let productInventory = productInventoryState.productInventory
         let inventory = productInventory.inventory
+        let highlightsPurchaseArrow = showsFirstDayTutorial
+            && firstDayTutorialStepIndex == 0
+            && productInventoryState.id
+                == productInventoryStates.first(where: \.isActive)?.id
         let totalAmount = currentAmount
             + Double(purchaseAmount * inventory.purchaseAmount)
 
@@ -492,10 +566,27 @@ struct PrepView: View {
                 .frame(width: 54)
 
                 Image(systemName: "chevron.right")
-                    .font(.title3)
+                    .font(highlightsPurchaseArrow ? .title2 : .title3)
                     .fontWeight(.bold)
-                    .foregroundStyle(.green)
+                    .foregroundStyle(
+                        highlightsPurchaseArrow ? .orange : .green
+                    )
                     .frame(width: 16)
+                    .background {
+                        if highlightsPurchaseArrow {
+                            Circle()
+                                .fill(.yellow.opacity(0.55))
+                                .frame(width: 30, height: 30)
+                                .overlay {
+                                    Circle()
+                                        .stroke(.orange, lineWidth: 2)
+                                }
+                                .shadow(
+                                    color: .orange.opacity(0.6),
+                                    radius: 6
+                                )
+                        }
+                    }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
