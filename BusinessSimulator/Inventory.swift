@@ -24,6 +24,9 @@ enum InventoryType: String, Codable {
     case flour
     case apple
     case cinnamon
+    case cocoaPowder
+    case heavyCream
+    case marshmallows
 }
 
 typealias Days = Int

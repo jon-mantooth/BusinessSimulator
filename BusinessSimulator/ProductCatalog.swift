@@ -58,6 +58,14 @@ struct ProductCatalog {
             "Bake until golden brown.",
             "Cool before serving."
         ]
+
+        let hotChocolateInstructions = [
+            "Combine milk and heavy cream and warm gently.",
+            "Whisk in cocoa powder and sugar until smooth.",
+            "Heat until hot without boiling.",
+            "Pour into a cup and top with marshmallows.",
+            "Serve."
+        ]
         
         let sugar = Inventory(
             type: .sugar,
@@ -229,6 +237,36 @@ struct ProductCatalog {
             amount: 30,
             unit: "tbsp",
             lifespan: 730
+        )
+
+        let cocoaPowder = Inventory(
+            type: .cocoaPowder,
+            name: "Cocoa Powder",
+            smallIcon: .emoji("🍫"),
+            pricePerUnit: 12.00,
+            amount: 48,
+            unit: "tbsp",
+            lifespan: 730
+        )
+
+        let heavyCream = Inventory(
+            type: .heavyCream,
+            name: "Heavy Cream",
+            smallIcon: .emoji("🥛"),
+            pricePerUnit: 7.00,
+            amount: 32,
+            unit: "fl oz",
+            lifespan: 14
+        )
+
+        let marshmallows = Inventory(
+            type: .marshmallows,
+            name: "Marshmallows",
+            smallIcon: .emoji("☁️"),
+            pricePerUnit: 4.00,
+            amount: 16,
+            unit: "oz",
+            lifespan: 180
         )
         
         products = [
@@ -405,6 +443,61 @@ struct ProductCatalog {
                 temperatureInterpolationFormula: .temperateWeather,
                 recurringOperatingPeriodStartDate: OperatingPeriodCalendarDate(month: 3, day: 1),
                 recurringOperatingPeriodEndDate: OperatingPeriodCalendarDate(month: 5, day: 30)
+            ),
+            Product(
+                id: .hotChocolate,
+                singularName: "Hot Chocolate",
+                pluralName: "Hot Chocolates",
+                smallIcon: .emoji("☕️"),
+                accent: Color(
+                    red: 0.45,
+                    green: 0.24,
+                    blue: 0.14
+                ),
+                description: "A rich, warming drink made for cold winter days.",
+                productLine: food,
+                productInventories: [
+                    ProductInventory(
+                        inventory: milk,
+                        amount: 7,
+                        unit: "fl oz",
+                        freshnessCoefficient: 0.65
+                    ),
+                    ProductInventory(
+                        inventory: cocoaPowder,
+                        amount: 2.5,
+                        unit: "tbsp",
+                        freshnessCoefficient: 0
+                    ),
+                    ProductInventory(
+                        inventory: sugar,
+                        amount: 0.0625,
+                        unit: "c",
+                        freshnessCoefficient: 0
+                    ),
+                    ProductInventory(
+                        inventory: heavyCream,
+                        amount: 1,
+                        unit: "fl oz",
+                        freshnessCoefficient: 0.35
+                    ),
+                    ProductInventory(
+                        inventory: marshmallows,
+                        amount: 0.5,
+                        unit: "oz",
+                        freshnessCoefficient: 0
+                    )
+                ],
+                upgradeProductInventories: [],
+                instructions: hotChocolateInstructions,
+                baseIdealPrice: 3.00,
+                idealUnitsSold: 160,
+                priceSensitivity: 6.0,
+                temperatureInterpolationFormula: .coldWeather,
+                recurringOperatingPeriodStartDate:
+                    OperatingPeriodCalendarDate(month: 12, day: 1),
+                recurringOperatingPeriodEndDate:
+                    OperatingPeriodCalendarDate(month: 2, day: 28)
             )
         ]
     }

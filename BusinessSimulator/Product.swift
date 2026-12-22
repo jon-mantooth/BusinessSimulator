@@ -30,6 +30,7 @@ enum ProductID: String, Codable {
     case pies
     case smoothies
     case hotDogs
+    case hotChocolate
 }
 
 
