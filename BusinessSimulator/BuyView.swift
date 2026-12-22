@@ -5,6 +5,11 @@
 
 import SwiftUI
 
+enum BuyViewTutorialHighlight {
+    case purchaseDetails
+    case shelfLife
+}
+
 struct BuyView: View {
 
     @Environment(\.dismiss) private var dismiss
@@ -13,6 +18,7 @@ struct BuyView: View {
     let currentAmount: Double
     let accent: Color
     let allowsDismissal: Bool
+    let tutorialHighlight: BuyViewTutorialHighlight?
     let canAffordPurchase: (Int) -> Bool
     let confirmPurchase: (Int) -> Void
 
@@ -24,6 +30,7 @@ struct BuyView: View {
         accent: Color,
         initialPurchaseQuantity: Int = 0,
         allowsDismissal: Bool = true,
+        tutorialHighlight: BuyViewTutorialHighlight? = nil,
         canAffordPurchase: @escaping (Int) -> Bool,
         confirmPurchase: @escaping (Int) -> Void
     ) {
@@ -31,6 +38,7 @@ struct BuyView: View {
         self.currentAmount = currentAmount
         self.accent = accent
         self.allowsDismissal = allowsDismissal
+        self.tutorialHighlight = tutorialHighlight
         self.canAffordPurchase = canAffordPurchase
         self.confirmPurchase = confirmPurchase
         self._purchaseQuantity = State(
@@ -156,7 +164,8 @@ struct BuyView: View {
                 informationTile(
                     title: "Purchase Unit",
                     value: inventory.purchaseAmountLabel,
-                    systemName: "scalemass"
+                    systemName: "scalemass",
+                    highlighted: tutorialHighlight == .purchaseDetails
                 )
 
                 informationTile(
@@ -171,13 +180,15 @@ struct BuyView: View {
                 informationTile(
                     title: "Recipe Amount",
                     value: productInventoryState.effectiveRecipeAmountLabel,
-                    systemName: "fork.knife"
+                    systemName: "fork.knife",
+                    highlighted: tutorialHighlight == .purchaseDetails
                 )
 
                 informationTile(
                     title: "Shelf Life",
                     value: shelfLifeLabel,
-                    systemName: "calendar"
+                    systemName: "calendar",
+                    highlighted: tutorialHighlight == .shelfLife
                 )
             }
         }
@@ -339,7 +350,8 @@ struct BuyView: View {
     private func informationTile(
         title: String,
         value: String,
-        systemName: String
+        systemName: String,
+        highlighted: Bool = false
     ) -> some View {
         VStack(spacing: 4) {
             Text(title)
@@ -361,6 +373,20 @@ struct BuyView: View {
         .overlay {
             RoundedRectangle(cornerRadius: 14)
                 .stroke(accent.opacity(0.4), lineWidth: 1)
+        }
+        .overlay {
+            if highlighted {
+                PhaseAnimator([false, true]) { radiates in
+                    RoundedRectangle(cornerRadius: 14)
+                        .stroke(
+                            accent.opacity(radiates ? 0.25 : 0.95),
+                            lineWidth: radiates ? 2 : 4
+                        )
+                        .scaleEffect(radiates ? 1.05 : 0.98)
+                } animation: { _ in
+                    .easeInOut(duration: 0.8)
+                }
+            }
         }
     }
 

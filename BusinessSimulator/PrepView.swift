@@ -103,6 +103,7 @@ struct PrepView: View {
     //a dictionary mapping the amount for purchase to the ingredient
     @State private var purchaseAmounts: [InventoryType: Int] = [:]
     @State private var selectedProductInventoryState: ProductInventoryState?
+    @State private var lastTutorialProductInventoryState: ProductInventoryState?
 
     //a real time running total of costs so the player can see how their
     //inventory decisions will affect their total balance before making a final decision 
@@ -169,6 +170,19 @@ struct PrepView: View {
         SequentialTutorialControlBehavior {
         showsFirstDayTutorial ? .disabled : .normal
     }
+
+    private var buyViewTutorialHighlight: BuyViewTutorialHighlight? {
+        guard showsFirstDayTutorial else { return nil }
+
+        switch firstDayTutorialSession.stepIndex {
+        case 1:
+            return .purchaseDetails
+        case 2:
+            return .shelfLife
+        default:
+            return nil
+        }
+    }
     
     var body: some View {
         ZStack {
@@ -176,7 +190,8 @@ struct PrepView: View {
 
             if showsFirstDayTutorial {
                 firstDayTutorialGuide(
-                    placement: firstDayTutorialSession.stepIndex == 1
+                    placement: firstDayTutorialSession.currentStep.instruction
+                        == .showScreen(.ingredientPurchase)
                         ? .top
                         : .bottom
                 )
@@ -285,6 +300,7 @@ struct PrepView: View {
                     accent: product.accent,
                     initialPurchaseQuantity: initialQuantity,
                     allowsDismissal: !buyViewBackButtonBehavior.isDisabled,
+                    tutorialHighlight: buyViewTutorialHighlight,
                     canAffordPurchase: { proposedQuantity in
                         let proposedIngredientCost =
                             Double(proposedQuantity)
@@ -298,6 +314,7 @@ struct PrepView: View {
                     }
                 ) { confirmedQuantity in
                     purchaseAmounts[inventoryType] = confirmedQuantity
+                    completeIngredientPurchaseTutorialStepsIfNeeded()
                 }
                 .presentationDetents([.fraction(0.75)])
                 .presentationBackgroundInteraction(
@@ -345,9 +362,13 @@ struct PrepView: View {
                     return
                 }
 
-                selectedProductInventoryState = productInventoryStates.first {
-                    $0.isActive
+                guard selectedProductInventoryState == nil else {
+                    return
                 }
+
+                selectedProductInventoryState =
+                    lastTutorialProductInventoryState
+                    ?? productInventoryStates.first { $0.isActive }
             }
 
         case .showScreen(.prep):
@@ -360,7 +381,27 @@ struct PrepView: View {
 
     private func endFirstDayTutorial() {
         selectedProductInventoryState = nil
+        lastTutorialProductInventoryState = nil
         onFirstDayTutorialEnded()
+    }
+
+    private func completeIngredientPurchaseTutorialStepsIfNeeded() {
+        guard showsFirstDayTutorial,
+              firstDayTutorialSession.currentStep.instruction
+                == .showScreen(.ingredientPurchase) else {
+            return
+        }
+
+        while firstDayTutorialSession.currentStep.instruction
+            == .showScreen(.ingredientPurchase) {
+            guard case .stepChanged = firstDayTutorialSession.advance() else {
+                break
+            }
+        }
+
+        applyFirstDayTutorialInstruction(
+            firstDayTutorialSession.stepIndex
+        )
     }
     
     private var header: some View {
@@ -503,6 +544,23 @@ struct PrepView: View {
                     RoundedRectangle(cornerRadius: 12)
                         .stroke(product.accent.opacity(0.45), lineWidth: 1)
                 }
+                .overlay {
+                    if showsFirstDayTutorial,
+                       firstDayTutorialSession.stepIndex == 3 {
+                        PhaseAnimator([false, true]) { radiates in
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(
+                                    product.accent.opacity(
+                                        radiates ? 0.25 : 0.95
+                                    ),
+                                    lineWidth: radiates ? 2 : 4
+                                )
+                                .scaleEffect(radiates ? 1.08 : 0.98)
+                        } animation: { _ in
+                            .easeInOut(duration: 0.8)
+                        }
+                    }
+                }
                 .onChange(of: priceDigits) {
                     let digitsOnly = priceDigits.filter { $0.isNumber }
 
@@ -609,12 +667,20 @@ struct PrepView: View {
     private func openIngredientPurchase(
         for productInventoryState: ProductInventoryState
     ) {
+        if showsFirstDayTutorial,
+           firstDayTutorialSession.stepIndex > 0,
+           firstDayTutorialSession.currentStep.instruction
+                == .showScreen(.prep) {
+            return
+        }
+
         guard showsFirstDayTutorial,
               firstDayTutorialSession.stepIndex == 0 else {
             selectedProductInventoryState = productInventoryState
             return
         }
 
+        lastTutorialProductInventoryState = productInventoryState
         firstDayTutorialSession.perform(.performThenAdvance) {
             Task { @MainActor in
                 await Task.yield()

@@ -105,13 +105,37 @@ struct IntroTutorialCatalog {
                 instruction: .showScreen(.prep)
             ),
             SequentialTutorialStep(
-                id: "buy-ingredients",
-                text: "Select how much of each ingredient to buy. The screen shows the cost and how much product your ingredients can make.",
+                id: "review-ingredient-purchase",
+                text:
+                    "Select how much of each ingredient to buy. "
+                    + "Notice the purchase unit and recipe amount. "
+                    + "Purchase unit is a single unit to purchase. "
+                    + "This is often large as its cheaper to buy in bulk. "
+                    + "Recipe amount is amount needed for a single recipe.",
+                instruction: .showScreen(.ingredientPurchase)
+            ),
+            SequentialTutorialStep(
+                id: "choose-ingredient-amount",
+                text:
+                    "You want to purchase enough so you do not sell out "
+                    + "but if you buy too much it could expire. "
+                    + "Look at the shelf life to see how long this "
+                    + "ingredient will last.",
                 instruction: .showScreen(.ingredientPurchase)
             ),
             SequentialTutorialStep(
                 id: "prep-complete",
-                text: "That's everything! Set your price, buy what you need, and tap Start Day when you're ready. Good luck!",
+                text:
+                    "Set unit price for your product. Set the price too high "
+                    + "and you will lose potential customers but too low and "
+                    + "you are leaving value on the table.",
+                instruction: .showScreen(.prep)
+            ),
+            SequentialTutorialStep(
+                id: "first-day-complete",
+                text:
+                    "Well that should get you started! I'll check back in a "
+                    + "couple of days. Good luck!",
                 instruction: .showScreen(.prep)
             )
         ]
