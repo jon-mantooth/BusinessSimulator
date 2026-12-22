@@ -4,6 +4,7 @@ enum BusinessStartSeason: String, CaseIterable, Identifiable {
     case spring
     case summer
     case fall
+    case winter
 
     var id: String { rawValue }
 
@@ -19,6 +20,8 @@ enum BusinessStartSeason: String, CaseIterable, Identifiable {
             return "Begins May 1"
         case .fall:
             return "Begins September 1"
+        case .winter:
+            return "Begins December 1"
         }
     }
 
@@ -30,6 +33,8 @@ enum BusinessStartSeason: String, CaseIterable, Identifiable {
             return "Start during the warmest stretch of the business year."
         case .fall:
             return "Start as cooler weather and seasonal flavors arrive."
+        case .winter:
+            return "Start during the coldest stretch of the business year."
         }
     }
 
@@ -41,6 +46,8 @@ enum BusinessStartSeason: String, CaseIterable, Identifiable {
             return "sun.max.fill"
         case .fall:
             return "wind"
+        case .winter:
+            return "snowflake"
         }
     }
 
@@ -52,6 +59,8 @@ enum BusinessStartSeason: String, CaseIterable, Identifiable {
             return Color(red: 0.95, green: 0.58, blue: 0.12)
         case .fall:
             return Color(red: 0.72, green: 0.28, blue: 0.12)
+        case .winter:
+            return Color(red: 0.20, green: 0.52, blue: 0.78)
         }
     }
 
@@ -65,6 +74,8 @@ enum BusinessStartSeason: String, CaseIterable, Identifiable {
             month = 5
         case .fall:
             month = 9
+        case .winter:
+            month = 12
         }
 
         return Foundation.Calendar(
