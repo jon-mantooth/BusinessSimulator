@@ -9,7 +9,9 @@ import SwiftUI
 
 enum Screen {
     case home
+    case intro
     case productSelection
+    case seasonSelection
     case neighborhood
     case prep
     case playback
@@ -39,11 +41,14 @@ struct GameRootView: View {
     @State private var showingNewJourneyConfirmation = false
     @State private var showingLoadError = false
     @State private var showingSaveError = false
+    @State private var showingNewBusinessSaveError = false
     @State private var showingCertificationSaveError = false
     @State private var selectedArea: GameArea = .gameMode
     @State private var playedDepartmentSounds: Set<GameArea> = []
     @State private var isEditingPrice = false
     @State private var summaryNoticeIndex: Int?
+    @State private var prepNudgeTask: Task<Void, Never>?
+    @State private var showsFirstDayPrepTutorial = false
 
     let productCatalog = ProductCatalog()
     let locationCatalog = LocationCatalog()
@@ -199,7 +204,7 @@ struct GameRootView: View {
         if hasSavedGame {
             showingNewJourneyConfirmation = true
         } else {
-            currentScreen = .productSelection
+            currentScreen = .intro
         }
     }
 
@@ -219,10 +224,33 @@ struct GameRootView: View {
         }
     }
     
-    private func onContinue(product: Product){
-        gameState.initializeBusiness(product: product)
-        previewedProduct = nil
-        showNewDayBackground()
+    private func continueFromProductSelection(product: Product) {
+        previewedProduct = product
+        currentScreen = .seasonSelection
+    }
+
+    private func continueFromSeasonSelection(
+        season: BusinessStartSeason
+    ) {
+        guard let selectedProduct = previewedProduct else {
+            preconditionFailure(
+                "A product must be selected before choosing a season."
+            )
+        }
+
+        gameState.initializeBusiness(
+            product: selectedProduct,
+            startingDate: season.startingDate
+        )
+
+        do {
+            try saveRepository.save(GameSave(gameState: gameState))
+            hasSavedGame = true
+            previewedProduct = nil
+            showFirstDayPrepTutorial()
+        } catch {
+            showingNewBusinessSaveError = true
+        }
     }
     
     private func onNextDay() {
@@ -257,6 +285,7 @@ struct GameRootView: View {
     }
 
     private func showNewDayBackground() {
+        cancelPrepNudge()
         playedDepartmentSounds.removeAll()
         gameState.beginOperatingPeriodIfNeeded()
         selectedArea = .gameMode
@@ -265,6 +294,41 @@ struct GameRootView: View {
             date: gameState.calendar.currentDate,
             reduceMotion: reduceMotion
         )
+        schedulePrepNudge()
+    }
+
+    private func showFirstDayPrepTutorial() {
+        cancelPrepNudge()
+        playedDepartmentSounds.removeAll()
+        gameState.beginOperatingPeriodIfNeeded()
+        selectedArea = .gameMode
+        showsFirstDayPrepTutorial = true
+        currentScreen = .prep
+        dayTransitionState.resetToDaytime()
+    }
+
+    private func schedulePrepNudge() {
+        prepNudgeTask = Task { @MainActor in
+            do {
+                try await Task.sleep(for: .seconds(5))
+            } catch {
+                return
+            }
+
+            guard !Task.isCancelled,
+                  currentScreen == .neighborhood,
+                  selectedArea == .gameMode else {
+                return
+            }
+
+            prepNudgeTask = nil
+            currentScreen = .prep
+        }
+    }
+
+    private func cancelPrepNudge() {
+        prepNudgeTask?.cancel()
+        prepNudgeTask = nil
     }
     
     private func updateDisplayedBalance(projectedCost: Double) {
@@ -280,6 +344,8 @@ struct GameRootView: View {
     }
 
     private func selectGameArea(_ area: GameArea) {
+        cancelPrepNudge()
+
         switch area {
         case .gameMode:
             selectedArea = area
@@ -475,7 +541,8 @@ struct GameRootView: View {
     }
 
     private var displayedProduct: Product? {
-        if currentScreen == .productSelection {
+        if currentScreen == .productSelection
+            || currentScreen == .seasonSelection {
             return previewedProduct
         }
 
@@ -605,18 +672,23 @@ struct GameRootView: View {
 
             VStack(spacing: 0) {
                 if currentScreen != .home
+                    && currentScreen != .intro
                     && currentScreen != .productSelection
+                    && currentScreen != .seasonSelection
                     && currentScreen != .playback
                     && currentScreen != .summary {
                     HeaderView(
                         gameState: gameState,
                         onCalendarTapped: {
+                            cancelPrepNudge()
                             showingCalendar = true
                         },
                         onWeatherTapped: {
+                            cancelPrepNudge()
                             showingWeather = true
                         },
                         onMapTapped: {
+                            cancelPrepNudge()
                             showingLocationMap = true
                         }
                     )
@@ -634,14 +706,45 @@ struct GameRootView: View {
                                 onContinue: onContinueSavedGame
                             )
 
+                        case .intro:
+                            IntroView {
+                                currentScreen = .productSelection
+                            }
+
                         case .productSelection:
-                            ProductSelectionView(
-                                products: productCatalog.products,
-                                onSelectionChanged: { product in
-                                    previewedProduct = product
-                                },
-                                onContinue: onContinue
-                            )
+                            ZStack {
+                                ProductSelectionView(
+                                    products: productCatalog.products,
+                                    onSelectionChanged: { product in
+                                        previewedProduct = product
+                                    },
+                                    onContinue: continueFromProductSelection
+                                )
+
+                                TutorialGuideView(
+                                    tutorial: IntroTutorialCatalog
+                                        .productSelectionGuide,
+                                    onEnd: {}
+                                )
+                            }
+
+                        case .seasonSelection:
+                            ZStack {
+                                SeasonSelectionView(
+                                    seasons: BusinessStartSeason.allCases,
+                                    onContinue: continueFromSeasonSelection
+                                )
+
+                                if let previewedProduct {
+                                    TutorialGuideView(
+                                        tutorial: IntroTutorialCatalog
+                                            .seasonSelectionGuide(
+                                                for: previewedProduct.id
+                                            ),
+                                        onEnd: {}
+                                    )
+                                }
+                            }
 
                         case .neighborhood:
                             EmptyView()
@@ -659,6 +762,11 @@ struct GameRootView: View {
                                     canAffordPurchase: canAffordPurchase,
                                     onPriceEditingChanged: { isEditing in
                                         isEditingPrice = isEditing
+                                    },
+                                    showsFirstDayTutorial:
+                                        showsFirstDayPrepTutorial,
+                                    onFirstDayTutorialEnded: {
+                                        showsFirstDayPrepTutorial = false
                                     }
                                 )
                             }
@@ -688,7 +796,9 @@ struct GameRootView: View {
                 }
 
                 if currentScreen != .home
+                    && currentScreen != .intro
                     && currentScreen != .productSelection
+                    && currentScreen != .seasonSelection
                     && currentScreen != .playback
                     && currentScreen != .summary
                     && !isEditingPrice {
@@ -795,7 +905,7 @@ struct GameRootView: View {
                     type: .newJourneyConfirmation,
                     onConfirm: {
                         showingNewJourneyConfirmation = false
-                        currentScreen = .productSelection
+                        currentScreen = .intro
                     },
                     onDismiss: {
                         showingNewJourneyConfirmation = false
@@ -863,6 +973,16 @@ struct GameRootView: View {
         } message: {
             Text(
                 "The day was not completed because your game could not be saved. Please try again."
+            )
+        }
+        .alert(
+            "Unable to Start Business",
+            isPresented: $showingNewBusinessSaveError
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(
+                "Your new business could not be saved. Please select your season and try again."
             )
         }
         .alert(

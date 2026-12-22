@@ -1,7 +1,7 @@
 import SpriteKit
 
 final class SmoothieCertificationScene: SKScene {
-    private enum Flavor: String, CaseIterable, Hashable {
+    fileprivate enum Flavor: String, CaseIterable, Hashable {
         case strawberry
         case mango
         case blueberry
@@ -37,7 +37,7 @@ final class SmoothieCertificationScene: SKScene {
         }
     }
 
-    private struct Scoring {
+    struct Scoring {
         let perfectPourPoints: Int
         let goodPourPoints: Int
         let badPourPoints: Int
@@ -54,7 +54,7 @@ final class SmoothieCertificationScene: SKScene {
     private let targetFill: CGFloat = 0.80
     private let flowRate: CGFloat = 1.25
     private let pourCaptureWidthRatio: CGFloat = 0.58
-    private let scoring = Scoring(
+    static let standardScoring = Scoring(
         perfectPourPoints: 10,
         goodPourPoints: 5,
         badPourPoints: -5,
@@ -63,6 +63,7 @@ final class SmoothieCertificationScene: SKScene {
         perfectFillTolerance: 0.05,
         goodFillTolerance: 0.15
     )
+    private let scoring = standardScoring
     private let configuration: SmoothieCertificationGameConfiguration
     private let onFinished: (Int) -> Void
     private let spoutBottomY: CGFloat = 421
@@ -234,25 +235,7 @@ final class SmoothieCertificationScene: SKScene {
     }
 
     private func buildBackground() {
-        let background = SKSpriteNode(
-            imageNamed: "smoothie_certification_background"
-        )
-        background.position = CGPoint(
-            x: size.width / 2,
-            y: size.height / 2
-        )
-        if let textureSize = background.texture?.size() {
-            let scale = max(
-                size.width / textureSize.width,
-                size.height / textureSize.height
-            )
-            background.size = CGSize(
-                width: textureSize.width * scale,
-                height: textureSize.height * scale
-            )
-        }
-        background.zPosition = -20
-        addChild(background)
+        SmoothieCertificationSceneBuilder.addBackground(to: self)
     }
 
     private func buildMachine() {
@@ -279,108 +262,16 @@ final class SmoothieCertificationScene: SKScene {
         addChild(instruction)
 
         let buttonY: CGFloat = 575
-
-        for flavor in Flavor.allCases {
-            let button = makeFlavorButton(flavor)
-            button.position = CGPoint(
-                x: controlX(for: flavor),
-                y: buttonY
-            )
-            flavorButtons[flavor] = button
-            addChild(button)
-        }
-
-        let pourButton = SKShapeNode(
-            rectOf: CGSize(width: 146, height: 54),
-            cornerRadius: 17
+        flavorButtons = SmoothieCertificationSceneBuilder.addFlavorButtons(
+            to: self,
+            y: buttonY
         )
-        pourButton.name = "pour-control"
-        pourButton.fillColor = SKColor(
-            red: 0.18,
-            green: 0.62,
-            blue: 0.34,
-            alpha: 1
-        )
-        pourButton.strokeColor = .white
-        pourButton.lineWidth = 4
-        pourButton.position = CGPoint(x: size.width / 2, y: 454)
-        pourButton.zPosition = 6
-        addChild(pourButton)
-        pourControl = pourButton
 
-        let pourLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        pourLabel.name = "pour-control"
-        pourLabel.text = "HOLD TO POUR"
-        pourLabel.fontSize = 15
-        pourLabel.fontColor = .white
-        pourLabel.verticalAlignmentMode = .center
-        pourButton.addChild(pourLabel)
+        pourControl = SmoothieCertificationSceneBuilder.addPourControl(
+            to: self,
+            y: 454
+        )
         updateFlavorSelectionAppearance()
-    }
-
-    private func makeFlavorButton(_ flavor: Flavor) -> SKShapeNode {
-        let button = SKShapeNode(
-            rectOf: CGSize(width: 102, height: 106),
-            cornerRadius: 16
-        )
-        button.name = flavor.buttonName
-        button.fillColor = SKColor(
-            red: 1.00,
-            green: 0.93,
-            blue: 0.76,
-            alpha: 0.98
-        )
-        button.strokeColor = flavor.color
-        button.lineWidth = 4
-        button.zPosition = 3
-
-        let colorBand = SKShapeNode(
-            rectOf: CGSize(width: 90, height: 30),
-            cornerRadius: 9
-        )
-        colorBand.name = flavor.buttonName
-        colorBand.fillColor = flavor.color
-        colorBand.strokeColor = .clear
-        colorBand.position = CGPoint(x: 0, y: 30)
-        button.addChild(colorBand)
-
-        let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        label.name = flavor.buttonName
-        label.text = flavor.title.uppercased()
-        label.fontSize = 12
-        label.fontColor = .white
-        label.verticalAlignmentMode = .center
-        label.position = CGPoint(x: 0, y: 30)
-        button.addChild(label)
-
-        let handle = SKShapeNode(circleOfRadius: 22)
-        handle.name = flavor.buttonName
-        handle.fillColor = flavor.color.withAlphaComponent(0.92)
-        handle.strokeColor = SKColor.white
-        handle.lineWidth = 4
-        handle.position = CGPoint(x: 0, y: -15)
-        button.addChild(handle)
-
-        let selectLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        selectLabel.name = "select-label"
-        selectLabel.text = flavor.emoji
-        selectLabel.fontSize = 24
-        selectLabel.fontColor = .white
-        selectLabel.verticalAlignmentMode = .center
-        selectLabel.position = CGPoint(x: 0, y: -15)
-        button.addChild(selectLabel)
-
-        let checkmark = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        checkmark.name = "checkmark"
-        checkmark.text = "✓"
-        checkmark.fontSize = 31
-        checkmark.fontColor = .white
-        checkmark.verticalAlignmentMode = .center
-        checkmark.position = CGPoint(x: 0, y: -15)
-        checkmark.alpha = 0
-        button.addChild(checkmark)
-
-        return button
     }
 
     private func buildHUD() {
@@ -430,7 +321,8 @@ final class SmoothieCertificationScene: SKScene {
         let cup = SmoothieCupNode(
             requiredFlavorNames: Set(recipe.map(\.rawValue)),
             requiredFlavorTitle: recipeTitle,
-            requiredFlavorColor: blendedColor(for: recipe),
+            requiredFlavorColor:
+                SmoothieCertificationSceneBuilder.blendedColor(for: recipe),
             size: cupSize,
             targetFill: targetFill
         )
@@ -471,7 +363,9 @@ final class SmoothieCertificationScene: SKScene {
 
         let nozzleX = spoutX
         let amount = flowRate * CGFloat(deltaTime)
-        let pourColor = blendedColor(for: activePourFlavors)
+        let pourColor = SmoothieCertificationSceneBuilder.blendedColor(
+            for: activePourFlavors
+        )
         let pourKey = activePourFlavors
             .map(\.rawValue)
             .sorted()
@@ -570,28 +464,16 @@ final class SmoothieCertificationScene: SKScene {
             return
         }
 
-        let clampedEndY = min(endY, spoutBottomY - 4)
-        let height = max(8, spoutBottomY - clampedEndY)
-        let stream = streamNode ?? SKShapeNode()
-        stream.path = CGPath(
-            roundedRect: CGRect(
-                x: -6.5,
-                y: -height / 2,
-                width: 13,
-                height: height
-            ),
-            cornerWidth: 6,
-            cornerHeight: 6,
-            transform: nil
+        let pourColor = SmoothieCertificationSceneBuilder.blendedColor(
+            for: activePourFlavors
         )
-        let pourColor = blendedColor(for: activePourFlavors)
-        stream.fillColor = pourColor.withAlphaComponent(0.90)
-        stream.strokeColor = pourColor
-        stream.position = CGPoint(
-            x: spoutX,
-            y: clampedEndY + height / 2
+        let stream = SmoothieCertificationSceneBuilder.configureStream(
+            streamNode,
+            endY: endY,
+            color: pourColor,
+            spoutX: spoutX,
+            spoutBottomY: spoutBottomY
         )
-        stream.zPosition = 4
 
         if stream.parent == nil {
             streamNode = stream
@@ -629,29 +511,16 @@ final class SmoothieCertificationScene: SKScene {
         activePuddle = nil
     }
 
-    private func controlX(for flavor: Flavor) -> CGFloat {
-        switch flavor {
-        case .strawberry:
-            return size.width * 0.145
-        case .mango:
-            return size.width * 0.5
-        case .blueberry:
-            return size.width * 0.855
-        }
-    }
-
     private var spoutX: CGFloat {
         size.width / 2
     }
 
     private func updateFlavorSelectionAppearance() {
-        for (flavor, button) in flavorButtons {
-            let isSelected = selectedFlavors.contains(flavor)
-            button.setScale(isSelected ? 0.95 : 1)
-            button.alpha = isPouring && !isSelected ? 0.48 : 1
-            button.childNode(withName: "checkmark")?.alpha = isSelected ? 1 : 0
-            button.childNode(withName: "select-label")?.alpha = isSelected ? 0 : 1
-        }
+        SmoothieCertificationSceneBuilder.updateFlavorButtons(
+            flavorButtons,
+            selectedFlavors: selectedFlavors,
+            isPouring: isPouring
+        )
 
         pourControl?.alpha = selectedFlavors.isEmpty ? 0.52 : 1
     }
@@ -667,42 +536,6 @@ final class SmoothieCertificationScene: SKScene {
             }
         }
         return false
-    }
-
-    private func blendedColor(for flavors: Set<Flavor>) -> SKColor {
-        guard !flavors.isEmpty else {
-            return .clear
-        }
-
-        var red: CGFloat = 0
-        var green: CGFloat = 0
-        var blue: CGFloat = 0
-        var alpha: CGFloat = 0
-
-        for flavor in flavors {
-            var flavorRed: CGFloat = 0
-            var flavorGreen: CGFloat = 0
-            var flavorBlue: CGFloat = 0
-            var flavorAlpha: CGFloat = 0
-            flavor.color.getRed(
-                &flavorRed,
-                green: &flavorGreen,
-                blue: &flavorBlue,
-                alpha: &flavorAlpha
-            )
-            red += flavorRed
-            green += flavorGreen
-            blue += flavorBlue
-            alpha += flavorAlpha
-        }
-
-        let count = CGFloat(flavors.count)
-        return SKColor(
-            red: red / count,
-            green: green / count,
-            blue: blue / count,
-            alpha: alpha / count
-        )
     }
 
     private func flavor(at point: CGPoint) -> Flavor? {
@@ -800,7 +633,7 @@ final class SmoothieCertificationScene: SKScene {
         let resultRows = [
             ("PERFECT POURS", perfectPourCount),
             ("GOOD POURS", goodPourCount),
-            ("BAD POURS", badPourCount),
+            ("MODERATE POURS", badPourCount),
             ("WRONG FLAVORS", wrongFlavorCount),
             ("SPILLS", spillCount)
         ]
@@ -853,7 +686,7 @@ final class SmoothieCertificationScene: SKScene {
         if totalPoured == 0 {
             points = scoring.badPourPoints
             badPourCount += 1
-            message = "BAD POUR"
+            message = "MODERATE POUR"
             color = .red
         } else if !hasCorrectRecipe {
             points = scoring.wrongFlavorPoints
@@ -874,8 +707,8 @@ final class SmoothieCertificationScene: SKScene {
             points = scoring.badPourPoints
             badPourCount += 1
             message = cup.fillAmount < targetFill
-                ? "BAD • UNDERFILLED"
-                : "BAD • OVERFILLED"
+                ? "MODERATE • UNDERFILLED"
+                : "MODERATE • OVERFILLED"
             color = .orange
         }
         cupScore += points
@@ -899,6 +732,633 @@ final class SmoothieCertificationScene: SKScene {
 
     private func updateScoreLabel() {
         scoreLabel.text = "SCORE \(finalScore())"
+    }
+}
+
+/// A noninteractive scene that demonstrates Smoothie certification mechanics
+/// with the same background and cup nodes used by gameplay.
+final class SmoothieCertificationTutorialScene: SKScene {
+    enum Presentation {
+        case observeRecipe
+        case selectFlavors
+        case perfectPour
+        case scorecard
+    }
+
+    private let presentation: Presentation
+    private let cupSize = CGSize(width: 70, height: 88)
+    private let conveyorY: CGFloat = 272
+    private var flavorButtons: [
+        SmoothieCertificationScene.Flavor: SKShapeNode
+    ] = [:]
+    private var selectedFlavors: Set<SmoothieCertificationScene.Flavor> = []
+    private var pourControl: SKShapeNode?
+    private var streamNode: SKShapeNode?
+
+    init(size: CGSize, presentation: Presentation) {
+        self.presentation = presentation
+        super.init(size: size)
+        scaleMode = .aspectFill
+        backgroundColor = SKColor(
+            red: 0.08,
+            green: 0.16,
+            blue: 0.22,
+            alpha: 1
+        )
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func didMove(to view: SKView) {
+        removeAllChildren()
+        SmoothieCertificationSceneBuilder.addBackground(to: self)
+
+        switch presentation {
+        case .observeRecipe:
+            flavorButtons = SmoothieCertificationSceneBuilder.addFlavorButtons(
+                to: self,
+                y: 575
+            )
+            showRecipeCup()
+
+        case .selectFlavors:
+            flavorButtons = SmoothieCertificationSceneBuilder.addFlavorButtons(
+                to: self,
+                y: 575
+            )
+            showRecipeCup(demonstratesFlavorSelection: true)
+
+        case .perfectPour:
+            flavorButtons = SmoothieCertificationSceneBuilder.addFlavorButtons(
+                to: self,
+                y: 575
+            )
+            selectedFlavors = [.strawberry, .mango]
+            SmoothieCertificationSceneBuilder.updateFlavorButtons(
+                flavorButtons,
+                selectedFlavors: selectedFlavors,
+                isPouring: false
+            )
+            pourControl = SmoothieCertificationSceneBuilder.addPourControl(
+                to: self,
+                y: 454
+            )
+            showPerfectPourCup()
+
+        case .scorecard:
+            showScorecard()
+        }
+    }
+
+    private func showRecipeCup(
+        demonstratesFlavorSelection: Bool = false
+    ) {
+        selectedFlavors.removeAll()
+        SmoothieCertificationSceneBuilder.updateFlavorButtons(
+            flavorButtons,
+            selectedFlavors: selectedFlavors,
+            isPouring: false
+        )
+
+        let recipe: Set<SmoothieCertificationScene.Flavor> = [
+            .strawberry,
+            .mango
+        ]
+        let cup = makeCup(recipe: recipe)
+        cup.position = CGPoint(x: -cupSize.width, y: conveyorY + 61)
+        cup.zPosition = 5
+        addChild(cup)
+        cup.emphasizeRecipe()
+
+        if demonstratesFlavorSelection {
+            run(
+                .sequence([
+                    .wait(forDuration: 1.25),
+                    .run { [weak self] in
+                        self?.selectFlavor(.strawberry)
+                    },
+                    .wait(forDuration: 0.75),
+                    .run { [weak self] in
+                        self?.selectFlavor(.mango)
+                    }
+                ])
+            )
+        }
+
+        cup.run(
+            .sequence([
+                .moveTo(
+                    x: size.width + cupSize.width,
+                    duration: 7.5
+                ),
+                .run { [weak self] in
+                    cup.removeFromParent()
+                    self?.run(
+                        .sequence([
+                            .wait(forDuration: 0.45),
+                            .run { [weak self] in
+                                self?.showRecipeCup(
+                                    demonstratesFlavorSelection:
+                                        demonstratesFlavorSelection
+                                )
+                            }
+                        ])
+                    )
+                }
+            ])
+        )
+    }
+
+    private func selectFlavor(
+        _ flavor: SmoothieCertificationScene.Flavor
+    ) {
+        guard let button = flavorButtons[flavor] else {
+            return
+        }
+
+        button.removeAllActions()
+        button.run(
+            .sequence([
+                .scale(to: 1.12, duration: 0.16),
+                .run { [weak self] in
+                    guard let self else { return }
+                    selectedFlavors.insert(flavor)
+                    SmoothieCertificationSceneBuilder.updateFlavorButtons(
+                        flavorButtons,
+                        selectedFlavors: selectedFlavors,
+                        isPouring: false
+                    )
+                },
+                .scale(to: 0.95, duration: 0.16)
+            ])
+        )
+    }
+
+    private func showPerfectPourCup() {
+        streamNode?.removeFromParent()
+        streamNode = nil
+        pourControl?.setScale(1)
+
+        let recipe: Set<SmoothieCertificationScene.Flavor> = [
+            .strawberry,
+            .mango
+        ]
+        let cup = makeCup(recipe: recipe)
+        cup.position = CGPoint(x: -cupSize.width, y: conveyorY + 61)
+        cup.zPosition = 5
+        addChild(cup)
+
+        let travelDuration: TimeInterval = 7.5
+        cup.run(
+            .sequence([
+                .moveTo(
+                    x: size.width + cupSize.width,
+                    duration: travelDuration
+                ),
+                .run { [weak self] in
+                    cup.removeFromParent()
+                    self?.run(
+                        .sequence([
+                            .wait(forDuration: 0.45),
+                            .run { [weak self] in
+                                self?.showPerfectPourCup()
+                            }
+                        ])
+                    )
+                }
+            ])
+        )
+
+        run(
+            .sequence([
+                .wait(forDuration: 3.43),
+                .run { [weak self] in
+                    self?.beginPerfectPour(into: cup, recipe: recipe)
+                }
+            ])
+        )
+    }
+
+    private func beginPerfectPour(
+        into cup: SmoothieCupNode,
+        recipe: Set<SmoothieCertificationScene.Flavor>
+    ) {
+        let pourColor = SmoothieCertificationSceneBuilder.blendedColor(
+            for: recipe
+        )
+        pourControl?.run(.scale(to: 0.92, duration: 0.10))
+        let stream = SmoothieCertificationSceneBuilder.configureStream(
+            nil,
+            endY: cup.position.y + cupSize.height / 2,
+            color: pourColor,
+            spoutX: size.width / 2,
+            spoutBottomY: 421
+        )
+        streamNode = stream
+        addChild(stream)
+
+        var previousElapsed: CGFloat = 0
+        cup.run(
+            .sequence([
+                .customAction(withDuration: 0.64) { _, elapsed in
+                    let delta = max(0, elapsed - previousElapsed)
+                    previousElapsed = elapsed
+                    _ = cup.pour(
+                        amount: 1.25 * delta,
+                        flavorNames: Set(recipe.map(\.rawValue)),
+                        color: pourColor
+                    )
+                },
+                .run { [weak self] in
+                    let remainingFill = max(0, 0.80 - cup.fillAmount)
+                    if remainingFill > 0 {
+                        _ = cup.pour(
+                            amount: remainingFill,
+                            flavorNames: Set(recipe.map(\.rawValue)),
+                            color: pourColor
+                        )
+                    }
+                    self?.streamNode?.removeFromParent()
+                    self?.streamNode = nil
+                    self?.pourControl?.run(
+                        .scale(to: 1, duration: 0.10)
+                    )
+                }
+            ])
+        )
+    }
+
+    private func makeCup(
+        recipe: Set<SmoothieCertificationScene.Flavor>
+    ) -> SmoothieCupNode {
+        let recipeTitle = SmoothieCertificationScene.Flavor.allCases
+            .filter(recipe.contains)
+            .map(\.emoji)
+            .joined(separator: " + ")
+        return SmoothieCupNode(
+            requiredFlavorNames: Set(recipe.map(\.rawValue)),
+            requiredFlavorTitle: recipeTitle,
+            requiredFlavorColor:
+                SmoothieCertificationSceneBuilder.blendedColor(for: recipe),
+            size: cupSize,
+            targetFill: 0.80
+        )
+    }
+
+    private func showScorecard() {
+        let scoring = SmoothieCertificationScene.standardScoring
+        let scorecard = CertificationScorecardNode(
+            rows: [
+                .init(
+                    title: "Perfect",
+                    points: scoring.perfectPourPoints,
+                    icon: scorecardCup(fillAmount: 0.80)
+                ),
+                .init(
+                    title: "Good",
+                    points: scoring.goodPourPoints,
+                    icon: scorecardCup(fillAmount: 0.70)
+                ),
+                .init(
+                    title: "Moderate",
+                    points: scoring.badPourPoints,
+                    icon: scorecardCup(fillAmount: 0.25)
+                ),
+                .init(
+                    title: "Wrong Flavor",
+                    points: scoring.wrongFlavorPoints,
+                    icon: scorecardCup(
+                        fillAmount: 0.80,
+                        usesWrongFlavor: true
+                    )
+                ),
+                .init(
+                    title: "Spill",
+                    points: scoring.spillPoints,
+                    icon: scorecardPuddle()
+                )
+            ],
+            size: CGSize(width: 342, height: 440)
+        )
+        scorecard.position = CGPoint(x: size.width / 2, y: 510)
+        scorecard.zPosition = 20
+        addChild(scorecard)
+    }
+
+    private func scorecardCup(
+        fillAmount: CGFloat,
+        usesWrongFlavor: Bool = false
+    ) -> SmoothieCupNode {
+        let requiredFlavor: Set<SmoothieCertificationScene.Flavor> = [
+            .strawberry
+        ]
+        let cup = makeCup(recipe: requiredFlavor)
+        let pouredFlavorNames: Set<String> = usesWrongFlavor
+            ? [SmoothieCertificationScene.Flavor.blueberry.rawValue]
+            : Set(requiredFlavor.map(\.rawValue))
+        let color = usesWrongFlavor
+            ? SmoothieCertificationScene.Flavor.blueberry.color
+            : SmoothieCertificationScene.Flavor.strawberry.color
+        _ = cup.pour(
+            amount: fillAmount,
+            flavorNames: pouredFlavorNames,
+            color: color
+        )
+        return cup
+    }
+
+    private func scorecardPuddle() -> SKNode {
+        let container = SKNode()
+        let color = SmoothieCertificationScene.Flavor.strawberry.color
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: -35, y: -3))
+        path.addCurve(
+            to: CGPoint(x: -8, y: 11),
+            control1: CGPoint(x: -30, y: 10),
+            control2: CGPoint(x: -17, y: 6)
+        )
+        path.addCurve(
+            to: CGPoint(x: 19, y: 9),
+            control1: CGPoint(x: 0, y: 18),
+            control2: CGPoint(x: 11, y: 5)
+        )
+        path.addCurve(
+            to: CGPoint(x: 34, y: -5),
+            control1: CGPoint(x: 31, y: 12),
+            control2: CGPoint(x: 40, y: 1)
+        )
+        path.addCurve(
+            to: CGPoint(x: 2, y: -13),
+            control1: CGPoint(x: 24, y: -14),
+            control2: CGPoint(x: 11, y: -9)
+        )
+        path.addCurve(
+            to: CGPoint(x: -35, y: -3),
+            control1: CGPoint(x: -13, y: -18),
+            control2: CGPoint(x: -24, y: -8)
+        )
+        path.closeSubpath()
+
+        let puddle = SKShapeNode(path: path)
+        puddle.fillColor = color.withAlphaComponent(0.78)
+        puddle.strokeColor = color
+        puddle.lineWidth = 2
+        container.addChild(puddle)
+
+        let firstDrop = SKShapeNode(circleOfRadius: 4)
+        firstDrop.fillColor = color.withAlphaComponent(0.78)
+        firstDrop.strokeColor = color
+        firstDrop.position = CGPoint(x: -25, y: 17)
+        container.addChild(firstDrop)
+
+        let secondDrop = SKShapeNode(circleOfRadius: 2.5)
+        secondDrop.fillColor = color.withAlphaComponent(0.78)
+        secondDrop.strokeColor = color
+        secondDrop.position = CGPoint(x: 28, y: 15)
+        container.addChild(secondDrop)
+        return container
+    }
+}
+
+private enum SmoothieCertificationSceneBuilder {
+    static func addBackground(to scene: SKScene) {
+        let background = SKSpriteNode(
+            imageNamed: "smoothie_certification_background"
+        )
+        background.position = CGPoint(
+            x: scene.size.width / 2,
+            y: scene.size.height / 2
+        )
+        if let textureSize = background.texture?.size() {
+            let scale = max(
+                scene.size.width / textureSize.width,
+                scene.size.height / textureSize.height
+            )
+            background.size = CGSize(
+                width: textureSize.width * scale,
+                height: textureSize.height * scale
+            )
+        }
+        background.zPosition = -20
+        scene.addChild(background)
+    }
+
+    static func blendedColor(
+        for flavors: Set<SmoothieCertificationScene.Flavor>
+    ) -> SKColor {
+        guard !flavors.isEmpty else {
+            return .clear
+        }
+
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+
+        for flavor in flavors {
+            var flavorRed: CGFloat = 0
+            var flavorGreen: CGFloat = 0
+            var flavorBlue: CGFloat = 0
+            var flavorAlpha: CGFloat = 0
+            flavor.color.getRed(
+                &flavorRed,
+                green: &flavorGreen,
+                blue: &flavorBlue,
+                alpha: &flavorAlpha
+            )
+            red += flavorRed
+            green += flavorGreen
+            blue += flavorBlue
+            alpha += flavorAlpha
+        }
+
+        let count = CGFloat(flavors.count)
+        return SKColor(
+            red: red / count,
+            green: green / count,
+            blue: blue / count,
+            alpha: alpha / count
+        )
+    }
+
+    @discardableResult
+    static func addFlavorButtons(
+        to scene: SKScene,
+        y: CGFloat
+    ) -> [SmoothieCertificationScene.Flavor: SKShapeNode] {
+        Dictionary(
+            uniqueKeysWithValues:
+                SmoothieCertificationScene.Flavor.allCases.map { flavor in
+                    let button = makeFlavorButton(flavor)
+                    button.position = CGPoint(
+                        x: controlX(for: flavor, sceneWidth: scene.size.width),
+                        y: y
+                    )
+                    scene.addChild(button)
+                    return (flavor, button)
+                }
+        )
+    }
+
+    @discardableResult
+    static func addPourControl(
+        to scene: SKScene,
+        y: CGFloat
+    ) -> SKShapeNode {
+        let pourButton = SKShapeNode(
+            rectOf: CGSize(width: 146, height: 54),
+            cornerRadius: 17
+        )
+        pourButton.name = "pour-control"
+        pourButton.fillColor = SKColor(
+            red: 0.18,
+            green: 0.62,
+            blue: 0.34,
+            alpha: 1
+        )
+        pourButton.strokeColor = .white
+        pourButton.lineWidth = 4
+        pourButton.position = CGPoint(x: scene.size.width / 2, y: y)
+        pourButton.zPosition = 6
+        scene.addChild(pourButton)
+
+        let pourLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        pourLabel.name = "pour-control"
+        pourLabel.text = "HOLD TO POUR"
+        pourLabel.fontSize = 15
+        pourLabel.fontColor = .white
+        pourLabel.verticalAlignmentMode = .center
+        pourButton.addChild(pourLabel)
+        return pourButton
+    }
+
+    static func configureStream(
+        _ existingStream: SKShapeNode?,
+        endY: CGFloat,
+        color: SKColor,
+        spoutX: CGFloat,
+        spoutBottomY: CGFloat
+    ) -> SKShapeNode {
+        let clampedEndY = min(endY, spoutBottomY - 4)
+        let height = max(8, spoutBottomY - clampedEndY)
+        let stream = existingStream ?? SKShapeNode()
+        stream.path = CGPath(
+            roundedRect: CGRect(
+                x: -6.5,
+                y: -height / 2,
+                width: 13,
+                height: height
+            ),
+            cornerWidth: 6,
+            cornerHeight: 6,
+            transform: nil
+        )
+        stream.fillColor = color.withAlphaComponent(0.90)
+        stream.strokeColor = color
+        stream.position = CGPoint(
+            x: spoutX,
+            y: clampedEndY + height / 2
+        )
+        stream.zPosition = 4
+        return stream
+    }
+
+    static func updateFlavorButtons(
+        _ buttons: [SmoothieCertificationScene.Flavor: SKShapeNode],
+        selectedFlavors: Set<SmoothieCertificationScene.Flavor>,
+        isPouring: Bool
+    ) {
+        for (flavor, button) in buttons {
+            let isSelected = selectedFlavors.contains(flavor)
+            button.setScale(isSelected ? 0.95 : 1)
+            button.alpha = isPouring && !isSelected ? 0.48 : 1
+            button.childNode(withName: "checkmark")?.alpha = isSelected ? 1 : 0
+            button.childNode(withName: "select-label")?.alpha = isSelected ? 0 : 1
+        }
+    }
+
+    private static func makeFlavorButton(
+        _ flavor: SmoothieCertificationScene.Flavor
+    ) -> SKShapeNode {
+        let button = SKShapeNode(
+            rectOf: CGSize(width: 102, height: 106),
+            cornerRadius: 16
+        )
+        button.name = flavor.buttonName
+        button.fillColor = SKColor(
+            red: 1.00,
+            green: 0.93,
+            blue: 0.76,
+            alpha: 0.98
+        )
+        button.strokeColor = flavor.color
+        button.lineWidth = 4
+        button.zPosition = 3
+
+        let colorBand = SKShapeNode(
+            rectOf: CGSize(width: 90, height: 30),
+            cornerRadius: 9
+        )
+        colorBand.name = flavor.buttonName
+        colorBand.fillColor = flavor.color
+        colorBand.strokeColor = .clear
+        colorBand.position = CGPoint(x: 0, y: 30)
+        button.addChild(colorBand)
+
+        let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        label.name = flavor.buttonName
+        label.text = flavor.title.uppercased()
+        label.fontSize = 12
+        label.fontColor = .white
+        label.verticalAlignmentMode = .center
+        label.position = CGPoint(x: 0, y: 30)
+        button.addChild(label)
+
+        let handle = SKShapeNode(circleOfRadius: 22)
+        handle.name = flavor.buttonName
+        handle.fillColor = flavor.color.withAlphaComponent(0.92)
+        handle.strokeColor = .white
+        handle.lineWidth = 4
+        handle.position = CGPoint(x: 0, y: -15)
+        button.addChild(handle)
+
+        let selectLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        selectLabel.name = "select-label"
+        selectLabel.text = flavor.emoji
+        selectLabel.fontSize = 24
+        selectLabel.fontColor = .white
+        selectLabel.verticalAlignmentMode = .center
+        selectLabel.position = CGPoint(x: 0, y: -15)
+        button.addChild(selectLabel)
+
+        let checkmark = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        checkmark.name = "checkmark"
+        checkmark.text = "✓"
+        checkmark.fontSize = 31
+        checkmark.fontColor = .white
+        checkmark.verticalAlignmentMode = .center
+        checkmark.position = CGPoint(x: 0, y: -15)
+        checkmark.alpha = 0
+        button.addChild(checkmark)
+
+        return button
+    }
+
+    private static func controlX(
+        for flavor: SmoothieCertificationScene.Flavor,
+        sceneWidth: CGFloat
+    ) -> CGFloat {
+        switch flavor {
+        case .strawberry:
+            return sceneWidth * 0.145
+        case .mango:
+            return sceneWidth * 0.5
+        case .blueberry:
+            return sceneWidth * 0.855
+        }
     }
 }
 
@@ -969,6 +1429,7 @@ private final class SmoothieCupNode: SKNode {
 
     private let cupSize: CGSize
     private let liquidNode = SKShapeNode()
+    private let flavorTag: SKShapeNode
     private let bodyInset: CGFloat = 5
 
     init(
@@ -980,6 +1441,10 @@ private final class SmoothieCupNode: SKNode {
     ) {
         self.requiredFlavorNames = requiredFlavorNames
         self.cupSize = size
+        flavorTag = SKShapeNode(
+            rectOf: CGSize(width: size.width * 0.78, height: 21),
+            cornerRadius: 7
+        )
         super.init()
 
         let background = SKShapeNode(path: cupBodyPath(inset: 0))
@@ -1048,10 +1513,6 @@ private final class SmoothieCupNode: SKNode {
         targetLine.zPosition = 4
         addChild(targetLine)
 
-        let flavorTag = SKShapeNode(
-            rectOf: CGSize(width: size.width * 0.78, height: 21),
-            cornerRadius: 7
-        )
         flavorTag.fillColor = SKColor.white.withAlphaComponent(0.90)
         flavorTag.strokeColor = requiredFlavorColor
         flavorTag.lineWidth = 2
@@ -1072,6 +1533,20 @@ private final class SmoothieCupNode: SKNode {
     @available(*, unavailable)
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    func emphasizeRecipe() {
+        flavorTag.removeAllActions()
+        flavorTag.run(
+            .repeatForever(
+                .sequence([
+                    .scale(to: 1.28, duration: 0.30),
+                    .wait(forDuration: 0.10),
+                    .scale(to: 1.00, duration: 0.30),
+                    .wait(forDuration: 0.35)
+                ])
+            )
+        )
     }
 
     func pour(

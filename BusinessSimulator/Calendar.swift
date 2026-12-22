@@ -72,6 +72,16 @@ enum SeasonOfYear {
 
 @Observable
 final class GameCalendar {
+    static let defaultStartingDate = Foundation.Calendar(
+        identifier: .gregorian
+    ).date(
+        from: DateComponents(
+            year: 2026,
+            month: 4,
+            day: 1
+        )
+    )!
+
     struct RollbackState {
         let simulationDay: Int
         let operatingPeriodDay: Int
@@ -119,15 +129,7 @@ final class GameCalendar {
 
     init(
         simulationDay: Int = 0,
-        currentDate: Date = Foundation.Calendar(
-            identifier: .gregorian
-        ).date(
-            from: DateComponents(
-                year: 2026,
-                month: 4,
-                day: 1
-            )
-        )!
+        currentDate: Date = GameCalendar.defaultStartingDate
     ) {
         precondition(simulationDay >= 0, "Simulation day cannot be negative.")
 

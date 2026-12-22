@@ -61,51 +61,6 @@ final class HotDogCertificationScene: SKScene {
     private let revealDuration: TimeInterval = 2.2
     private let availableToppings = Topping.allCases
 
-    private var orderSlotPositions: [CGPoint] {
-        if configuration.ordersPerRound == 5 {
-            let threeItemXs = [
-                size.width / 6,
-                size.width / 2,
-                size.width * 5 / 6
-            ]
-            let twoItemXs = [size.width / 3, size.width * 2 / 3]
-
-            return threeItemXs.map { CGPoint(x: $0, y: 590) }
-                + twoItemXs.map { CGPoint(x: $0, y: 470) }
-        }
-
-        guard configuration.ordersPerRound > 1 else {
-            return [CGPoint(x: size.width / 2, y: 544)]
-        }
-
-        let edgeInset: CGFloat = 55
-        let availableWidth = size.width - edgeInset * 2
-        let spacing = availableWidth
-            / CGFloat(configuration.ordersPerRound - 1)
-        return (0..<configuration.ordersPerRound).map {
-            CGPoint(
-                x: edgeInset + CGFloat($0) * spacing,
-                y: 544
-            )
-        }
-    }
-
-    private var hotDogSlotPositions: [CGPoint] {
-        if configuration.ordersPerRound == 5 {
-            let threeItemXs = [
-                size.width / 6,
-                size.width / 2,
-                size.width * 5 / 6
-            ]
-            let twoItemXs = [size.width / 3, size.width * 2 / 3]
-
-            return threeItemXs.map { CGPoint(x: $0, y: 375) }
-                + twoItemXs.map { CGPoint(x: $0, y: 330) }
-        }
-
-        return orderSlotPositions.map { CGPoint(x: $0.x, y: 352) }
-    }
-
     private let timerLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
     private let phaseLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
     private let scoreLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
@@ -273,31 +228,11 @@ final class HotDogCertificationScene: SKScene {
         correctCount = 0
         incorrectCount = 0
 
-        buildBackground()
+        HotDogCertificationSceneBuilder.addBackground(to: self)
         buildHUD()
-        buildToppingButtons()
         buildClearButton()
         buildCheckButton()
         beginRound()
-    }
-
-    private func buildBackground() {
-        let background = SKSpriteNode(
-            imageNamed: "hotdog_certification_background"
-        )
-        background.position = CGPoint(x: size.width / 2, y: size.height / 2)
-        if let textureSize = background.texture?.size() {
-            let scale = max(
-                size.width / textureSize.width,
-                size.height / textureSize.height
-            )
-            background.size = CGSize(
-                width: textureSize.width * scale,
-                height: textureSize.height * scale
-            )
-        }
-        background.zPosition = -20
-        addChild(background)
     }
 
     private func buildHUD() {
@@ -340,44 +275,6 @@ final class HotDogCertificationScene: SKScene {
         addChild(scoreLabel)
 
         updateHUD()
-    }
-
-    private func buildToppingButtons() {
-        let firstButtonX = size.width / 2
-            - CGFloat(availableToppings.count - 1) * 40
-        for (index, topping) in availableToppings.enumerated() {
-            let button = SKShapeNode(
-                rectOf: CGSize(width: 64, height: 58),
-                cornerRadius: 13
-            )
-            button.name = topping.nodeName
-            button.fillColor = SKColor(
-                red: 0.96,
-                green: 0.90,
-                blue: 0.76,
-                alpha: 0.92
-            )
-            button.strokeColor = topping.color
-            button.lineWidth = 4
-            button.position = CGPoint(
-                x: firstButtonX + CGFloat(index) * 80,
-                y: 250
-            )
-            button.zPosition = 12
-
-            let toppingIcon = SKSpriteNode(texture: topping.toppingTexture)
-            toppingIcon.name = topping.nodeName
-            toppingIcon.size = CGSize(width: 58, height: 58)
-            if topping == .onions {
-                toppingIcon.color = topping.color
-                toppingIcon.colorBlendFactor = 0.28
-            }
-            toppingIcon.zPosition = 2
-            button.addChild(toppingIcon)
-
-            toppingButtons[topping] = button
-            addChild(button)
-        }
     }
 
     private func buildCheckButton() {
@@ -435,32 +332,20 @@ final class HotDogCertificationScene: SKScene {
 
         ticketNodes.forEach { $0.removeFromParent() }
         hotDogNodes.forEach { $0.removeFromParent() }
+        toppingButtons.values.forEach { $0.removeFromParent() }
         ticketNodes.removeAll()
         hotDogNodes.removeAll()
+        toppingButtons.removeAll()
 
-        for index in 0..<configuration.ordersPerRound {
-            let ticket = HotDogTicketNode(
-                slot: index,
-                toppings: orders[index].toppings
-            )
-            ticket.position = orderSlotPositions[index]
-            if configuration.ordersPerRound == 5 {
-                ticket.setScale(0.76)
-            }
-            ticket.zPosition = 8
-            ticketNodes.append(ticket)
-            addChild(ticket)
-
-            let hotDog = HotDogAssemblyNode(
-                slot: index,
-                placesSlotNumberBesideHotDog:
-                    configuration.ordersPerRound == 5
-            )
-            hotDog.position = hotDogSlotPositions[index]
-            hotDog.zPosition = 9
-            hotDogNodes.append(hotDog)
-            addChild(hotDog)
-        }
+        let board = HotDogCertificationSceneBuilder.addBoard(
+            to: self,
+            recipes: orders.map(\.toppings),
+            ticketsFaceUp: true,
+            completedHotDogs: false
+        )
+        ticketNodes = board.ticketNodes
+        hotDogNodes = board.hotDogNodes
+        toppingButtons = board.toppingButtons
 
         setControls(enabled: false)
         checkButton.alpha = 1
@@ -510,10 +395,12 @@ final class HotDogCertificationScene: SKScene {
 
     private func selectHotDog(at slot: Int) {
         selectedSlot = slot
-        for (index, node) in hotDogNodes.enumerated() {
-            node.setSelected(index == slot)
-        }
-        refreshToppingButtons()
+        HotDogCertificationSceneBuilder.selectHotDog(
+            at: slot,
+            hotDogNodes: hotDogNodes,
+            toppingButtons: toppingButtons,
+            selectedToppings: assembledToppings[slot]
+        )
     }
 
     private func toggle(_ topping: Topping) {
@@ -527,10 +414,11 @@ final class HotDogCertificationScene: SKScene {
             assembledToppings[selectedSlot].insert(topping)
         }
 
-        hotDogNodes[selectedSlot].update(
-            toppings: assembledToppings[selectedSlot]
+        HotDogCertificationSceneBuilder.renderHotDog(
+            hotDogNodes[selectedSlot],
+            toppings: assembledToppings[selectedSlot],
+            toppingButtons: toppingButtons
         )
-        refreshToppingButtons()
     }
 
     private func clearSelectedHotDog() {
@@ -539,24 +427,11 @@ final class HotDogCertificationScene: SKScene {
         }
 
         assembledToppings[selectedSlot].removeAll()
-        hotDogNodes[selectedSlot].update(toppings: [])
-        refreshToppingButtons()
-    }
-
-    private func refreshToppingButtons() {
-        for (topping, button) in toppingButtons {
-            let isSelected = selectedSlot.map {
-                assembledToppings[$0].contains(topping)
-            } ?? false
-            button.fillColor = isSelected
-                ? topping.color.withAlphaComponent(0.88)
-                : SKColor(
-                    red: 0.96,
-                    green: 0.90,
-                    blue: 0.76,
-                    alpha: 0.92
-                )
-        }
+        HotDogCertificationSceneBuilder.renderHotDog(
+            hotDogNodes[selectedSlot],
+            toppings: [],
+            toppingButtons: toppingButtons
+        )
     }
 
     private func evaluateRound() {
@@ -766,6 +641,534 @@ final class HotDogCertificationScene: SKScene {
     }
 }
 
+/// A noninteractive scene used by the certification guide. It uses the same
+/// scene builder and visual nodes as gameplay, but drives them with a fixed,
+/// repeatable script instead of player input.
+final class HotDogCertificationTutorialScene: SKScene {
+    enum Presentation {
+        case studyOrders
+        case buildOrders
+        case results
+    }
+
+    private let presentation: Presentation
+    private let correctOrderPoints: Int
+    private let incorrectOrderPoints: Int
+    private let demonstrationRecipes: [
+        [HotDogCertificationScene.Topping]
+    ] = [
+        [.mustard, .ketchup],
+        [.mustard],
+        [.mustard, .ketchup, .relish]
+    ]
+
+    private var assembledToppings: [
+        Set<HotDogCertificationScene.Topping>
+    ] = Array(repeating: [], count: 3)
+    private var hotDogNodes: [HotDogAssemblyNode] = []
+    private var toppingButtons: [
+        HotDogCertificationScene.Topping: SKShapeNode
+    ] = [:]
+
+    init(
+        size: CGSize,
+        presentation: Presentation,
+        correctOrderPoints: Int,
+        incorrectOrderPoints: Int
+    ) {
+        self.presentation = presentation
+        self.correctOrderPoints = correctOrderPoints
+        self.incorrectOrderPoints = incorrectOrderPoints
+        super.init(size: size)
+        scaleMode = .aspectFill
+        backgroundColor = SKColor(
+            red: 0.55,
+            green: 0.10,
+            blue: 0.05,
+            alpha: 1
+        )
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func didMove(to view: SKView) {
+        removeAllChildren()
+        HotDogCertificationSceneBuilder.addBackground(to: self)
+
+        switch presentation {
+        case .studyOrders:
+            buildStudyOrders()
+
+        case .buildOrders:
+            buildOrderDemonstration()
+
+        case .results:
+            buildResultsPresentation()
+        }
+    }
+
+    private func buildStudyOrders() {
+        _ = HotDogCertificationSceneBuilder.addOrderTickets(
+            to: self,
+            recipes: demonstrationRecipes.map { Set($0) },
+            positions: HotDogCertificationSceneBuilder.orderSlotPositions(
+                count: demonstrationRecipes.count,
+                sceneSize: size
+            )
+        )
+    }
+
+    private func buildOrderDemonstration() {
+        let board = HotDogCertificationSceneBuilder.addBoard(
+            to: self,
+            recipes: demonstrationRecipes.map { Set($0) },
+            ticketsFaceUp: false,
+            completedHotDogs: false
+        )
+        hotDogNodes = board.hotDogNodes
+        toppingButtons = board.toppingButtons
+
+        let demonstrationNodes: [SKNode] =
+            board.ticketNodes.map { $0 as SKNode }
+            + hotDogNodes.map { $0 as SKNode }
+            + toppingButtons.values.map { $0 as SKNode }
+        demonstrationNodes.forEach { $0.alpha = 0 }
+        demonstrationNodes.forEach {
+            $0.run(.fadeIn(withDuration: 0.35))
+        }
+
+        run(
+            .sequence([
+                .wait(forDuration: 0.55),
+                .run { [weak self] in
+                    self?.startRepeatingBuildDemonstration()
+                }
+            ])
+        )
+    }
+
+    private func buildResultsPresentation() {
+        let board = HotDogCertificationSceneBuilder.addBoard(
+            to: self,
+            recipes: demonstrationRecipes.map { Set($0) },
+            ticketsFaceUp: false,
+            completedHotDogs: true
+        )
+        hotDogNodes = board.hotDogNodes
+        toppingButtons = board.toppingButtons
+
+        let correctIcon = scorecardHotDog()
+        let incorrectIcon = scorecardHotDog()
+        let scorecard = CertificationScorecardNode(
+            rows: [
+                .init(
+                    title: "Correct",
+                    points: correctOrderPoints,
+                    icon: correctIcon
+                ),
+                .init(
+                    title: "Incorrect",
+                    points: incorrectOrderPoints,
+                    icon: incorrectIcon,
+                    showsStrikeThrough: true
+                )
+            ]
+        )
+        scorecard.position = CGPoint(x: size.width / 2, y: 710)
+        scorecard.zPosition = 30
+        scorecard.setScale(0)
+        addChild(scorecard)
+        scorecard.run(
+            .sequence([
+                .wait(forDuration: 0.65),
+                .scale(to: 1.05, duration: 0.22),
+                .scale(to: 1, duration: 0.10)
+            ])
+        )
+
+        run(
+            .sequence([
+                .wait(forDuration: 0.35),
+                .run {
+                    board.ticketNodes.forEach {
+                        $0.showResult(isCorrect: true)
+                    }
+                }
+            ])
+        )
+    }
+
+    private func scorecardHotDog() -> HotDogAssemblyNode {
+        let hotDog = HotDogAssemblyNode(
+            slot: 0,
+            showsSlotNumber: false
+        )
+        hotDog.update(toppings: [.mustard, .ketchup, .relish])
+        return hotDog
+    }
+
+    private func startRepeatingBuildDemonstration() {
+        var actions: [SKAction] = [
+            .run { [weak self] in self?.resetBuildDemonstration() },
+            .wait(forDuration: 0.45)
+        ]
+
+        for (slot, recipe) in demonstrationRecipes.enumerated() {
+            actions.append(
+                .run { [weak self] in self?.highlightHotDog(at: slot) }
+            )
+            actions.append(.wait(forDuration: 0.55))
+
+            for topping in recipe {
+                actions.append(
+                    .run { [weak self] in self?.highlight(topping) }
+                )
+                actions.append(.wait(forDuration: 0.42))
+                actions.append(
+                    .run { [weak self] in
+                        self?.apply(topping, toHotDogAt: slot)
+                    }
+                )
+                actions.append(.wait(forDuration: 0.32))
+            }
+
+            actions.append(.wait(forDuration: 0.45))
+        }
+
+        actions.append(.wait(forDuration: 1.4))
+        run(.repeatForever(.sequence(actions)), withKey: "build-orders-demo")
+    }
+
+    private func resetBuildDemonstration() {
+        assembledToppings = Array(
+            repeating: [],
+            count: demonstrationRecipes.count
+        )
+        hotDogNodes.forEach {
+            $0.removeAllActions()
+            $0.setSelected(false)
+            $0.update(toppings: [])
+        }
+        toppingButtons.values.forEach {
+            $0.removeAllActions()
+            $0.setScale(1)
+        }
+        HotDogCertificationSceneBuilder.updateToppingButtons(
+            toppingButtons,
+            selectedToppings: []
+        )
+    }
+
+    private func highlightHotDog(at slot: Int) {
+        HotDogCertificationSceneBuilder.selectHotDog(
+            at: slot,
+            hotDogNodes: hotDogNodes,
+            toppingButtons: toppingButtons,
+            selectedToppings: assembledToppings[slot]
+        )
+        hotDogNodes[slot].run(
+            .sequence([
+                .scale(to: 1.16, duration: 0.18),
+                .scale(to: 1.05, duration: 0.18)
+            ])
+        )
+    }
+
+    private func highlight(
+        _ topping: HotDogCertificationScene.Topping
+    ) {
+        toppingButtons[topping]?.run(
+            .sequence([
+                .scale(to: 1.18, duration: 0.16),
+                .scale(to: 1.00, duration: 0.16)
+            ])
+        )
+    }
+
+    private func apply(
+        _ topping: HotDogCertificationScene.Topping,
+        toHotDogAt slot: Int
+    ) {
+        assembledToppings[slot].insert(topping)
+        HotDogCertificationSceneBuilder.renderHotDog(
+            hotDogNodes[slot],
+            toppings: assembledToppings[slot],
+            toppingButtons: toppingButtons
+        )
+    }
+}
+
+private struct HotDogCertificationBoard {
+    let ticketNodes: [HotDogTicketNode]
+    let hotDogNodes: [HotDogAssemblyNode]
+    let toppingButtons: [
+        HotDogCertificationScene.Topping: SKShapeNode
+    ]
+}
+
+private enum HotDogCertificationSceneBuilder {
+    static func addBoard(
+        to scene: SKScene,
+        recipes: [Set<HotDogCertificationScene.Topping>],
+        ticketsFaceUp: Bool,
+        completedHotDogs: Bool
+    ) -> HotDogCertificationBoard {
+        let orderPositions = orderSlotPositions(
+            count: recipes.count,
+            sceneSize: scene.size
+        )
+        let ticketNodes = addOrderTickets(
+            to: scene,
+            recipes: recipes,
+            positions: orderPositions,
+            scale: recipes.count == 5 ? 0.76 : 1,
+            faceUp: ticketsFaceUp
+        )
+        let hotDogNodes = addHotDogs(
+            to: scene,
+            positions: hotDogSlotPositions(
+                count: recipes.count,
+                sceneSize: scene.size
+            ),
+            placesSlotNumberBesideHotDog: recipes.count == 5
+        )
+        if completedHotDogs {
+            for (index, recipe) in recipes.enumerated() {
+                hotDogNodes[index].update(toppings: recipe)
+            }
+        }
+
+        let toppingButtons = addToppingButtons(to: scene)
+        updateToppingButtons(toppingButtons, selectedToppings: [])
+
+        return HotDogCertificationBoard(
+            ticketNodes: ticketNodes,
+            hotDogNodes: hotDogNodes,
+            toppingButtons: toppingButtons
+        )
+    }
+
+    static func addBackground(to scene: SKScene) {
+        let background = SKSpriteNode(
+            imageNamed: "hotdog_certification_background"
+        )
+        background.position = CGPoint(
+            x: scene.size.width / 2,
+            y: scene.size.height / 2
+        )
+        if let textureSize = background.texture?.size() {
+            let scale = max(
+                scene.size.width / textureSize.width,
+                scene.size.height / textureSize.height
+            )
+            background.size = CGSize(
+                width: textureSize.width * scale,
+                height: textureSize.height * scale
+            )
+        }
+        background.zPosition = -20
+        scene.addChild(background)
+    }
+
+    static func orderSlotPositions(
+        count: Int,
+        sceneSize: CGSize
+    ) -> [CGPoint] {
+        precondition(count > 0)
+
+        if count == 5 {
+            let threeItemXs = [
+                sceneSize.width / 6,
+                sceneSize.width / 2,
+                sceneSize.width * 5 / 6
+            ]
+            let twoItemXs = [
+                sceneSize.width / 3,
+                sceneSize.width * 2 / 3
+            ]
+
+            return threeItemXs.map { CGPoint(x: $0, y: 590) }
+                + twoItemXs.map { CGPoint(x: $0, y: 470) }
+        }
+
+        guard count > 1 else {
+            return [CGPoint(x: sceneSize.width / 2, y: 544)]
+        }
+
+        let edgeInset: CGFloat = 55
+        let availableWidth = sceneSize.width - edgeInset * 2
+        let spacing = availableWidth / CGFloat(count - 1)
+        return (0..<count).map {
+            CGPoint(
+                x: edgeInset + CGFloat($0) * spacing,
+                y: 544
+            )
+        }
+    }
+
+    static func hotDogSlotPositions(
+        count: Int,
+        sceneSize: CGSize
+    ) -> [CGPoint] {
+        if count == 5 {
+            let threeItemXs = [
+                sceneSize.width / 6,
+                sceneSize.width / 2,
+                sceneSize.width * 5 / 6
+            ]
+            let twoItemXs = [
+                sceneSize.width / 3,
+                sceneSize.width * 2 / 3
+            ]
+
+            return threeItemXs.map { CGPoint(x: $0, y: 375) }
+                + twoItemXs.map { CGPoint(x: $0, y: 330) }
+        }
+
+        return orderSlotPositions(count: count, sceneSize: sceneSize)
+            .map { CGPoint(x: $0.x, y: 352) }
+    }
+
+    @discardableResult
+    static func addOrderTickets(
+        to scene: SKScene,
+        recipes: [Set<HotDogCertificationScene.Topping>],
+        positions: [CGPoint],
+        scale: CGFloat = 1,
+        faceUp: Bool = true
+    ) -> [HotDogTicketNode] {
+        precondition(recipes.count == positions.count)
+
+        return recipes.enumerated().map { index, recipe in
+            let ticket = HotDogTicketNode(
+                slot: index,
+                toppings: recipe,
+                faceUp: faceUp
+            )
+            ticket.position = positions[index]
+            ticket.setScale(scale)
+            ticket.zPosition = 8
+            scene.addChild(ticket)
+            return ticket
+        }
+    }
+
+    @discardableResult
+    static func addHotDogs(
+        to scene: SKScene,
+        positions: [CGPoint],
+        placesSlotNumberBesideHotDog: Bool = false
+    ) -> [HotDogAssemblyNode] {
+        positions.enumerated().map { index, position in
+            let hotDog = HotDogAssemblyNode(
+                slot: index,
+                placesSlotNumberBesideHotDog:
+                    placesSlotNumberBesideHotDog
+            )
+            hotDog.position = position
+            hotDog.zPosition = 9
+            scene.addChild(hotDog)
+            return hotDog
+        }
+    }
+
+    @discardableResult
+    static func addToppingButtons(
+        to scene: SKScene
+    ) -> [HotDogCertificationScene.Topping: SKShapeNode] {
+        let toppings = HotDogCertificationScene.Topping.allCases
+        let firstButtonX = scene.size.width / 2
+            - CGFloat(toppings.count - 1) * 40
+
+        return Dictionary(
+            uniqueKeysWithValues: toppings.enumerated().map { index, topping in
+                let button = SKShapeNode(
+                    rectOf: CGSize(width: 64, height: 58),
+                    cornerRadius: 13
+                )
+                button.name = topping.nodeName
+                button.fillColor = neutralToppingButtonColor
+                button.strokeColor = topping.color
+                button.lineWidth = 4
+                button.position = CGPoint(
+                    x: firstButtonX + CGFloat(index) * 80,
+                    y: 250
+                )
+                button.zPosition = 12
+
+                let toppingIcon = SKSpriteNode(
+                    texture: topping.toppingTexture
+                )
+                toppingIcon.name = topping.nodeName
+                toppingIcon.size = CGSize(width: 58, height: 58)
+                if topping == .onions {
+                    toppingIcon.color = topping.color
+                    toppingIcon.colorBlendFactor = 0.28
+                }
+                toppingIcon.zPosition = 2
+                button.addChild(toppingIcon)
+
+                scene.addChild(button)
+                return (topping, button)
+            }
+        )
+    }
+
+    static func updateToppingButtons(
+        _ buttons: [HotDogCertificationScene.Topping: SKShapeNode],
+        selectedToppings: Set<HotDogCertificationScene.Topping>
+    ) {
+        for (topping, button) in buttons {
+            button.fillColor = selectedToppings.contains(topping)
+                ? topping.color.withAlphaComponent(0.88)
+                : neutralToppingButtonColor
+        }
+    }
+
+    static func selectHotDog(
+        at slot: Int,
+        hotDogNodes: [HotDogAssemblyNode],
+        toppingButtons: [
+            HotDogCertificationScene.Topping: SKShapeNode
+        ],
+        selectedToppings: Set<HotDogCertificationScene.Topping>
+    ) {
+        for (index, hotDog) in hotDogNodes.enumerated() {
+            hotDog.setSelected(index == slot)
+        }
+        updateToppingButtons(
+            toppingButtons,
+            selectedToppings: selectedToppings
+        )
+    }
+
+    static func renderHotDog(
+        _ hotDogNode: HotDogAssemblyNode,
+        toppings: Set<HotDogCertificationScene.Topping>,
+        toppingButtons: [
+            HotDogCertificationScene.Topping: SKShapeNode
+        ]
+    ) {
+        hotDogNode.update(toppings: toppings)
+        updateToppingButtons(
+            toppingButtons,
+            selectedToppings: toppings
+        )
+    }
+
+    private static var neutralToppingButtonColor: SKColor {
+        SKColor(
+            red: 0.96,
+            green: 0.90,
+            blue: 0.76,
+            alpha: 0.92
+        )
+    }
+}
+
 private final class HotDogTicketNode: SKNode {
     private let slot: Int
     private let toppings: Set<HotDogCertificationScene.Topping>
@@ -776,12 +1179,13 @@ private final class HotDogTicketNode: SKNode {
 
     init(
         slot: Int,
-        toppings: Set<HotDogCertificationScene.Topping>
+        toppings: Set<HotDogCertificationScene.Topping>,
+        faceUp: Bool = true
     ) {
         self.slot = slot
         self.toppings = toppings
         super.init()
-        buildCard(faceUp: true)
+        buildCard(faceUp: faceUp)
     }
 
     @available(*, unavailable)

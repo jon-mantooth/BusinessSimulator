@@ -29,9 +29,9 @@ struct LocationMapView: View {
                     locationButton(location)
                         .position(
                             x: geometry.size.width
-                                * placement(for: location.id).x,
+                                * location.id.mapPlacement.x,
                             y: geometry.size.height
-                                * placement(for: location.id).y
+                                * location.id.mapPlacement.y
                         )
                 }
 
@@ -112,7 +112,6 @@ struct LocationMapView: View {
         let isCurrent = location.id == activeLocationID
         let isAvailable = availableLocationIDs.contains(location.id)
         let isSelected = location.id == selectedLocationID
-        let appearance = markerAppearance(for: location.id)
 
         return Button {
             guard isAvailable else {
@@ -125,53 +124,14 @@ struct LocationMapView: View {
                 onLocationSelected(location)
             }
         } label: {
-            VStack(spacing: 1) {
-                ZStack {
-                    Image(systemName: "mappin.circle.fill")
-                        .font(.system(size: 56, weight: .bold))
-                        .foregroundStyle(appearance.color)
-                        .shadow(
-                            color: .black.opacity(0.4),
-                            radius: 4,
-                            y: 3
-                        )
-
-                    Image(systemName: appearance.symbol)
-                        .font(.system(size: 19, weight: .black))
-                        .foregroundStyle(.white)
-                        .offset(y: -5)
-                }
-
-                VStack(spacing: 0) {
-                    Text(location.name)
-                        .font(.system(.subheadline, design: .serif))
-                        .fontWeight(.black)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-
-                    if isCurrent {
-                        Text("Current Location")
-                            .font(.system(size: 9, weight: .bold))
-                    }
-                }
-                .foregroundStyle(darkBrown)
-                .frame(width: 132)
-                .padding(.vertical, isCurrent ? 5 : 8)
-                .background(parchment)
-                .clipShape(RoundedRectangle(cornerRadius: 7))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 7)
-                        .stroke(
-                            isSelected ? Color.yellow : darkBrown.opacity(0.5),
-                            lineWidth: isSelected ? 3 : 1.5
-                        )
-                }
-                .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
-            }
+            LocationMapMarkerView(
+                location: location,
+                subtitle: isCurrent ? "Current Location" : nil,
+                isSelected: isSelected,
+                isAvailable: isAvailable
+            )
         }
         .buttonStyle(.plain)
-        .grayscale(isAvailable ? 0 : 1)
-        .opacity(isAvailable ? 1 : 0.78)
         .accessibilityLabel(
             isCurrent
                 ? "\(location.name), current location"
@@ -194,8 +154,67 @@ struct LocationMapView: View {
         }
     }
 
-    private func placement(for locationID: LocationID) -> CGPoint {
-        switch locationID.rawValue {
+}
+
+struct LocationMapMarkerView: View {
+    let location: Location
+    let subtitle: String?
+    let isSelected: Bool
+    let isAvailable: Bool
+
+    private let parchment = Color(red: 0.96, green: 0.82, blue: 0.58)
+    private let darkBrown = Color(red: 0.24, green: 0.12, blue: 0.05)
+
+    var body: some View {
+        let appearance = location.id.mapMarkerAppearance
+
+        VStack(spacing: 1) {
+            ZStack {
+                Image(systemName: "mappin.circle.fill")
+                    .font(.system(size: 56, weight: .bold))
+                    .foregroundStyle(appearance.color)
+                    .shadow(color: .black.opacity(0.4), radius: 4, y: 3)
+
+                Image(systemName: appearance.symbol)
+                    .font(.system(size: 19, weight: .black))
+                    .foregroundStyle(.white)
+                    .offset(y: -5)
+            }
+
+            VStack(spacing: 0) {
+                Text(location.name)
+                    .font(.system(.subheadline, design: .serif))
+                    .fontWeight(.black)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.system(size: 9, weight: .bold))
+                }
+            }
+            .foregroundStyle(darkBrown)
+            .frame(width: 132)
+            .padding(.vertical, subtitle == nil ? 8 : 5)
+            .background(parchment)
+            .clipShape(RoundedRectangle(cornerRadius: 7))
+            .overlay {
+                RoundedRectangle(cornerRadius: 7)
+                    .stroke(
+                        isSelected ? Color.yellow : darkBrown.opacity(0.5),
+                        lineWidth: isSelected ? 3 : 1.5
+                    )
+            }
+            .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
+        }
+        .grayscale(isAvailable ? 0 : 1)
+        .opacity(isAvailable ? 1 : 0.78)
+    }
+}
+
+extension LocationID {
+    var mapPlacement: CGPoint {
+        switch rawValue {
         case "home":
             return CGPoint(x: 0.25, y: 0.25)
         case "ballpark":
@@ -209,10 +228,8 @@ struct LocationMapView: View {
         }
     }
 
-    private func markerAppearance(
-        for locationID: LocationID
-    ) -> (symbol: String, color: Color) {
-        switch locationID.rawValue {
+    var mapMarkerAppearance: (symbol: String, color: Color) {
+        switch rawValue {
         case "home":
             return ("house.fill", .red)
         case "ballpark":

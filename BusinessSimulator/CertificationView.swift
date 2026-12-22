@@ -3,13 +3,13 @@ import SwiftUI
 
 struct CertificationView: View {
     private enum Mode: Equatable {
-        case tutorial
         case practice
         case certification
     }
 
     private enum Stage: Equatable {
         case menu
+        case tutorial
         case certificationForm
         case preliminary
         case gameplay
@@ -47,9 +47,11 @@ struct CertificationView: View {
     @State private var mode: Mode?
     @State private var introOpacity = 1.0
     @State private var scene: SKScene
+    @State private var tutorialScene: SKScene?
     @State private var attemptNumber = 1
     @State private var completedScore: Int?
     @State private var unavailableMessage: String?
+    @State private var tutorialSession: SequentialTutorialSession
 
     init(
         certificationWorkflow: CertificationWorkflow,
@@ -79,6 +81,13 @@ struct CertificationView: View {
         _scene = State(
             initialValue: initialScene
         )
+        _tutorialSession = State(
+            initialValue: SequentialTutorialSession(
+                tutorial: CertificationTutorialCatalog.tutorial(
+                    for: gameConfiguration
+                )
+            )
+        )
     }
 
     var body: some View {
@@ -86,6 +95,9 @@ struct CertificationView: View {
             switch stage {
             case .menu:
                 menu
+
+            case .tutorial:
+                tutorialView
 
             case .certificationForm:
                 certificationForm
@@ -260,6 +272,13 @@ struct CertificationView: View {
                 .foregroundStyle(Color(red: 0.34, green: 0.20, blue: 0.09))
                 .multilineTextAlignment(.center)
 
+                Text(
+                    "Score \(certificationTargetScore) points to earn certification."
+                )
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .foregroundStyle(Color(red: 0.34, green: 0.20, blue: 0.09))
+                .multilineTextAlignment(.center)
+
                 if let message = availabilityMessage(for: availability) {
                     Text(message)
                         .font(.system(size: 14, weight: .bold, design: .rounded))
@@ -354,6 +373,30 @@ struct CertificationView: View {
         return behavior(for: mode, score: nil).preliminaryTitle
     }
 
+    private var tutorial: SequentialTutorial {
+        tutorialSession.tutorial
+    }
+
+    private var tutorialView: some View {
+        ZStack {
+            if let tutorialScene {
+                SpriteView(
+                    scene: tutorialScene,
+                    options: [.ignoresSiblingOrder]
+                )
+                .id(tutorialSession.stepIndex)
+            } else {
+                certificationBackground
+            }
+
+            TutorialGuideView(
+                session: tutorialSession,
+                onEnd: endTutorial,
+                onStepChanged: applySequentialTutorialInstruction
+            )
+        }
+    }
+
     private var certificationBackground: some View {
         Image(productDefinition.backgroundAssetName)
             .resizable()
@@ -385,7 +428,11 @@ struct CertificationView: View {
     }
 
     private func startTutorial() {
-        start(mode: .tutorial)
+        tutorialSession.restart()
+        applySequentialTutorialInstruction(for: 0)
+        mode = nil
+        completedScore = nil
+        stage = .tutorial
     }
 
     private func startPractice() {
@@ -400,6 +447,141 @@ struct CertificationView: View {
         mode = nil
         completedScore = nil
         stage = .menu
+    }
+
+    private func endTutorial() {
+        tutorialScene = nil
+        returnToMenu()
+    }
+
+    private func applySequentialTutorialInstruction(for stepIndex: Int) {
+        switch tutorial.steps[stepIndex].instruction {
+        case .keepCurrent:
+            break
+
+        case .showScreen:
+            assertionFailure(
+                "Certification tutorials cannot present game screens."
+            )
+
+        case let .showScene(id):
+            switch id {
+            case "pie-scorecard":
+                tutorialScene = PieCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .scorecard
+                )
+
+            case "smoothie-scorecard":
+                tutorialScene = SmoothieCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .scorecard
+                )
+
+            case "hotdog-study-orders":
+                tutorialScene = HotDogCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .studyOrders,
+                    correctOrderPoints: hotDogScoring.correct,
+                    incorrectOrderPoints: hotDogScoring.incorrect
+                )
+
+            case "certification-background":
+                tutorialScene = nil
+
+            default:
+                assertionFailure("Unknown tutorial scene: \(id)")
+                tutorialScene = nil
+            }
+
+        case let .playDemonstration(id):
+            switch id {
+            case "pie-moving-flame":
+                tutorialScene = PieCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .movingFlame
+                )
+
+            case "pie-follow-flame":
+                tutorialScene = PieCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .followFlame
+                )
+
+            case "pie-cooking-meter":
+                tutorialScene = PieCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .cookingMeter
+                )
+
+            case "pie-remove-pie":
+                tutorialScene = PieCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .removePie
+                )
+
+            case "pie-overcook":
+                tutorialScene = PieCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .overcookPie
+                )
+
+            case "pie-spark-hits":
+                tutorialScene = PieCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .sparkHits
+                )
+
+            case "smoothie-observe-recipe":
+                tutorialScene = SmoothieCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .observeRecipe
+                )
+
+            case "smoothie-select-flavors":
+                tutorialScene = SmoothieCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .selectFlavors
+                )
+
+            case "smoothie-perfect-pour":
+                tutorialScene = SmoothieCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .perfectPour
+                )
+
+            case "hotdog-build-orders":
+                tutorialScene = HotDogCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .buildOrders,
+                    correctOrderPoints: hotDogScoring.correct,
+                    incorrectOrderPoints: hotDogScoring.incorrect
+                )
+
+            case "hotdog-results":
+                tutorialScene = HotDogCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .results,
+                    correctOrderPoints: hotDogScoring.correct,
+                    incorrectOrderPoints: hotDogScoring.incorrect
+                )
+
+            default:
+                assertionFailure("Unknown tutorial demonstration: \(id)")
+                tutorialScene = nil
+            }
+        }
+    }
+
+    private var hotDogScoring: (correct: Int, incorrect: Int) {
+        guard case let .hotDogs(configuration) = gameConfiguration else {
+            assertionFailure("Hot Dog tutorial requested for another product")
+            return (5, -2)
+        }
+        return (
+            configuration.correctOrderPoints,
+            configuration.incorrectOrderPoints
+        )
     }
 
     private func startCertification() {
@@ -613,16 +795,6 @@ struct CertificationView: View {
 
     private func behavior(for mode: Mode, score: Int?) -> ModeBehavior {
         switch mode {
-        case .tutorial:
-            return ModeBehavior(
-                preliminaryTitle: "",
-                resultTitle: "TUTORIAL COMPLETE",
-                showsScore: false,
-                offersRetry: false,
-                incrementsAttemptOnRetry: false,
-                reportsCertificationResult: false
-            )
-
         case .practice:
             return ModeBehavior(
                 preliminaryTitle: "PRACTICE",

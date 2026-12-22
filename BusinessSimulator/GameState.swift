@@ -117,11 +117,15 @@ final class GameState {
     }
     
     func initializeBusiness(
-        product: Product
+        product: Product,
+        startingDate: Date = GameCalendar.defaultStartingDate
     ) {
         self.pendingBusinessEvents = []
         self.pendingUpgrades = []
-        self.calendar = GameCalendar(simulationDay: Self.startingDay)
+        self.calendar = GameCalendar(
+            simulationDay: Self.startingDay,
+            currentDate: startingDate
+        )
         self.weather = WeatherState()
         self.upgradeTracker = UpgradeTracker()
         self.businessAnalytics = BusinessAnalytics(product: product)
