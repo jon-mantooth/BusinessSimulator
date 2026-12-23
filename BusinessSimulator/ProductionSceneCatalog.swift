@@ -127,6 +127,48 @@ struct ProductionSceneCatalog: SceneCatalog {
         layerOrder: 0
     )
 
+    private let hotCocoaLevelZeroBackground = DepartmentSceneAsset(
+        id: "hot-cocoa-level-0-background",
+        imageName: "hot_cocoa_level_0",
+        type: .background,
+        layerOrder: 0
+    )
+
+    private let hotCocoaLevelOneBackground = DepartmentSceneAsset(
+        id: "hot-cocoa-level-1-background",
+        imageName: "hot_cocoa_level_1",
+        type: .background,
+        layerOrder: 0
+    )
+
+    private let hotCocoaLevelTwoBackground = DepartmentSceneAsset(
+        id: "hot-cocoa-level-2-background",
+        imageName: "hot_cocoa_level_2",
+        type: .background,
+        layerOrder: 0
+    )
+
+    private let hotCocoaLevelThreeBackground = DepartmentSceneAsset(
+        id: "hot-cocoa-level-3-background",
+        imageName: "hot_cocoa_level_3",
+        type: .background,
+        layerOrder: 0
+    )
+
+    private let hotCocoaLevelFourBackground = DepartmentSceneAsset(
+        id: "hot-cocoa-level-4-background",
+        imageName: "hot_cocoa_level_4",
+        type: .background,
+        layerOrder: 0
+    )
+
+    private let hotCocoaLevelFiveBackground = DepartmentSceneAsset(
+        id: "hot-cocoa-level-5-background",
+        imageName: "hot_cocoa_level_5",
+        type: .background,
+        layerOrder: 0
+    )
+
     private let pieCenterCounter = DepartmentSceneAsset(
         id: "pie-center-counter",
         imageName: "center_counter",
@@ -464,6 +506,16 @@ struct ProductionSceneCatalog: SceneCatalog {
                 3: smoothieLevelThreeBackground,
                 4: smoothieLevelFourBackground,
                 5: smoothieLevelFiveBackground
+            ]
+        ],
+        .hotChocolate: [
+            .primaryEquipment: [
+                0: hotCocoaLevelZeroBackground,
+                1: hotCocoaLevelOneBackground,
+                2: hotCocoaLevelTwoBackground,
+                3: hotCocoaLevelThreeBackground,
+                4: hotCocoaLevelFourBackground,
+                5: hotCocoaLevelFiveBackground
             ]
         ]
     ] }
