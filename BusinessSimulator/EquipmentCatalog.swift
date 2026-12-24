@@ -38,6 +38,12 @@ struct EquipmentCatalog {
     let vacuumSealer: Equipment
     let iceCrusher: Equipment
     let produceCooler: Equipment
+    let stovetopCocoaPot: Equipment
+    let electricCocoaKettle: Equipment
+    let heatedCocoaDispenser: Equipment
+    let dualTankCocoaDispenser: Equipment
+    let commercialCocoaMachine: Equipment
+    let highCapacityCocoaStation: Equipment
 
     func secondaryEquipment(
         for product: Product,
@@ -169,6 +175,15 @@ struct EquipmentCatalog {
                 professionalBlender,
                 commercialBlendingStation,
                 highCapacityCommercialBlendingStation
+            ]
+        case .hotChocolate:
+            primaryEquipment = [
+                stovetopCocoaPot,
+                electricCocoaKettle,
+                heatedCocoaDispenser,
+                dualTankCocoaDispenser,
+                commercialCocoaMachine,
+                highCapacityCocoaStation
             ]
         }
 
@@ -526,6 +541,66 @@ struct EquipmentCatalog {
             name: "High-Capacity Commercial Blending Station",
             smallIcon: .asset("tier5_blender"),
             description: "A multi-blender commercial station built to serve the largest crowds without slowing down.",
+            category: .primary,
+            demandLevel: 3,
+            totalLevels: 3
+        )
+
+        stovetopCocoaPot = Equipment(
+            id: EquipmentID(rawValue: "stovetop-cocoa-pot"),
+            name: "Stovetop Cocoa Pot",
+            smallIcon: .system("cooktop"),
+            description: "A simple stovetop pot for making your first batches of hot cocoa.",
+            category: .primary,
+            demandLevel: 0,
+            totalLevels: 3
+        )
+
+        electricCocoaKettle = Equipment(
+            id: EquipmentID(rawValue: "electric-cocoa-kettle"),
+            name: "Electric Cocoa Kettle",
+            smallIcon: .asset("hot_cocoa_equipment_level_1"),
+            description: "A powered copper kettle that keeps cocoa warm and ready to serve.",
+            category: .primary,
+            demandLevel: 1,
+            totalLevels: 3
+        )
+
+        heatedCocoaDispenser = Equipment(
+            id: EquipmentID(rawValue: "heated-cocoa-dispenser"),
+            name: "Heated Cocoa Dispenser",
+            smallIcon: .asset("hot_cocoa_equipment_level_2"),
+            description: "A heated single-tank dispenser with a tap for quick, consistent pours.",
+            category: .primary,
+            demandLevel: 2,
+            totalLevels: 3
+        )
+
+        dualTankCocoaDispenser = Equipment(
+            id: EquipmentID(rawValue: "dual-tank-cocoa-dispenser"),
+            name: "Dual-Tank Cocoa Dispenser",
+            smallIcon: .asset("hot_cocoa_equipment_level_3"),
+            description: "Two heated tanks and taps let you serve more cocoa at once.",
+            category: .primary,
+            demandLevel: 2,
+            totalLevels: 3
+        )
+
+        commercialCocoaMachine = Equipment(
+            id: EquipmentID(rawValue: "commercial-cocoa-machine"),
+            name: "Commercial Cocoa Machine",
+            smallIcon: .asset("hot_cocoa_equipment_level_4"),
+            description: "A commercial machine with two push-button dispensers for busy service.",
+            category: .primary,
+            demandLevel: 3,
+            totalLevels: 3
+        )
+
+        highCapacityCocoaStation = Equipment(
+            id: EquipmentID(rawValue: "high-capacity-cocoa-station"),
+            name: "High-Capacity Cocoa Station",
+            smallIcon: .asset("hot_cocoa_equipment_level_5"),
+            description: "A large heated reservoir feeds three dispensers for your busiest days.",
             category: .primary,
             demandLevel: 3,
             totalLevels: 3
