@@ -446,15 +446,15 @@ struct ProductCatalog {
             ),
             Product(
                 id: .hotChocolate,
-                singularName: "Hot Chocolate",
-                pluralName: "Hot Chocolates",
+                singularName: "Hot Cocoa",
+                pluralName: "Hot Cocoa",
                 smallIcon: .emoji("☕️"),
                 accent: Color(
                     red: 0.45,
                     green: 0.24,
                     blue: 0.14
                 ),
-                description: "A rich, warming drink made for cold winter days.",
+                description: "A rich, warming cocoa drink made for cold winter days.",
                 productLine: food,
                 productInventories: [
                     ProductInventory(
