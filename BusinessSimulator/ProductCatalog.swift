@@ -242,7 +242,8 @@ struct ProductCatalog {
         let cocoaPowder = Inventory(
             type: .cocoaPowder,
             name: "Cocoa Powder",
-            smallIcon: .emoji("🍫"),
+            smallIcon: .asset("cocoa_powder_small"),
+            largeIcon: .asset("cocoa_powder_large"),
             pricePerUnit: 12.00,
             amount: 48,
             unit: "tbsp",
@@ -252,7 +253,8 @@ struct ProductCatalog {
         let heavyCream = Inventory(
             type: .heavyCream,
             name: "Heavy Cream",
-            smallIcon: .emoji("🥛"),
+            smallIcon: .asset("heavy_cream_small"),
+            largeIcon: .asset("heavy_cream_large"),
             pricePerUnit: 7.00,
             amount: 32,
             unit: "fl oz",
@@ -262,7 +264,8 @@ struct ProductCatalog {
         let marshmallows = Inventory(
             type: .marshmallows,
             name: "Marshmallows",
-            smallIcon: .emoji("☁️"),
+            smallIcon: .asset("marshmallows_small"),
+            largeIcon: .asset("marshmallows_large"),
             pricePerUnit: 4.00,
             amount: 16,
             unit: "oz",
