@@ -1,0 +1,6 @@
+{
+  "images" : [
+    { "filename" : "cocoa_sifter_asset.png", "idiom" : "universal" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}
