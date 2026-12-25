@@ -562,7 +562,7 @@ struct EquipmentCatalog {
         stovetopCocoaPot = Equipment(
             id: EquipmentID(rawValue: "stovetop-cocoa-pot"),
             name: "Stovetop Cocoa Pot",
-            smallIcon: .system("cooktop"),
+            smallIcon: .asset("hot_cocoa_equipment_level_0"),
             description: "A simple stovetop pot for making your first batches of hot cocoa.",
             category: .primary,
             demandLevel: 0,
