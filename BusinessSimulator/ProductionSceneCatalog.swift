@@ -203,8 +203,8 @@ struct ProductionSceneCatalog: SceneCatalog {
         id: "hot-cocoa-whipped-cream-station",
         imageName: "whipped_cream_station_asset",
         type: .element(
-            sourceWidth: 150,
-            position: CGPoint(x: 440, y: 1_105)
+            sourceWidth: 188,
+            position: CGPoint(x: 440, y: 1_088)
         ),
         layerOrder: 500
     )
@@ -213,8 +213,8 @@ struct ProductionSceneCatalog: SceneCatalog {
         id: "hot-cocoa-bulk-cocoa-hopper",
         imageName: "bulk_cocoa_hopper_asset",
         type: .element(
-            sourceWidth: 155,
-            position: CGPoint(x: 678, y: 1_100)
+            sourceWidth: 194,
+            position: CGPoint(x: 678, y: 1_081)
         ),
         layerOrder: 500
     )
