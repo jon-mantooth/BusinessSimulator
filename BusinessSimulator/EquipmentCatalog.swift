@@ -44,6 +44,11 @@ struct EquipmentCatalog {
     let dualTankCocoaDispenser: Equipment
     let commercialCocoaMachine: Equipment
     let highCapacityCocoaStation: Equipment
+    let cocoaSifter: Equipment
+    let automaticMarshmallowDispenser: Equipment
+    let electricMilkFrother: Equipment
+    let whippedCreamStation: Equipment
+    let bulkCocoaHopper: Equipment
 
     func secondaryEquipment(
         for product: Product,
@@ -75,6 +80,14 @@ struct EquipmentCatalog {
                 vacuumSealer,
                 iceCrusher,
                 produceCooler
+            ]
+        case .hotChocolate:
+            equipment = [
+                cocoaSifter,
+                automaticMarshmallowDispenser,
+                electricMilkFrother,
+                whippedCreamStation,
+                bulkCocoaHopper
             ]
         }
 
@@ -604,6 +617,56 @@ struct EquipmentCatalog {
             category: .primary,
             demandLevel: 3,
             totalLevels: 3
+        )
+
+        cocoaSifter = Equipment(
+            id: EquipmentID(rawValue: "cocoa-sifter"),
+            name: "Cocoa Sifter",
+            smallIcon: .asset("cocoa_sifter_asset"),
+            description: "Sift cocoa powder quickly for smooth, even batches.",
+            price: 99,
+            category: .secondary(capacityStrength: .low),
+            demandLevel: 1
+        )
+
+        automaticMarshmallowDispenser = Equipment(
+            id: EquipmentID(rawValue: "automatic-marshmallow-dispenser"),
+            name: "Automatic Marshmallow Dispenser",
+            smallIcon: .asset("marshmallow_dispenser_asset"),
+            description: "Dispense a consistent serving of mini marshmallows with one press.",
+            price: 249,
+            category: .secondary(capacityStrength: .medium),
+            demandLevel: 1
+        )
+
+        electricMilkFrother = Equipment(
+            id: EquipmentID(rawValue: "electric-milk-frother"),
+            name: "Electric Milk Frother",
+            smallIcon: .asset("electric_milk_frother_asset"),
+            description: "Froth milk quickly for a smooth, creamy finish on each cup.",
+            price: 349,
+            category: .secondary(capacityStrength: .medium),
+            demandLevel: 1
+        )
+
+        whippedCreamStation = Equipment(
+            id: EquipmentID(rawValue: "whipped-cream-station"),
+            name: "Whipped Cream Station",
+            smallIcon: .asset("whipped_cream_station_asset"),
+            description: "Top each cup with a quick, consistent swirl of whipped cream.",
+            price: 499,
+            category: .secondary(capacityStrength: .high),
+            demandLevel: 1
+        )
+
+        bulkCocoaHopper = Equipment(
+            id: EquipmentID(rawValue: "bulk-cocoa-hopper"),
+            name: "Bulk Cocoa Hopper",
+            smallIcon: .asset("bulk_cocoa_hopper_asset"),
+            description: "Store and dispense large quantities of cocoa powder for faster batch prep.",
+            price: 699,
+            category: .secondary(capacityStrength: .high),
+            demandLevel: 1
         )
 
         vacuumSealer = Equipment(
