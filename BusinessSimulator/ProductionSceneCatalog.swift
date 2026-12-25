@@ -169,6 +169,66 @@ struct ProductionSceneCatalog: SceneCatalog {
         layerOrder: 0
     )
 
+    private let cocoaSifter = DepartmentSceneAsset(
+        id: "hot-cocoa-sifter",
+        imageName: "cocoa_sifter_asset",
+        type: .element(
+            sourceWidth: 88,
+            position: CGPoint(x: 575, y: 490)
+        ),
+        layerOrder: 100
+    )
+
+    private let marshmallowDispenser = DepartmentSceneAsset(
+        id: "hot-cocoa-marshmallow-dispenser",
+        imageName: "marshmallow_dispenser_asset",
+        type: .element(
+            sourceWidth: 110,
+            position: CGPoint(x: 665, y: 478)
+        ),
+        layerOrder: 100
+    )
+
+    private let electricMilkFrother = DepartmentSceneAsset(
+        id: "hot-cocoa-electric-milk-frother",
+        imageName: "electric_milk_frother_asset",
+        type: .element(
+            sourceWidth: 105,
+            position: CGPoint(x: 630, y: 773)
+        ),
+        layerOrder: 100
+    )
+
+    private let whippedCreamStation = DepartmentSceneAsset(
+        id: "hot-cocoa-whipped-cream-station",
+        imageName: "whipped_cream_station_asset",
+        type: .element(
+            sourceWidth: 150,
+            position: CGPoint(x: 440, y: 1_105)
+        ),
+        layerOrder: 500
+    )
+
+    private let bulkCocoaHopper = DepartmentSceneAsset(
+        id: "hot-cocoa-bulk-cocoa-hopper",
+        imageName: "bulk_cocoa_hopper_asset",
+        type: .element(
+            sourceWidth: 155,
+            position: CGPoint(x: 678, y: 1_100)
+        ),
+        layerOrder: 500
+    )
+
+    private let hotCocoaCenterIsland = DepartmentSceneAsset(
+        id: "hot-cocoa-center-island",
+        imageName: "hot_cocoa_center_island",
+        type: .element(
+            sourceWidth: 860,
+            position: CGPoint(x: 425.5, y: 1_318)
+        ),
+        layerOrder: 400
+    )
+
     private let pieCenterCounter = DepartmentSceneAsset(
         id: "pie-center-counter",
         imageName: "center_counter",
@@ -474,7 +534,8 @@ struct ProductionSceneCatalog: SceneCatalog {
     var productDependentAssets: ProductDependentSceneAssets { [
         .pies: [pieCenterCounter],
         .hotDogs: [hotDogCenterIsland],
-        .smoothies: [smoothieCenterIsland]
+        .smoothies: [smoothieCenterIsland],
+        .hotChocolate: [hotCocoaCenterIsland]
     ] }
 
     var replacementAssets: ReplacementSceneAssets { [
@@ -564,6 +625,15 @@ struct ProductionSceneCatalog: SceneCatalog {
                 "mixologist": smoothieMixologist,
                 "line-cook": smoothieLineCook,
                 "prep-cook": smoothiePrepWorker
+            ]
+        ],
+        .hotChocolate: [
+            .secondaryEquipment: [
+                "cocoa-sifter": cocoaSifter,
+                "automatic-marshmallow-dispenser": marshmallowDispenser,
+                "electric-milk-frother": electricMilkFrother,
+                "whipped-cream-station": whippedCreamStation,
+                "bulk-cocoa-hopper": bulkCocoaHopper
             ]
         ]
     ] }
