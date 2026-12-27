@@ -12,9 +12,11 @@ struct AdvertisementCatalog {
     let beachVolleyballSponsorship: Advertisement
     let youthBaseballSponsorship: Advertisement
     let harvestEventSponsorship: Advertisement
+    let winterFestivalSponsorship: Advertisement
     let sportsPodcastPartnership: Advertisement
     let fitnessInfluencerPartnership: Advertisement
     let gardeningPodcastPartnership: Advertisement
+    let bookReviewerPartnership: Advertisement
     let billboardAdvertisement: Advertisement
     let radioAdvertisement: Advertisement
 
@@ -25,6 +27,7 @@ struct AdvertisementCatalog {
     let smoothieTierFour: AdvertisementTier
     let hotDogTierFour: AdvertisementTier
     let pieTierFour: AdvertisementTier
+    let hotCocoaTierFour: AdvertisementTier
     let tierFive: AdvertisementTier
 
     var tiersByProduct: [ProductID: [AdvertisementTier]] {
@@ -51,6 +54,14 @@ struct AdvertisementCatalog {
                 tierTwo,
                 tierThree,
                 pieTierFour,
+                tierFive
+            ],
+            .hotChocolate: [
+                tierZero,
+                tierOne,
+                tierTwo,
+                tierThree,
+                hotCocoaTierFour,
                 tierFive
             ]
         ]
@@ -178,6 +189,16 @@ struct AdvertisementCatalog {
             marketSizeLevel: 5
         )
 
+        winterFestivalSponsorship = Advertisement(
+            id: AdvertisementID(rawValue: "winter-festival-sponsorship"),
+            name: "Sponsor a Winter Festival",
+            smallIcon: .asset("winter_festival_asset"),
+            description: "Sponsor a local winter festival and introduce visitors to your hot cocoa.",
+            paymentSchedule: .weekly,
+            demandLevel: 4,
+            marketSizeLevel: 5
+        )
+
         sportsPodcastPartnership = Advertisement(
             id: AdvertisementID(rawValue: "sports-podcast-partnership"),
             name: "Partner with a Sports Podcast",
@@ -203,6 +224,16 @@ struct AdvertisementCatalog {
             name: "Partner with a Gardening Podcast",
             smallIcon: .asset("gardening_podcast_partnership"),
             description: "Team up with a local gardening podcast to promote your pies.",
+            paymentSchedule: .weekly,
+            demandLevel: 5,
+            marketSizeLevel: 4
+        )
+
+        bookReviewerPartnership = Advertisement(
+            id: AdvertisementID(rawValue: "book-reviewer-partnership"),
+            name: "Partner with a Book Reviewer",
+            smallIcon: .asset("book_reviewer_asset"),
+            description: "Partner with a local book reviewer to promote hot cocoa as the perfect companion to a good book on a cold day.",
             paymentSchedule: .weekly,
             demandLevel: 5,
             marketSizeLevel: 4
@@ -300,6 +331,18 @@ struct AdvertisementCatalog {
             advertisements: [
                 harvestEventSponsorship,
                 gardeningPodcastPartnership,
+                billboardAdvertisement
+            ],
+            product: product,
+            requiredLocationTier: .tierTwo
+        )
+
+        hotCocoaTierFour = AdvertisementTier(
+            id: AdvertisementTierID(rawValue: "hot-cocoa-tier-four"),
+            level: 4,
+            advertisements: [
+                winterFestivalSponsorship,
+                bookReviewerPartnership,
                 billboardAdvertisement
             ],
             product: product,
