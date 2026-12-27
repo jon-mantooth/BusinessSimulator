@@ -129,7 +129,8 @@ final class ProductState: Identifiable {
         }
 
         replacedInventoryState.isActive = false
-        replacedInventoryState.inventoryByAge.inventoryByPurchaseDay = [:]
+        let currentDay = replacedInventoryState.inventoryByAge.currentDay
+        replacedInventoryState.inventoryByAge.reset(currentDay: currentDay)
 
         for replacementInventoryID in replacementInventoryIDs {
             guard let replacementState = allProductInventoryStates.first(
@@ -141,9 +142,7 @@ final class ProductState: Identifiable {
             }
 
             replacementState.isActive = true
-            replacementState.inventoryByAge.currentDay =
-                replacedInventoryState.inventoryByAge.currentDay
-            replacementState.inventoryByAge.inventoryByPurchaseDay = [:]
+            replacementState.inventoryByAge.reset(currentDay: currentDay)
         }
 
     }
