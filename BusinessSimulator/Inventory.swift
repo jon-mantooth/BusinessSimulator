@@ -74,170 +74,102 @@ struct Inventory: Identifiable, Equatable {
     }
 }
 
-///Purchase Date is very important for inventory as it
-///degrades and expires over time. For this reason we will
-///store inventory as an object with a dictionary of the amount owned
-///by purchase date.
+/// One inventory unit always represents the original catalog package size,
+/// regardless of the size currently offered for sale.
+struct InventoryPurchaseDay: Codable, Equatable {
+    var remainingUnits: Double
+    let costPerUnit: Double
+}
+
+struct ExpiredInventory {
+    var units: Double = 0
+    var cost: Double = 0
+}
+
 struct InventoryByAge {
-
     var currentDay: Int
-    var inventoryByPurchaseDay: [Int: Double] = [:]
+    private(set) var purchasesByDay: [Int: InventoryPurchaseDay]
 
-    // Queries
+    init(currentDay: Int, purchasesByDay: [Int: InventoryPurchaseDay] = [:]) {
+        self.currentDay = currentDay
+        self.purchasesByDay = purchasesByDay
+    }
+
     var totalInventory: Double {
-        inventoryByPurchaseDay.values.reduce(0, +)
+        purchasesByDay.values.reduce(0) { $0 + $1.remainingUnits }
     }
-    
+
     var newInventory: Double {
-        inventoryByPurchaseDay[currentDay] ?? 0
+        purchasesByDay[currentDay]?.remainingUnits ?? 0
     }
 
-    func calculateFreshness(
-        lifespan: Days
-    ) -> Double {
-        guard lifespan > 0 else {
-            return 0.0
-        }
+    func calculateFreshness(lifespan: Days) -> Double {
+        guard lifespan > 0 else { return 0 }
+        guard lifespan < 180 else { return 1 }
 
-        guard lifespan < 180 else {
-            return 1.0
-        }
-
-        guard let nextPurchaseDay = inventoryByPurchaseDay
-            .filter({ $0.value > 0 })
-            .keys
-            .min() else {
-            return 1.0
-        }
+        guard let nextPurchaseDay = purchasesByDay.keys.min() else { return 1 }
 
         let age = currentDay - nextPurchaseDay
         let relativeAge = Double(age) / Double(lifespan)
-        let freshness = 1.0 - pow(relativeAge, 2)
-
-        return max(freshness, 0.0)
+        return max(1 - pow(relativeAge, 2), 0)
     }
-
-    // Mutations
 
     mutating func reset(currentDay: Int) {
         self.currentDay = currentDay
-        inventoryByPurchaseDay.removeAll()
+        purchasesByDay.removeAll()
     }
 
-    /// Consumes inventory using FIFO.
-    ///
-    /// Inventory is stored internally in purchase units.
-    /// This method converts the required recipe units into purchase units,
-    /// consumes the oldest inventory first, updates the inventory dictionary,
-    /// and returns the total cost of the consumed inventory.
-    ///
-    /// Parameters:
-    /// - productsSold: Number of finished products sold.
-    /// - recipeUnits: Amount of this ingredient required for one product.
-    /// - purchaseUnits: Amount of ingredient contained in one purchased unit.
-    /// - purchaseUnitPrice: Cost of one purchased unit.
-    ///
-    /// Returns:
-    /// Total cost of the inventory consumed.
+    mutating func recordPurchase(
+        units: Double,
+        costPerUnit: Double,
+        on purchaseDay: Int
+    ) {
+        guard units > 0 else { return }
+        if let existing = purchasesByDay[purchaseDay] {
+            precondition(
+                existing.costPerUnit == costPerUnit,
+                "The package price cannot change within a purchase day."
+            )
+            purchasesByDay[purchaseDay]?.remainingUnits += units
+        } else {
+            purchasesByDay[purchaseDay] = InventoryPurchaseDay(
+                remainingUnits: units,
+                costPerUnit: costPerUnit
+            )
+        }
+    }
+
+    /// Consumes baseline-package units in FIFO order at their original cost.
     mutating func consumeInventory(
         productsSold: Double,
         recipeUnit: Double,
-        purchaseUnit: Double,
-        purchaseUnitPrice: Double
+        basePackageAmount: Double
     ) -> Double {
+        var unitsNeeded = productsSold * recipeUnit / basePackageAmount
+        guard unitsNeeded > 0 else { return 0 }
 
-        //----------------------------------------------------------
-        // Convert recipe units into purchase units.
-        //----------------------------------------------------------
-
-        let purchaseUnitsNeeded =
-            (productsSold * recipeUnit) / purchaseUnit
-
-        var purchaseUnitsRemaining = purchaseUnitsNeeded
-        var totalCost = 0.0
-
-        //----------------------------------------------------------
-        // Consume inventory using FIFO.
-        //----------------------------------------------------------
-
-        for purchaseDay in inventoryByPurchaseDay.keys.sorted() {
-
-            guard purchaseUnitsRemaining > 0 else {
-                break
-            }
-
-            guard let availablePurchaseUnits =
-                inventoryByPurchaseDay[purchaseDay] else {
-                continue
-            }
-
-            //------------------------------------------------------
-            // Consume as much as possible from this purchase day.
-            //------------------------------------------------------
-
-            let purchaseUnitsConsumed =
-                min(availablePurchaseUnits, purchaseUnitsRemaining)
-
-            //------------------------------------------------------
-            // Update remaining inventory.
-            //------------------------------------------------------
-
-            let remainingPurchaseUnits =
-                availablePurchaseUnits - purchaseUnitsConsumed
-
-            if remainingPurchaseUnits == 0 {
-                inventoryByPurchaseDay.removeValue(forKey: purchaseDay)
-            } else {
-                inventoryByPurchaseDay[purchaseDay] = remainingPurchaseUnits
-            }
-
-            //------------------------------------------------------
-            // Update totals.
-            //------------------------------------------------------
-
-            purchaseUnitsRemaining -= purchaseUnitsConsumed
-
-            totalCost += purchaseUnitsConsumed * purchaseUnitPrice
+        var cost = 0.0
+        for day in purchasesByDay.keys.sorted() {
+            guard unitsNeeded > 0 else { break }
+            guard var purchase = purchasesByDay[day] else { continue }
+            let units = min(purchase.remainingUnits, unitsNeeded)
+            cost += units * purchase.costPerUnit
+            unitsNeeded -= units
+            purchase.remainingUnits -= units
+            purchasesByDay[day] = purchase.remainingUnits > 0 ? purchase : nil
         }
-
-        return totalCost
+        return cost
     }
-    
-    /// Removes all expired inventory.
-    ///
-    /// Inventory is considered expired if its age is greater than or
-    /// equal to the inventory lifespan.
-    ///
-    /// Parameters:
-    /// - lifespan: Number of days the inventory remains usable.
-    /// - purchaseUnitPrice: Cost of one purchased unit.
-    ///
-    /// Returns:
-    /// The total cost of all expired inventory.
-    mutating func removeExpiredInventory(
-        lifeSpan: Int,
-    ) -> Double {
-        
-        var totalExpiredUnits: Double = 0.0
 
-        for purchaseDay in inventoryByPurchaseDay.keys {
-
-            let age = currentDay - purchaseDay
-
-            if age >= lifeSpan {
-
-                guard let expiredAmount =
-                    inventoryByPurchaseDay[purchaseDay] else {
-                    continue
-                }
-
-                totalExpiredUnits += expiredAmount
-                inventoryByPurchaseDay.removeValue(
-                    forKey: purchaseDay
-                )
-            }
+    /// Removes expired purchases and returns their remaining quantity and cost.
+    mutating func removeExpiredInventory(lifeSpan: Days) -> ExpiredInventory {
+        let latestExpiredDay = currentDay - lifeSpan
+        var expired = ExpiredInventory()
+        for day in purchasesByDay.keys.filter({ $0 <= latestExpiredDay }) {
+            guard let purchase = purchasesByDay.removeValue(forKey: day) else { continue }
+            expired.units += purchase.remainingUnits
+            expired.cost += purchase.remainingUnits * purchase.costPerUnit
         }
-
-        return totalExpiredUnits
+        return expired
     }
 }

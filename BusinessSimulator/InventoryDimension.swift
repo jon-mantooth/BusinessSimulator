@@ -22,8 +22,7 @@ final class InventoryDimension: Dimension {
 
         let name: String
         let type: InventoryType
-        let purchaseUnitPrice: Double
-        let purchaseUnitAmount: Double
+        let basePackageAmount: Double
         var recipeUnitAmount: Double {
             productInventoryState.effectiveRecipeAmount
         }
@@ -39,8 +38,7 @@ final class InventoryDimension: Dimension {
 
             self.name = inventory.name
             self.type = inventory.type
-            self.purchaseUnitPrice = inventory.pricePerUnit
-            self.purchaseUnitAmount = Double(inventory.purchaseAmount)
+            self.basePackageAmount = Double(inventory.purchaseAmount)
             self.freshnessCoefficient =
                 productInventory.freshnessCoefficient
         }
@@ -91,12 +89,9 @@ final class InventoryDimension: Dimension {
     /// capacity and predicted demand after all departments report their data.
     func calculateSalesLimits() -> [SalesLimit] {
         inventories.map { inventory in
-            // Inventory is stored in purchase units.
-            // Convert the total inventory into recipe units so it can
-            // be compared with the amount required for one product.
             let totalRecipeUnits =
                 inventory.productInventoryState.inventoryByAge.totalInventory
-                * inventory.purchaseUnitAmount
+                * inventory.basePackageAmount
 
             let unitsPossible = Int(
                 totalRecipeUnits /
@@ -122,8 +117,7 @@ final class InventoryDimension: Dimension {
             totalCosts += inventory.productInventoryState.inventoryByAge.consumeInventory(
                 productsSold: Double(sales),
                 recipeUnit: inventory.recipeUnitAmount,
-                purchaseUnit: inventory.purchaseUnitAmount,
-                purchaseUnitPrice: inventory.purchaseUnitPrice
+                basePackageAmount: inventory.basePackageAmount
             )
         }
         
@@ -150,22 +144,23 @@ final class InventoryDimension: Dimension {
             inventory.productInventoryState.inventoryByAge.currentDay = currentDay
             let lifeSpan =
                 inventory.productInventoryState.effectiveLifespan
-            let expiredUnits = inventory.productInventoryState.inventoryByAge.removeExpiredInventory(
+            let expired = inventory.productInventoryState.inventoryByAge.removeExpiredInventory(
                 lifeSpan: lifeSpan
             )
-            if expiredUnits > 0{
+            if expired.units > 0 {
                 
                 let purchaseUnit =
                     inventory.productInventoryState.productInventory
                         .inventory.purchaseUnit ?? ""
+                let physicalAmount = expired.units * inventory.basePackageAmount
                 let amountExpired =
                     purchaseUnit.isEmpty
-                        ? "\(expiredUnits * inventory.purchaseUnitAmount)"
-                        : "\(expiredUnits * inventory.purchaseUnitAmount) \(purchaseUnit)"
+                        ? "\(physicalAmount)"
+                        : "\(physicalAmount) \(purchaseUnit)"
 
                 let note = "\(inventory.name) \(amountExpired)"
                 summary.addNote(sectionName: "Expired Inventory", note: note)
-                totalCost += expiredUnits * inventory.purchaseUnitPrice
+                totalCost += expired.cost
             }
         }
         if totalCost > 0 {
