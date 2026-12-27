@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "book_reviewer_asset.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
