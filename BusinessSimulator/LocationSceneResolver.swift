@@ -235,6 +235,11 @@ struct LocationSceneResolver {
                 name: "stand_hotdogs",
                 aspectRatio: 1339.0 / 1174.0
             )
+        case .hotChocolate:
+            return .image(
+                name: "stand_hot_cocoa",
+                aspectRatio: 900.0 / 849.0
+            )
         }
     }
 
@@ -250,6 +255,11 @@ struct LocationSceneResolver {
             imageName = "smoothies"
         case .hotDogs:
             imageName = "hotdogs"
+        case .hotChocolate:
+            return .image(
+                name: "hot_cocoa",
+                aspectRatio: 853.0 / 1844.0
+            )
         }
 
         return .image(
