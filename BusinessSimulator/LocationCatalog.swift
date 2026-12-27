@@ -5,17 +5,20 @@ struct LocationCatalog {
     let ballpark: Location
     let farmersMarket: Location
     let beach: Location
+    let skiLodge: Location
 
     let tierOne: LocationTier
     let hotDogTierTwo: LocationTier
     let pieTierTwo: LocationTier
     let smoothieTierTwo: LocationTier
+    let hotCocoaTierTwo: LocationTier
 
     var tiersByProduct: [ProductID: [LocationTier]] {
         [
             .hotDogs: [tierOne, hotDogTierTwo],
             .pies: [tierOne, pieTierTwo],
-            .smoothies: [tierOne, smoothieTierTwo]
+            .smoothies: [tierOne, smoothieTierTwo],
+            .hotChocolate: [tierOne, hotCocoaTierTwo]
         ]
     }
 
@@ -410,6 +413,12 @@ struct LocationCatalog {
             id: LocationTierID(rawValue: "smoothie-tier-two"),
             level: .tierTwo,
             locations: [beach]
+        )
+
+        hotCocoaTierTwo = LocationTier(
+            id: LocationTierID(rawValue: "hot-cocoa-tier-two"),
+            level: .tierTwo,
+            locations: [skiLodge]
         )
     }
 }
