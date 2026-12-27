@@ -1,7 +1,7 @@
 import Foundation
 
 struct GameSave: Codable {
-    static let currentSchemaVersion = 22
+    static let currentSchemaVersion = 24
 
     let schemaVersion: Int
     let finance: FinanceSave
@@ -56,9 +56,11 @@ struct ProductStateSave: Codable {
 
 struct InventoryStateSave: Codable {
     let inventoryID: InventoryType
-    let inventoryByPurchaseDay: [Int: Double]
+    let purchasesByDay: [Int: InventoryPurchaseDay]
     let recipeAmountMultiplier: Double
     let lifespanMultiplier: Double
+    let purchaseAmountMultiplier: Double
+    let purchaseUnitCostMultiplier: Double
     let isActive: Bool
 }
 
@@ -204,13 +206,15 @@ extension GameSave {
             InventoryStateSave(
                 inventoryID:
                     productInventoryState.productInventory.inventory.id,
-                inventoryByPurchaseDay:
-                    productInventoryState.inventoryByAge
-                        .inventoryByPurchaseDay,
+                purchasesByDay: productInventoryState.inventoryByAge.purchasesByDay,
                 recipeAmountMultiplier:
                     productInventoryState.recipeAmountMultiplier,
                 lifespanMultiplier:
                     productInventoryState.lifespanMultiplier,
+                purchaseAmountMultiplier:
+                    productInventoryState.purchaseAmountMultiplier,
+                purchaseUnitCostMultiplier:
+                    productInventoryState.purchaseUnitCostMultiplier,
                 isActive: productInventoryState.isActive
             )
         }
