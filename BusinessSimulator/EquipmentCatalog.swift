@@ -666,6 +666,11 @@ struct EquipmentCatalog {
             description: "Store and dispense large quantities of cocoa powder for faster batch prep.",
             price: 699,
             category: .secondary(capacityStrength: .high),
+            ingredientUpgrade: IngredientUpgrade(
+                effect: .bulkPurchase,
+                ingredientID: .cocoaPowder,
+                description: "Buy 72 tbsp of cocoa for $13.50: 50% more per bag at 25% less per tablespoon."
+            ),
             demandLevel: 1
         )
 
