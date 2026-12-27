@@ -57,7 +57,7 @@ struct LaborCatalog {
         barista = Labor(
             id: LaborID(rawValue: "barista"),
             name: "Barista",
-            smallIcon: .system("person"),
+            smallIcon: .asset("barista"),
             description: "Prepares consistent batches of hot cocoa and keeps drinks flowing during service.",
             demandLevel: 2
         )
@@ -81,7 +81,7 @@ struct LaborCatalog {
         counterAssistant = Labor(
             id: LaborID(rawValue: "counter-assistant"),
             name: "Counter Assistant",
-            smallIcon: .system("person"),
+            smallIcon: .asset("counter_assistant"),
             description: "Finishes drinks with toppings and helps keep the serving counter moving.",
             demandLevel: 1
         )

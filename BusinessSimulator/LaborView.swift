@@ -64,7 +64,7 @@ struct LaborView: View {
                 GamePopupView(
                     type: .upgradeConfirmation(
                         itemName: laborPendingConfirmation.name,
-                        icon: laborPendingConfirmation.smallIcon
+                        icon: portrait(for: laborPendingConfirmation)
                     ),
                     onConfirm: {
                         confirmPurchase(laborPendingConfirmation)
@@ -166,7 +166,7 @@ struct LaborView: View {
 
             VStack(spacing: 5) {
                 HStack(alignment: .center, spacing: 7) {
-                    GameIconView(icon: employee.smallIcon, size: 50)
+                    GameIconView(icon: portrait(for: employee), size: 50)
                         .clipShape(RoundedRectangle(cornerRadius: 7))
 
                     VStack(alignment: .leading, spacing: 3) {
@@ -226,6 +226,12 @@ struct LaborView: View {
             .padding(.bottom, 8)
         }
         .frame(height: 125)
+    }
+
+    private func portrait(for employee: Labor) -> GameIcon {
+        // An owned worker may have been saved before their portrait changed.
+        laborState.laborCatalog.labor.first { $0.id == employee.id }?.smallIcon
+            ?? employee.smallIcon
     }
 
     private func cardAsset(for employee: Labor) -> String {
