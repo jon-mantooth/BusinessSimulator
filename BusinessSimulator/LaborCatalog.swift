@@ -6,8 +6,10 @@ struct LaborCatalog {
     let grillMaster: Labor
     let baker: Labor
     let mixologist: Labor
+    let barista: Labor
     let prepCook: Labor
     let lineCook: Labor
+    let counterAssistant: Labor
     let cleanupWorker: Labor
 
     init() {
@@ -52,6 +54,14 @@ struct LaborCatalog {
             demandLevel: 2
         )
 
+        barista = Labor(
+            id: LaborID(rawValue: "barista"),
+            name: "Barista",
+            smallIcon: .system("person"),
+            description: "Prepares consistent batches of hot cocoa and keeps drinks flowing during service.",
+            demandLevel: 2
+        )
+
         prepCook = Labor(
             id: LaborID(rawValue: "prep-cook"),
             name: "Prep Cook",
@@ -68,6 +78,14 @@ struct LaborCatalog {
             demandLevel: 1
         )
 
+        counterAssistant = Labor(
+            id: LaborID(rawValue: "counter-assistant"),
+            name: "Counter Assistant",
+            smallIcon: .system("person"),
+            description: "Finishes drinks with toppings and helps keep the serving counter moving.",
+            demandLevel: 1
+        )
+
         cleanupWorker = Labor(
             id: LaborID(rawValue: "cleanup-worker"),
             name: "Cleanup Worker",
@@ -77,7 +95,7 @@ struct LaborCatalog {
         )
     }
 
-    /// Returns the product specialist followed by the three shared workers.
+    /// Returns the product specialist followed by three supporting workers.
     /// Capacity values are additive contributions above the player's baseline.
     func labor(
         for product: Product,
@@ -92,11 +110,14 @@ struct LaborCatalog {
             primaryLabor = baker
         case .smoothies:
             primaryLabor = mixologist
+        case .hotChocolate:
+            primaryLabor = barista
         }
 
+        let serviceWorker = product.id == .hotChocolate ? counterAssistant : lineCook
         let sharedLabor = [
             prepCook,
-            lineCook,
+            serviceWorker,
             cleanupWorker
         ]
         primaryLabor.capacity = capacitySchedule.capacity(
