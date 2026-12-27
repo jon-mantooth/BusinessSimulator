@@ -47,6 +47,8 @@ final class ProductInventoryState: Identifiable {
     var inventoryByAge: InventoryByAge
     var recipeAmountMultiplier: Double
     var lifespanMultiplier: Double
+    var purchaseAmountMultiplier: Double = 1
+    var purchaseUnitCostMultiplier: Double = 1
     var isActive: Bool
 
     var id: InventoryType {
@@ -55,6 +57,35 @@ final class ProductInventoryState: Identifiable {
 
     var effectiveRecipeAmount: Double {
         productInventory.recipeAmount * recipeAmountMultiplier
+    }
+
+    var effectivePurchaseAmount: Double {
+        Double(productInventory.inventory.purchaseAmount) * purchaseAmountMultiplier
+    }
+
+    var effectivePurchasePrice: Double {
+        productInventory.inventory.pricePerUnit
+            * purchaseAmountMultiplier * purchaseUnitCostMultiplier
+    }
+
+    var effectivePurchaseAmountLabel: String {
+        let amount = effectivePurchaseAmount.formatted(
+            .number.precision(.fractionLength(0...2))
+        )
+        guard let unit = productInventory.inventory.purchaseUnit else { return amount }
+        return "\(amount) \(unit)"
+    }
+
+    /// Records the offered quantity and cost together and returns the checkout cost.
+    func purchasePackages(_ count: Int, on day: Int) -> Double {
+        guard count > 0 else { return 0 }
+        inventoryByAge.recordPurchase(
+            units: Double(count) * purchaseAmountMultiplier,
+            costPerUnit: productInventory.inventory.pricePerUnit
+                * purchaseUnitCostMultiplier,
+            on: day
+        )
+        return Double(count) * effectivePurchasePrice
     }
 
     var effectiveRecipeAmountLabel: String {

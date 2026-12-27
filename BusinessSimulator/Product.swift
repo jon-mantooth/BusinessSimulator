@@ -99,6 +99,10 @@ final class ProductState: Identifiable {
         case .lifespan:
             inventoryState.lifespanMultiplier = 1.5
 
+        case .bulkPurchase:
+            inventoryState.purchaseAmountMultiplier = 1.5
+            inventoryState.purchaseUnitCostMultiplier = 0.75
+
         case .ingredientReplacement:
             replaceIngredient(
                 inventoryState,

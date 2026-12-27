@@ -14,9 +14,8 @@ struct PrepInventoryProjection {
         currentAmount: Double,
         purchaseQuantity: Int
     ) -> Int {
-        let inventory = productInventoryState.productInventory.inventory
         let projectedAmount = currentAmount
-            + Double(purchaseQuantity * inventory.purchaseAmount)
+            + Double(purchaseQuantity) * productInventoryState.effectivePurchaseAmount
         let recipeAmount = productInventoryState.effectiveRecipeAmount
 
         guard recipeAmount > 0 else { return 0 }
@@ -93,7 +92,7 @@ struct PrepView: View {
     let productInventoryStates: [ProductInventoryState]
     let initialPrice: Double
     let currentAmounts: [InventoryType: Double]
-    let handleStartDay: ([InventoryType: Int], String, Double) -> Void
+    let handleStartDay: ([InventoryType: Int], String) -> Void
     let updateDisplayedBalance: (Double) -> Void
     let canAffordPurchase: (Double) -> Bool
     let onPriceEditingChanged: (Bool) -> Void
@@ -109,11 +108,9 @@ struct PrepView: View {
     //inventory decisions will affect their total balance before making a final decision 
     private var projectedCost: Double {
         productInventoryStates.reduce(0) { total, productInventoryState in
-            let productInventory = productInventoryState.productInventory
-            let inventory = productInventory.inventory
-            let quantity = purchaseAmounts[inventory.type, default: 0]
+            let quantity = purchaseAmounts[productInventoryState.id, default: 0]
 
-            return total + Double(quantity) * inventory.pricePerUnit
+            return total + Double(quantity) * productInventoryState.effectivePurchasePrice
         }
     }
 
@@ -136,7 +133,7 @@ struct PrepView: View {
         productInventoryStates: [ProductInventoryState],
         initialPrice: Double,
         currentAmounts: [InventoryType: Double],
-        handleStartDay: @escaping ([InventoryType: Int], String, Double) -> Void,
+        handleStartDay: @escaping ([InventoryType: Int], String) -> Void,
         updateDisplayedBalance: @escaping (Double) -> Void,
         canAffordPurchase: @escaping (Double) -> Bool,
         onPriceEditingChanged: @escaping (Bool) -> Void,
@@ -230,8 +227,7 @@ struct PrepView: View {
                     Button {
                         handleStartDay(
                             purchaseAmounts,
-                            String(price),
-                            projectedCost
+                            String(price)
                         )
                     } label: {
                         Label("Start Day", systemImage: "play.fill")
@@ -280,16 +276,14 @@ struct PrepView: View {
             }
             .sheet(item: $selectedProductInventoryState) {
                 productInventoryState in
-                let productInventory =
-                    productInventoryState.productInventory
-                let inventory = productInventory.inventory
-                let inventoryType = inventory.type
+                let inventoryType = productInventoryState.id
+                let packagePrice = productInventoryState.effectivePurchasePrice
                 let initialQuantity = purchaseAmounts[
                     inventoryType,
                     default: 0
                 ]
                 let currentIngredientCost =
-                    Double(initialQuantity) * inventory.pricePerUnit
+                    Double(initialQuantity) * packagePrice
 
                 BuyView(
                     productInventoryState: productInventoryState,
@@ -304,7 +298,7 @@ struct PrepView: View {
                     canAffordPurchase: { proposedQuantity in
                         let proposedIngredientCost =
                             Double(proposedQuantity)
-                            * inventory.pricePerUnit
+                            * packagePrice
                         let proposedTotalCost =
                             projectedCost
                             - currentIngredientCost
@@ -589,7 +583,7 @@ struct PrepView: View {
             && productInventoryState.id
                 == productInventoryStates.first(where: \.isActive)?.id
         let totalAmount = currentAmount
-            + Double(purchaseAmount * inventory.purchaseAmount)
+            + Double(purchaseAmount) * productInventoryState.effectivePurchaseAmount
 
         return Button {
             openIngredientPurchase(for: productInventoryState)
