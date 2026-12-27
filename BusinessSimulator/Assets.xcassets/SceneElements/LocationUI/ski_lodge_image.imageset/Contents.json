@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "ski_lodge_image.jpg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
