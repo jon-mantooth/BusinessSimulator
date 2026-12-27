@@ -82,6 +82,8 @@ struct IntroTutorialCatalog {
             text = "Weather affects demand. Smoothies thrive in warm weather, so summer is their ideal season—but the choice is yours."
         case .hotDogs:
             text = "Weather affects demand. Hot dogs thrive in mild weather, so spring is their ideal season—but the choice is yours."
+        case .hotChocolate:
+            text = "Weather affects demand. Hot chocolate thrives in cold weather, so winter is its ideal season—but the choice is yours."
         }
 
         return SequentialTutorial(
