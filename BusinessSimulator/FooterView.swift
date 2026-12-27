@@ -16,7 +16,7 @@ enum GameArea: Hashable {
 }
 
 struct FooterView: View {
-    let selectedArea: GameArea
+    let selectedArea: GameArea?
     let onAreaTapped: (GameArea) -> Void
 
     private let darkBrown = Color(red: 0.23, green: 0.12, blue: 0.06)
