@@ -48,6 +48,7 @@ struct GameRootView: View {
     @State private var isEditingPrice = false
     @State private var summaryNoticeIndex: Int?
     @State private var prepNudgeTask: Task<Void, Never>?
+    @State private var isPrepPanelHidden = false
     @State private var showsFirstDayPrepTutorial = false
 
     let productCatalog = ProductCatalog()
@@ -286,6 +287,7 @@ struct GameRootView: View {
 
     private func showNewDayBackground() {
         cancelPrepNudge()
+        isPrepPanelHidden = false
         playedDepartmentSounds.removeAll()
         gameState.beginOperatingPeriodIfNeeded()
         selectedArea = .gameMode
@@ -299,6 +301,7 @@ struct GameRootView: View {
 
     private func showFirstDayPrepTutorial() {
         cancelPrepNudge()
+        isPrepPanelHidden = false
         playedDepartmentSounds.removeAll()
         gameState.beginOperatingPeriodIfNeeded()
         selectedArea = .gameMode
@@ -348,7 +351,13 @@ struct GameRootView: View {
 
         switch area {
         case .gameMode:
+            if selectedArea == .gameMode, currentScreen == .prep {
+                isPrepPanelHidden.toggle()
+                return
+            }
+
             selectedArea = area
+            isPrepPanelHidden = false
 
             if currentScreen == .neighborhood {
                 currentScreen = .prep
@@ -762,6 +771,10 @@ struct GameRootView: View {
                                         showsFirstDayPrepTutorial = false
                                     }
                                 )
+                                // Keep the prep draft and tutorial step alive while viewing the background.
+                                .opacity(isPrepPanelHidden ? 0 : 1)
+                                .allowsHitTesting(!isPrepPanelHidden)
+                                .accessibilityHidden(isPrepPanelHidden)
                             }
 
                         case .playback:
@@ -796,7 +809,9 @@ struct GameRootView: View {
                     && currentScreen != .summary
                     && !isEditingPrice {
                     FooterView(
-                        selectedArea: selectedArea,
+                        selectedArea: selectedArea == .gameMode
+                            && (currentScreen == .neighborhood || isPrepPanelHidden)
+                            ? nil : selectedArea,
                         onAreaTapped: selectGameArea
                     )
                 }
