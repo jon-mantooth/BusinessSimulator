@@ -398,25 +398,18 @@ struct GameRootView: View {
 
     private func handleStartDay(
         purchaseAmounts: [InventoryType: Int],
-        price: String,
-        inventoryPurchaseCost: Double
+        price: String
     ) {
         isEditingPrice = false
         let stateBeforeDay = GameSave(gameState: gameState)
 
-        // Adds the current days inventory purchased to our inventoryByPurchaseDay object
-        // in inventoryByAge
-        for item in gameState.productState!.productInventoryStates {
-
-            let inventoryType = item.productInventory.inventory.type
-
-            let purchasedAmount =
-                purchaseAmounts[inventoryType, default: 0]
-
-            item.inventoryByAge.inventoryByPurchaseDay[
-                gameState.calendar.simulationDay
-            ] = Double(purchasedAmount)
-        }
+        let inventoryPurchaseCost = gameState.productState!
+            .productInventoryStates.reduce(0.0) { total, item in
+                total + item.purchasePackages(
+                    purchaseAmounts[item.id, default: 0],
+                    on: gameState.calendar.simulationDay
+                )
+            }
 
         //updates price to type double bc everything on for is string
         if let product = gameState.productState{
@@ -607,8 +600,8 @@ struct GameRootView: View {
             uniqueKeysWithValues: productInventoryStates.map {
                 (
                     $0.productInventory.inventory.type,
-                    $0.inventoryByAge.totalInventory *
-                        Double($0.productInventory.inventory.purchaseAmount)
+                    $0.inventoryByAge.totalInventory
+                        * Double($0.productInventory.inventory.purchaseAmount)
                 )
             }
         )
