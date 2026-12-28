@@ -14,6 +14,8 @@ struct TransportCatalog {
     let highCapacityMarinaJetSki: Transport
     let farmersMarketCart: Transport
     let highCapacityFarmersMarketCart: Transport
+    let skiDelivery: Transport
+    let snowboardDelivery: Transport
 
     init() {
         car = Transport(
@@ -78,6 +80,20 @@ struct TransportCatalog {
             smallIcon: .asset("cart_2"),
             description: "Carry more pies while moving through the market."
         )
+
+        skiDelivery = Transport(
+            id: TransportID(rawValue: "ski-delivery"),
+            name: "Ski Delivery",
+            smallIcon: .asset("hot_cocoa_skis"),
+            description: "Carry hot cocoa in an insulated pack to customers across the slopes."
+        )
+
+        snowboardDelivery = Transport(
+            id: TransportID(rawValue: "snowboard-delivery"),
+            name: "Snowboard Delivery",
+            smallIcon: .asset("hot_cocoa_snowboard"),
+            description: "Carry more hot cocoa in a larger insulated pack and reach customers on the far side of the mountain."
+        )
     }
 
     func tiers(for product: Product) -> [TransportTier] {
@@ -98,6 +114,11 @@ struct TransportCatalog {
             secondaryTransport = [
                 farmersMarketCart,
                 highCapacityFarmersMarketCart
+            ]
+        case .hotChocolate:
+            secondaryTransport = [
+                skiDelivery,
+                snowboardDelivery
             ]
         }
 

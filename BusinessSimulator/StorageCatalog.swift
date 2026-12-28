@@ -6,6 +6,7 @@ struct StorageCatalog {
     private let pieStorage: [Storage]
     private let hotDogStorage: [Storage]
     private let smoothieStorage: [Storage]
+    private let hotCocoaStorage: [Storage]
 
     init() {
         capacitySchedule = CapacitySchedule(
@@ -135,6 +136,44 @@ struct StorageCatalog {
                 description: "A commercial refrigerator built for rolling racks."
             )
         ]
+        hotCocoaStorage = [
+            Storage(
+                id: StorageID(rawValue: "hot-cocoa-no-storage"),
+                name: "No Storage",
+                smallIcon: .system("shippingbox"),
+                description: "No dedicated storage for finished hot cocoa."
+            ),
+            Storage(
+                id: StorageID(rawValue: "insulated-cocoa-carrier"),
+                name: "Insulated Cocoa Carrier",
+                smallIcon: .asset("hot_cocoa_storage_1"),
+                description: "A portable insulated container with a spigot for holding finished cocoa."
+            ),
+            Storage(
+                id: StorageID(rawValue: "dual-cocoa-carriers"),
+                name: "Dual Cocoa Carriers",
+                smallIcon: .asset("hot_cocoa_storage_2"),
+                description: "Two insulated cocoa carriers on a compact storage rack."
+            ),
+            Storage(
+                id: StorageID(rawValue: "heated-cocoa-holding-cart"),
+                name: "Heated Cocoa Holding Cart",
+                smallIcon: .asset("hot_cocoa_storage_3"),
+                description: "A rolling cart with a heated tank that keeps batches warm for service."
+            ),
+            Storage(
+                id: StorageID(rawValue: "dual-tank-cocoa-warmer"),
+                name: "Dual-Tank Cocoa Warmer",
+                smallIcon: .asset("hot_cocoa_storage_4"),
+                description: "A holding station with two independently heated cocoa tanks."
+            ),
+            Storage(
+                id: StorageID(rawValue: "resort-cocoa-holding-station"),
+                name: "Resort Cocoa Holding Station",
+                smallIcon: .asset("hot_cocoa_storage_5"),
+                description: "A high-volume three-tank holding station for busy ski-lodge days."
+            )
+        ]
     }
 
     func tiers(
@@ -149,6 +188,8 @@ struct StorageCatalog {
             items = hotDogStorage
         case .smoothies:
             items = smoothieStorage
+        case .hotChocolate:
+            items = hotCocoaStorage
         }
 
         return items.enumerated().map { level, storage in
