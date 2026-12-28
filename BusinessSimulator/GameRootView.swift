@@ -848,7 +848,8 @@ struct GameRootView: View {
                         locationCatalog.home,
                         locationCatalog.ballpark,
                         locationCatalog.farmersMarket,
-                        locationCatalog.beach
+                        locationCatalog.beach,
+                        locationCatalog.skiLodge
                     ],
                     activeLocationID: locationState.activeLocationID,
                     availableLocationIDs: Set(
