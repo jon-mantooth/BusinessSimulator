@@ -394,7 +394,7 @@ struct GameRootView: View {
             }
 
             switch productID {
-            case .hotDogs, .pies:
+            case .hotDogs, .pies, .hotChocolate:
                 return .productionCooking
             case .smoothies:
                 return .productionBlender
