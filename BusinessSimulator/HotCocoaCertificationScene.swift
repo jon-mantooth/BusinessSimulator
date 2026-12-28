@@ -1,34 +1,6 @@
 import SpriteKit
 import SwiftUI
-
-struct HotCocoaCertificationPrototypeView: View {
-    let onClose: () -> Void
-
-    @State private var scene = HotCocoaCertificationScene(
-        size: CGSize(width: 390, height: 844)
-    )
-
-    var body: some View {
-        SpriteView(scene: scene, options: [.ignoresSiblingOrder])
-            .ignoresSafeArea()
-            .overlay(alignment: .topTrailing) {
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .font(.headline.weight(.black))
-                        .foregroundStyle(.white)
-                        .frame(width: 44, height: 44)
-                        .background(.red, in: Circle())
-                        .overlay {
-                            Circle().strokeBorder(.white, lineWidth: 3)
-                        }
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 10)
-                .padding(.trailing, 14)
-                .accessibilityLabel("Close Hot Cocoa prototype")
-            }
-    }
-}
+import UIKit
 
 final class HotCocoaCertificationScene: SKScene {
     private let backdrop = SKSpriteNode(
