@@ -7,6 +7,9 @@ final class HotCocoaCertificationScene: SKScene {
         imageNamed: "hot_cocoa_certification_background"
     )
     private let mug = SKSpriteNode(imageNamed: "hot_cocoa_certification_mug")
+    private let marshmallowTexture = SKTexture(
+        imageNamed: "hot_cocoa_certification_marshmallow"
+    )
     private var dragTouch: UITouch?
     private var dragOffsetX: CGFloat = 0
 
@@ -15,6 +18,7 @@ final class HotCocoaCertificationScene: SKScene {
         scaleMode = .resizeFill
         backdrop.zPosition = -1
         addChild(backdrop)
+        mug.zPosition = 1
         addChild(mug)
         layoutScene(mugXFraction: 0.5)
     }
@@ -22,6 +26,35 @@ final class HotCocoaCertificationScene: SKScene {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func didMove(to view: SKView) {
+        let dropLoop = SKAction.sequence([
+            .wait(forDuration: 0.8),
+            .run { [weak self] in self?.dropMarshmallow() }
+        ])
+        run(.repeatForever(dropLoop), withKey: "marshmallowDrops")
+    }
+
+    private func dropMarshmallow() {
+        let lane = Int.random(in: 0..<5)
+        let left = clampedMugX(0)
+        let right = clampedMugX(size.width)
+        let x = left + (right - left) * CGFloat(lane) / 4
+        let width = mug.size.width * 0.34
+        let marshmallow = SKSpriteNode(
+            texture: marshmallowTexture,
+            size: CGSize(width: width, height: width)
+        )
+        marshmallow.position = CGPoint(
+            x: x,
+            y: backdrop.position.y + backdrop.size.height * 0.19
+        )
+        addChild(marshmallow)
+        marshmallow.run(.sequence([
+            .moveTo(y: counterY + width * 0.32, duration: 2),
+            .removeFromParent()
+        ]))
     }
 
     override func didChangeSize(_ oldSize: CGSize) {
@@ -45,12 +78,15 @@ final class HotCocoaCertificationScene: SKScene {
 
         let mugWidth = min(size.width * 0.29, size.height * 0.16)
         mug.size = CGSize(width: mugWidth, height: mugWidth * 2 / 3)
-        // Match the counter height in the artwork after aspect-fill cropping.
-        let counterY = backdrop.position.y - backdrop.size.height * 0.26
         mug.position = CGPoint(
             x: clampedMugX(size.width * mugXFraction),
             y: counterY + mug.size.height * 0.45
         )
+    }
+
+    // Match the counter height in the artwork after aspect-fill cropping.
+    private var counterY: CGFloat {
+        backdrop.position.y - backdrop.size.height * 0.26
     }
 
     private func clampedMugX(_ x: CGFloat) -> CGFloat {
