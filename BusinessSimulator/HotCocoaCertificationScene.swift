@@ -86,3 +86,109 @@ final class HotCocoaCertificationScene: SKScene {
         self.dragTouch = nil
     }
 }
+
+// Temporary entry point until Hot Cocoa has a certification workflow.
+struct HotCocoaCertificationPrototypeView: View {
+    let onClose: () -> Void
+    @State private var scene: HotCocoaCertificationScene?
+
+    var body: some View {
+        ZStack {
+            if let scene {
+                SpriteView(scene: scene, options: [.ignoresSiblingOrder])
+            } else {
+                menu
+            }
+        }
+        .ignoresSafeArea()
+        .overlay(alignment: .topTrailing) {
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.headline.weight(.black))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(.red, in: Circle())
+                    .overlay {
+                        Circle().strokeBorder(.white, lineWidth: 3)
+                    }
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 10)
+            .padding(.trailing, 14)
+            .accessibilityLabel("Close Hot Cocoa prototype")
+        }
+    }
+
+    private var menu: some View {
+        GeometryReader { geometry in
+            ZStack {
+                Image("hot_cocoa_certification_background")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
+
+                Color.black.opacity(0.16)
+
+                Text("HOT COCOA\nCERTIFICATION")
+                    .font(.system(size: 20, weight: .black, design: .rounded))
+                    .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.04))
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(-5)
+                    .position(
+                        x: geometry.size.width / 2,
+                        y: geometry.size.height * 0.104
+                    )
+
+                VStack {
+                    Spacer()
+                    menuOptions
+                }
+            }
+        }
+    }
+
+    private var menuOptions: some View {
+        VStack(spacing: 16) {
+            Text("Choose how you want to prepare.")
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .foregroundStyle(Color(red: 0.34, green: 0.20, blue: 0.09))
+
+            menuButton("HOW TO PLAY", color: Color(red: 0.12, green: 0.48, blue: 0.78))
+            menuButton("PRACTICE", color: Color(red: 0.90, green: 0.55, blue: 0.08))
+            menuButton("TAKE CERTIFICATION", color: Color(red: 0.12, green: 0.57, blue: 0.25))
+        }
+        .padding(24)
+        .frame(maxWidth: 340)
+        .background(
+            Color(red: 1.00, green: 0.91, blue: 0.69).opacity(0.96),
+            in: RoundedRectangle(cornerRadius: 28)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 28)
+                .stroke(Color(red: 0.56, green: 0.22, blue: 0.05), lineWidth: 5)
+        }
+        .shadow(color: .black.opacity(0.4), radius: 10, y: 6)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 72)
+    }
+
+    private func menuButton(_ title: String, color: Color) -> some View {
+        Button {
+            scene = HotCocoaCertificationScene(size: CGSize(width: 390, height: 844))
+        } label: {
+            Text(title)
+                .font(.system(size: 18, weight: .black, design: .rounded))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 54)
+                .background(color, in: RoundedRectangle(cornerRadius: 18))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18)
+                        .stroke(Color.white.opacity(0.9), lineWidth: 3)
+                }
+                .shadow(color: .black.opacity(0.28), radius: 4, y: 3)
+        }
+        .buttonStyle(.plain)
+    }
+}
