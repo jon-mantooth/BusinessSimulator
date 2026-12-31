@@ -65,6 +65,43 @@ extension CalendarTests {
     }
 
     @Test
+    func hotCocoaWinterOperatingPeriodCrossesIntoFollowingFebruary() throws {
+        let product = ProductCatalog().product(for: .hotChocolate)
+        let startingDate = BusinessStartSeason.winter.startingDate
+        let dates = gregorianCalendar()
+        let startYear = dates.component(.year, from: startingDate)
+        #expect(startingDate == makeDate(year: startYear, month: 12, day: 1))
+
+        let calendar = GameCalendar(currentDate: startingDate)
+        calendar.beginOperatingPeriod(product: product)
+        calendar.prepareForNewOperatingPeriod()
+        calendar.beginOperatingPeriod(product: product)
+
+        let period = try #require(calendar.operatingPeriod)
+        let endDate = try #require(period.endDate)
+        #expect(dates.component(.month, from: period.startDate) == 12)
+        #expect(dates.component(.year, from: period.startDate) == startYear)
+        #expect(dates.component(.month, from: endDate) == 2)
+        #expect(dates.component(.year, from: endDate) == startYear + 1)
+
+        let january = makeDate(year: startYear + 1, month: 1, day: 1)
+        while calendar.currentDate < january, calendar.operatingPeriodDay > 0 {
+            calendar.advanceDay()
+        }
+        #expect(dates.component(.month, from: calendar.currentDate) == 1)
+        #expect(calendar.operatingPeriodDay > 0)
+        #expect(calendar.operatingPeriod == period)
+
+        while calendar.currentDate < endDate, calendar.operatingPeriodDay > 0 {
+            calendar.advanceDay()
+        }
+        #expect(calendar.currentDate == endDate)
+        #expect(calendar.operatingPeriodDay > 0)
+        calendar.advanceDay()
+        #expect(calendar.operatingPeriodDay == 0)
+    }
+
+    @Test
     func weekendStartingDateMovesToFollowingWeekday() {
         let product = ProductCatalog().products[0]
         let saturday = makeDate(year: 2026, month: 4, day: 4)
@@ -244,23 +281,23 @@ extension CalendarTests {
         #expect(!inactiveStates.isEmpty)
 
         for state in activeStates {
-            state.inventoryByAge.inventoryByPurchaseDay = [1: 2]
+            state.fixtureBasePackagesByDay = [1: 2]
         }
         for state in inactiveStates {
-            state.inventoryByAge.inventoryByPurchaseDay = [1: 3]
+            state.fixtureBasePackagesByDay = [1: 3]
         }
 
         gameState.beginOperatingPeriodIfNeeded()
 
         for state in activeStates {
-            #expect(state.inventoryByAge.inventoryByPurchaseDay.isEmpty)
+            #expect(state.fixtureBasePackagesByDay.isEmpty)
             #expect(
                 state.inventoryByAge.currentDay
                     == gameState.calendar.simulationDay
             )
         }
         for state in inactiveStates {
-            #expect(state.inventoryByAge.inventoryByPurchaseDay == [1: 3])
+            #expect(state.fixtureBasePackagesByDay == [1: 3])
             #expect(!state.isActive)
         }
     }
@@ -329,7 +366,7 @@ extension CalendarTests {
         let inventoryState = try #require(
             gameState.productState?.productInventoryStates.first
         )
-        inventoryState.inventoryByAge.inventoryByPurchaseDay = [
+        inventoryState.fixtureBasePackagesByDay = [
             gameState.calendar.simulationDay: 4
         ]
         gameState.upgradeTracker.recordUpgrade(
@@ -370,7 +407,7 @@ extension CalendarTests {
                 == forecastConditions
         )
         #expect(
-            inventoryState.inventoryByAge.inventoryByPurchaseDay
+            inventoryState.fixtureBasePackagesByDay
                 == [simulationDay: 4]
         )
         #expect(

@@ -224,7 +224,7 @@ private func reportingTestGameState(
             ] = 1_000.0
         }
 
-        inventoryState.inventoryByAge.inventoryByPurchaseDay =
+        inventoryState.fixtureBasePackagesByDay =
             inventoryByPurchaseDay
     }
 

@@ -163,14 +163,14 @@ extension DemandTests {
         let butterState = productState.productInventoryStates.first {
             $0.id == .butter
         }!
-        butterState.inventoryByAge.inventoryByPurchaseDay = [
+        butterState.fixtureBasePackagesByDay = [
             testCase.butterPurchaseDay: 1
         ]
 
         let appleState = productState.productInventoryStates.first {
             $0.id == .apple
         }!
-        appleState.inventoryByAge.inventoryByPurchaseDay = [
+        appleState.fixtureBasePackagesByDay = [
             testCase.applePurchaseDay: 1
         ]
 
@@ -708,6 +708,22 @@ extension DemandTests {
             abs(demand - expectedDemand) < 0.000_001,
             Comment(rawValue: testCase.name)
         )
+    }
+
+    @Test
+    func colderWeatherIncreasesHotCocoaDemand() {
+        let coldDayDemand = weatherDemand(
+            productID: ProductID.hotChocolate.rawValue,
+            highTemperature: 45,
+            lowTemperature: 25
+        )
+        let warmDayDemand = weatherDemand(
+            productID: ProductID.hotChocolate.rawValue,
+            highTemperature: 80,
+            lowTemperature: 60
+        )
+
+        #expect(coldDayDemand > warmDayDemand)
     }
 
     @Test

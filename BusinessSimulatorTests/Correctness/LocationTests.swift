@@ -41,6 +41,24 @@ extension LocationTests {
     }
 
     @Test
+    func skiLodgeIsTheTierTwoDestinationOnlyForHotCocoa() throws {
+        let catalog = LocationCatalog()
+        let tiers = try #require(catalog.tiersByProduct[.hotChocolate])
+        let state = LocationState(tiers: tiers, activeLocationID: catalog.home.id)
+        let skiLodgeID = LocationID(rawValue: "ski-lodge")
+
+        state.relocate(to: skiLodgeID)
+
+        #expect(state.activeLocation.id == skiLodgeID)
+        #expect(state.activeTier.level == .tierTwo)
+        #expect(FinanceLocationNames.name(for: skiLodgeID) == "Ski Lodge")
+
+        for (product, productTiers) in catalog.tiersByProduct where product != .hotChocolate {
+            #expect(!productTiers.flatMap(\.locations).contains { $0.id == skiLodgeID })
+        }
+    }
+
+    @Test
     func everyProductLocationPathHasUniqueTierAndLocationIDs() {
         let catalog = LocationCatalog()
 

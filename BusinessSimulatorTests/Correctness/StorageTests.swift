@@ -210,7 +210,8 @@ extension StorageTests {
 private let storageProductIDs: [ProductID] = [
     .pies,
     .hotDogs,
-    .smoothies
+    .smoothies,
+    .hotChocolate
 ]
 
 private func makeLocationState(product: Product) -> LocationState {

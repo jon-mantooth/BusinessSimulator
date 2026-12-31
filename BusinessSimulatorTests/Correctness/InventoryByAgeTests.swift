@@ -295,124 +295,118 @@ private let inventoryFreshnessCases = [
 struct InventoryByAgeTests {
 
     @Test(arguments: inventoryQueryCases)
-    func totalInventorySumsAllPurchaseDays(
-        testCase: InventoryQueryCase
-    ) {
-        let inventory = InventoryByAge(
-            currentDay: testCase.currentDay,
-            inventoryByPurchaseDay:
-                testCase.inventoryByPurchaseDay
+    func totalInventorySumsAllPurchaseDays(testCase: InventoryQueryCase) {
+        let inventory = makeInventory(
+            day: testCase.currentDay,
+            packages: testCase.inventoryByPurchaseDay
         )
-
-        #expect(
-            inventory.totalInventory ==
-                testCase.expectedTotal
-        )
+        #expect(inventory.totalInventory == testCase.expectedTotal)
     }
 
     @Test(arguments: inventoryQueryCases)
-    func newInventoryReturnsCurrentDayPurchase(
-        testCase: InventoryQueryCase
-    ) {
-        let inventory = InventoryByAge(
-            currentDay: testCase.currentDay,
-            inventoryByPurchaseDay:
-                testCase.inventoryByPurchaseDay
+    func newInventoryReturnsCurrentDayPurchase(testCase: InventoryQueryCase) {
+        let inventory = makeInventory(
+            day: testCase.currentDay,
+            packages: testCase.inventoryByPurchaseDay
         )
-
-        #expect(
-            inventory.newInventory ==
-                testCase.expectedNewInventory
-        )
+        #expect(inventory.newInventory == testCase.expectedNewInventory)
     }
 
     @Test(arguments: inventoryFreshnessCases)
-    func calculateFreshnessReturnsExpectedFreshness(
-        testCase: InventoryFreshnessCase
-    ) {
-        let inventory = InventoryByAge(
-            currentDay: testCase.currentDay,
-            inventoryByPurchaseDay:
-                testCase.inventoryByPurchaseDay
+    func calculateFreshnessReturnsExpectedFreshness(testCase: InventoryFreshnessCase) {
+        let inventory = makeInventory(
+            day: testCase.currentDay,
+            packages: testCase.inventoryByPurchaseDay
         )
-
-        let freshness = inventory.calculateFreshness(
-            lifespan: testCase.lifespan
-        )
-
-        #expect(freshness == testCase.expectedFreshness)
+        #expect(inventory.calculateFreshness(lifespan: testCase.lifespan) == testCase.expectedFreshness)
     }
 
     @Test(arguments: inventoryConsumptionCases)
-    func consumeInventoryUpdatesInventoryAndCost(
-        testCase: InventoryConsumptionCase
-    ) {
-        var inventory = InventoryByAge(
-            currentDay: 3,
-            inventoryByPurchaseDay:
-                testCase.startingInventory
+    func consumeInventoryUpdatesInventoryAndCost(testCase: InventoryConsumptionCase) {
+        var inventory = makeInventory(
+            day: 3,
+            packages: testCase.startingInventory,
+            packagePrice: 20
         )
 
         let cost = inventory.consumeInventory(
             productsSold: testCase.productsSold,
             recipeUnit: 5,
-            purchaseUnit: 100,
-            purchaseUnitPrice: 20
+            basePackageAmount: 100
         )
 
-        #expect(
-            inventory.inventoryByPurchaseDay ==
-                testCase.expectedInventory
-        )
+        #expect(amountsByDay(inventory) == testCase.expectedInventory)
         #expect(cost == testCase.expectedCost)
     }
 
     @Test(arguments: inventoryConversionCases)
-    func consumeInventoryConvertsRecipeToPurchaseUnits(
-        testCase: InventoryConversionCase
-    ) {
-        var inventory = InventoryByAge(
-            currentDay: 1,
-            inventoryByPurchaseDay:
-                testCase.startingInventory
+    func consumeInventoryConvertsToBaselineUnits(testCase: InventoryConversionCase) {
+        var inventory = makeInventory(
+            day: 1,
+            packages: testCase.startingInventory,
+            packagePrice: testCase.purchaseUnitPrice
         )
 
         let cost = inventory.consumeInventory(
             productsSold: testCase.productsSold,
             recipeUnit: testCase.recipeUnit,
-            purchaseUnit: testCase.purchaseUnit,
-            purchaseUnitPrice:
-                testCase.purchaseUnitPrice
+            basePackageAmount: testCase.purchaseUnit
         )
 
-        #expect(
-            inventory.inventoryByPurchaseDay ==
-                testCase.expectedInventory
-        )
+        #expect(amountsByDay(inventory) == testCase.expectedInventory)
         #expect(cost == testCase.expectedCost)
     }
 
     @Test(arguments: inventoryExpirationCases)
-    func removeExpiredInventoryRemovesExpiredPurchaseDays(
-        testCase: InventoryExpirationCase
-    ) {
-        var inventory = InventoryByAge(
-            currentDay: testCase.currentDay,
-            inventoryByPurchaseDay:
-                testCase.startingInventory
-        )
+    func removeExpiredInventoryRemovesExpiredPurchaseDays(testCase: InventoryExpirationCase) {
+        var inventory = makeInventory(day: testCase.currentDay, packages: testCase.startingInventory)
 
-        let expiredUnits = inventory.removeExpiredInventory(
-            lifeSpan: testCase.lifeSpan
-        )
+        let expired = inventory.removeExpiredInventory(lifeSpan: testCase.lifeSpan)
 
-        #expect(
-            inventory.inventoryByPurchaseDay ==
-                testCase.expectedInventory
+        #expect(amountsByDay(inventory) == testCase.expectedInventory)
+        #expect(expired.units == testCase.expectedExpiredUnits)
+        #expect(expired.cost == testCase.expectedExpiredUnits)
+    }
+
+    @Test
+    func consumptionAndExpirationUseEachBatchsOriginalCost() {
+        var inventory = InventoryByAge(currentDay: 2)
+        inventory.recordPurchase(units: 1, costPerUnit: 12, on: 1)
+        inventory.recordPurchase(units: 1.5, costPerUnit: 9, on: 2)
+        inventory.recordPurchase(units: 1.5, costPerUnit: 9, on: 3)
+
+        let consumedCost = inventory.consumeInventory(
+            productsSold: 24,
+            recipeUnit: 2.5,
+            basePackageAmount: 48
         )
-        #expect(
-            expiredUnits ==
-                testCase.expectedExpiredUnits
-        )
+        #expect(consumedCost == 14.25) // 48 original tbsp + 12 discounted tbsp.
+        #expect(amountsByDay(inventory) == [2: 1.25, 3: 1.5])
+
+        inventory.currentDay = 4
+        let expired = inventory.removeExpiredInventory(lifeSpan: 2)
+        #expect(expired.units == 1.25)
+        #expect(expired.cost == 11.25)
+        #expect(inventory.totalInventory == 1.5)
+    }
+
+    private func makeInventory(
+        day: Int,
+        packages: [Int: Double],
+        packagePrice: Double = 1
+    ) -> InventoryByAge {
+        var inventory = InventoryByAge(currentDay: day)
+        for (purchaseDay, count) in packages {
+            inventory.recordPurchase(
+                units: count,
+                costPerUnit: packagePrice,
+                on: purchaseDay
+            )
+        }
+        return inventory
+    }
+
+    private func amountsByDay(_ inventory: InventoryByAge) -> [Int: Double] {
+        inventory.purchasesByDay.mapValues(\.remainingUnits)
     }
 }
