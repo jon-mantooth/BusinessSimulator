@@ -9,6 +9,12 @@ final class HotCocoaCertificationScene: SKScene {
         case broccoli
     }
 
+    private enum FallDuration: TimeInterval, CaseIterable {
+        case fast = 1.4
+        case normal = 2.0
+        case slow = 2.6
+    }
+
     private let backdrop = SKSpriteNode(
         imageNamed: "hot_cocoa_certification_background"
     )
@@ -43,7 +49,8 @@ final class HotCocoaCertificationScene: SKScene {
     }
 
     private func dropItem() {
-        guard let kind = DropKind.allCases.randomElement() else { return }
+        guard let kind = DropKind.allCases.randomElement(),
+              let duration = FallDuration.allCases.randomElement() else { return }
         let lane = Int.random(in: 0..<5)
         let left = clampedMugX(0)
         let right = clampedMugX(size.width)
@@ -70,7 +77,7 @@ final class HotCocoaCertificationScene: SKScene {
         )
         addChild(item)
         item.run(.sequence([
-            .moveTo(y: counterY + width * 0.32, duration: 2),
+            .moveTo(y: counterY + width * 0.32, duration: duration.rawValue),
             .removeFromParent()
         ]))
     }
