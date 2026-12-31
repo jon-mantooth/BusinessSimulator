@@ -7,12 +7,20 @@ final class HotCocoaCertificationScene: SKScene {
         case marshmallow
         case carrot
         case broccoli
+
+        var points: Int { self == .marshmallow ? 2 : -1 }
     }
 
     private enum FallDuration: TimeInterval, CaseIterable {
         case fast = 1.4
         case normal = 2.0
         case slow = 2.6
+    }
+
+    private struct FallingItem {
+        let node: SKNode
+        let kind: DropKind
+        var previousY: CGFloat
     }
 
     private let backdrop = SKSpriteNode(
@@ -28,6 +36,8 @@ final class HotCocoaCertificationScene: SKScene {
     private lazy var timerPlaque = makeHUDPlaque(label: timerLabel)
     private lazy var scorePlaque = makeHUDPlaque(label: scoreLabel)
     private var remainingSeconds = 0
+    private var score = 0
+    private var itemsApproachingRim: [FallingItem] = []
     private var dragTouch: UITouch?
     private var dragOffsetX: CGFloat = 0
 
@@ -40,7 +50,7 @@ final class HotCocoaCertificationScene: SKScene {
         addChild(mug)
         addChild(timerPlaque)
         addChild(scorePlaque)
-        scoreLabel.text = "SCORE 0"
+        scoreLabel.text = "SCORE \(score)"
         layoutScene(mugXFraction: 0.5)
     }
 
@@ -115,10 +125,43 @@ final class HotCocoaCertificationScene: SKScene {
             y: backdrop.position.y + backdrop.size.height * 0.19
         )
         addChild(item)
+        itemsApproachingRim.append(
+            FallingItem(node: item, kind: kind, previousY: item.position.y)
+        )
         item.run(.sequence([
             .moveTo(y: counterY + width * 0.32, duration: duration.rawValue),
             .removeFromParent()
         ]))
+    }
+
+    override func didEvaluateActions() {
+        // SpriteKit has advanced each drop's fall action for this frame.
+        let rimY = mug.position.y + mug.size.height * 0.23
+        // The handle shifts the opening left of the texture's center.
+        let openingX = mug.position.x - mug.size.width * 0.065
+        let openingHalfWidth = mug.size.width * 0.28
+
+        for index in itemsApproachingRim.indices.reversed() {
+            let item = itemsApproachingRim[index]
+            guard item.node.parent != nil else {
+                itemsApproachingRim.remove(at: index)
+                continue
+            }
+
+            let currentY = item.node.position.y
+            if item.previousY > rimY, currentY <= rimY {
+                if abs(item.node.position.x - openingX) <= openingHalfWidth {
+                    score += item.kind.points
+                    scoreLabel.text = "SCORE \(score)"
+                    item.node.removeAllActions()
+                    item.node.removeFromParent()
+                }
+                // A miss keeps falling, but it cannot be caught below the rim.
+                itemsApproachingRim.remove(at: index)
+            } else {
+                itemsApproachingRim[index].previousY = currentY
+            }
+        }
     }
 
     override func didChangeSize(_ oldSize: CGSize) {
