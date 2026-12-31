@@ -22,6 +22,12 @@ final class HotCocoaCertificationScene: SKScene {
     private let marshmallowTexture = SKTexture(
         imageNamed: "hot_cocoa_certification_marshmallow"
     )
+    private let attemptSeconds = 45
+    private let timerLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    private let scoreLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+    private lazy var timerPlaque = makeHUDPlaque(label: timerLabel)
+    private lazy var scorePlaque = makeHUDPlaque(label: scoreLabel)
+    private var remainingSeconds = 0
     private var dragTouch: UITouch?
     private var dragOffsetX: CGFloat = 0
 
@@ -32,6 +38,9 @@ final class HotCocoaCertificationScene: SKScene {
         addChild(backdrop)
         mug.zPosition = 1
         addChild(mug)
+        addChild(timerPlaque)
+        addChild(scorePlaque)
+        scoreLabel.text = "SCORE 0"
         layoutScene(mugXFraction: 0.5)
     }
 
@@ -46,6 +55,36 @@ final class HotCocoaCertificationScene: SKScene {
             .run { [weak self] in self?.dropItem() }
         ])
         run(.repeatForever(dropLoop), withKey: "itemDrops")
+        startCountdown()
+    }
+
+    private func startCountdown() {
+        remainingSeconds = attemptSeconds
+        timerLabel.text = "TIME \(remainingSeconds)"
+        let tick = SKAction.sequence([
+            .wait(forDuration: 1),
+            .run { [weak self] in
+                guard let self else { return }
+                remainingSeconds -= 1
+                timerLabel.text = "TIME \(remainingSeconds)"
+            }
+        ])
+        run(.repeat(tick, count: attemptSeconds), withKey: "countdown")
+    }
+
+    private func makeHUDPlaque(label: SKLabelNode) -> SKShapeNode {
+        let plaque = SKShapeNode(
+            rectOf: CGSize(width: 112, height: 36),
+            cornerRadius: 10
+        )
+        plaque.fillColor = SKColor.black.withAlphaComponent(0.65)
+        plaque.strokeColor = .clear
+        plaque.zPosition = 2
+        label.fontColor = SKColor(red: 1, green: 0.92, blue: 0.76, alpha: 1)
+        label.fontSize = 17
+        label.verticalAlignmentMode = .center
+        plaque.addChild(label)
+        return plaque
     }
 
     private func dropItem() {
@@ -107,6 +146,10 @@ final class HotCocoaCertificationScene: SKScene {
             x: clampedMugX(size.width * mugXFraction),
             y: counterY + mug.size.height * 0.45
         )
+
+        let hudY = backdrop.position.y - backdrop.size.height * 0.34
+        timerPlaque.position = CGPoint(x: size.width * 0.25, y: hudY)
+        scorePlaque.position = CGPoint(x: size.width * 0.75, y: hudY)
     }
 
     // Match the counter height in the artwork after aspect-fill cropping.
