@@ -90,7 +90,8 @@ struct SimulationAudioResolver {
     }
 
     private func plan(for locationID: LocationID) -> SimulationAudioPlan {
-        if locationID == locationCatalog.home.id {
+        if locationID == locationCatalog.home.id
+            || locationID == locationCatalog.skiLodge.id {
             return homePlan()
         } else if locationID == locationCatalog.ballpark.id {
             return ballparkPlan()

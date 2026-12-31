@@ -502,6 +502,8 @@ struct ProductionView: View {
             return "Grills"
         case .smoothies:
             return "Blenders"
+        case .hotChocolate:
+            return "Hot Cocoa Machines"
         }
     }
 

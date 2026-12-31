@@ -83,9 +83,7 @@ struct CertificationView: View {
         )
         _tutorialSession = State(
             initialValue: SequentialTutorialSession(
-                tutorial: CertificationTutorialCatalog.tutorial(
-                    for: gameConfiguration
-                )
+                tutorial: CertificationTutorialCatalog.tutorial(for: gameConfiguration)
             )
         )
     }
@@ -162,23 +160,7 @@ struct CertificationView: View {
 
             Color.black.opacity(0.16)
 
-            VStack {
-                Text("\(productName)\nCERTIFICATION")
-                    .font(
-                        .system(
-                            size: 27,
-                            weight: .black,
-                            design: .rounded
-                        )
-                    )
-                    .foregroundStyle(menuTitleColor)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(-5)
-                    .frame(maxWidth: 330)
-                    .padding(.top, menuTitleTopPadding)
-
-                Spacer()
-            }
+            positionedMenuTitle
 
             VStack {
                 Spacer()
@@ -228,13 +210,43 @@ struct CertificationView: View {
         }
     }
 
+    @ViewBuilder
+    private var positionedMenuTitle: some View {
+        if productID == .hotChocolate {
+            GeometryReader { geometry in
+                menuTitle.position(
+                    x: geometry.size.width / 2,
+                    y: geometry.size.height * 0.104
+                )
+            }
+        } else {
+            VStack {
+                menuTitle.padding(.top, menuTitleTopPadding)
+                Spacer()
+            }
+        }
+    }
+
+    private var menuTitle: some View {
+        Text("\(productName)\nCERTIFICATION")
+            .font(.system(
+                size: productID == .hotChocolate ? 20 : 27,
+                weight: .black,
+                design: .rounded
+            ))
+            .foregroundStyle(menuTitleColor)
+            .multilineTextAlignment(.center)
+            .lineSpacing(-5)
+            .frame(maxWidth: 330)
+    }
+
     private var menuTitleTopPadding: CGFloat {
         switch productID {
         case .smoothies:
             295
         case .hotDogs:
             170
-        case .pies:
+        case .pies, .hotChocolate:
             80
         }
     }
@@ -243,7 +255,7 @@ struct CertificationView: View {
         switch productID {
         case .pies:
             Color(red: 1.00, green: 0.82, blue: 0.38)
-        case .hotDogs, .smoothies:
+        case .hotDogs, .smoothies, .hotChocolate:
             Color(red: 0.25, green: 0.12, blue: 0.04)
         }
     }
@@ -373,10 +385,6 @@ struct CertificationView: View {
         return behavior(for: mode, score: nil).preliminaryTitle
     }
 
-    private var tutorial: SequentialTutorial {
-        tutorialSession.tutorial
-    }
-
     private var tutorialView: some View {
         ZStack {
             if let tutorialScene {
@@ -455,7 +463,7 @@ struct CertificationView: View {
     }
 
     private func applySequentialTutorialInstruction(for stepIndex: Int) {
-        switch tutorial.steps[stepIndex].instruction {
+        switch tutorialSession.tutorial.steps[stepIndex].instruction {
         case .keepCurrent:
             break
 
@@ -466,6 +474,18 @@ struct CertificationView: View {
 
         case let .showScene(id):
             switch id {
+            case "hot-cocoa-background":
+                tutorialScene = HotCocoaCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .backgroundOnly
+                )
+
+            case "hot-cocoa-scorecard":
+                tutorialScene = HotCocoaCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .scorecard
+                )
+
             case "pie-scorecard":
                 tutorialScene = PieCertificationTutorialScene(
                     size: CGSize(width: 390, height: 844),
@@ -496,6 +516,18 @@ struct CertificationView: View {
 
         case let .playDemonstration(id):
             switch id {
+            case "hot-cocoa-move-mug":
+                tutorialScene = HotCocoaCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .movingMug
+                )
+
+            case "hot-cocoa-falling-items":
+                tutorialScene = HotCocoaCertificationTutorialScene(
+                    size: CGSize(width: 390, height: 844),
+                    presentation: .fallingItems
+                )
+
             case "pie-moving-flame":
                 tutorialScene = PieCertificationTutorialScene(
                     size: CGSize(width: 390, height: 844),
@@ -662,6 +694,20 @@ struct CertificationView: View {
         for productID: ProductID
     ) -> ProductCertificationDefinition {
         switch productID {
+        case .hotChocolate:
+            return ProductCertificationDefinition(
+                backgroundAssetName: "hot_cocoa_certification_background",
+                makeScene: { size, configuration, onFinished in
+                    guard case let .hotCocoa(cocoaConfiguration) = configuration else {
+                        preconditionFailure("Expected Hot Cocoa game configuration.")
+                    }
+                    return HotCocoaCertificationScene(
+                        size: size,
+                        configuration: cocoaConfiguration,
+                        onFinished: onFinished
+                    )
+                }
+            )
         case .pies:
             return ProductCertificationDefinition(
                 backgroundAssetName: "pie_certification_background",
@@ -727,6 +773,8 @@ struct CertificationView: View {
         case let .smoothies(configuration):
             configuration.targetScore
         case let .pies(configuration):
+            configuration.targetScore
+        case let .hotCocoa(configuration):
             configuration.targetScore
         }
     }

@@ -865,7 +865,7 @@ extension BusinessReputationTests {
             productInventory: productInventory,
             currentDay: currentDay
         )
-        productInventoryState.inventoryByAge.inventoryByPurchaseDay = [
+        productInventoryState.fixtureBasePackagesByDay = [
             currentDay - testCase.inventoryAge: 1
         ]
 
@@ -985,7 +985,7 @@ extension BusinessReputationTests {
                 productInventory: productInventory,
                 currentDay: currentDay
             )
-            productInventoryState.inventoryByAge.inventoryByPurchaseDay = [
+            productInventoryState.fixtureBasePackagesByDay = [
                 currentDay - ingredient.age: 1
             ]
 

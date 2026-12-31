@@ -5,17 +5,20 @@ struct LocationCatalog {
     let ballpark: Location
     let farmersMarket: Location
     let beach: Location
+    let skiLodge: Location
 
     let tierOne: LocationTier
     let hotDogTierTwo: LocationTier
     let pieTierTwo: LocationTier
     let smoothieTierTwo: LocationTier
+    let hotCocoaTierTwo: LocationTier
 
     var tiersByProduct: [ProductID: [LocationTier]] {
         [
             .hotDogs: [tierOne, hotDogTierTwo],
             .pies: [tierOne, pieTierTwo],
-            .smoothies: [tierOne, smoothieTierTwo]
+            .smoothies: [tierOne, smoothieTierTwo],
+            .hotChocolate: [tierOne, hotCocoaTierTwo]
         ]
     }
 
@@ -271,6 +274,36 @@ struct LocationCatalog {
             )
         )
 
+        let salesPlaybackOverlays = [
+            LocationSceneAsset(
+                id: "customer-animation",
+                source: .customerAnimation,
+                aspectRatio: nil,
+                widthRatio: 1.0,
+                position: LocationScenePosition(x: 0.5, y: 0.5),
+                anchor: .center,
+                layerOrder: 100
+            ),
+            LocationSceneAsset(
+                id: "simulation-product-stand",
+                source: .simulationProductStand,
+                aspectRatio: nil,
+                widthRatio: 1.0,
+                position: LocationScenePosition(x: 0.5, y: 0.5),
+                anchor: .center,
+                layerOrder: 200
+            ),
+            LocationSceneAsset(
+                id: "playback-interface",
+                source: .playbackInterface,
+                aspectRatio: nil,
+                widthRatio: 1.0,
+                position: LocationScenePosition(x: 0.5, y: 0.5),
+                anchor: .center,
+                layerOrder: 300
+            )
+        ]
+
         let farmersMarketPresentation = LocationPresentation(
             nightScene: LocationSceneAssets(
                 assets: [
@@ -324,35 +357,8 @@ struct LocationCatalog {
                         position: LocationScenePosition(x: 0.5, y: 0.5),
                         anchor: .center,
                         layerOrder: 0
-                    ),
-                    LocationSceneAsset(
-                        id: "customer-animation",
-                        source: .customerAnimation,
-                        aspectRatio: nil,
-                        widthRatio: 1.0,
-                        position: LocationScenePosition(x: 0.5, y: 0.5),
-                        anchor: .center,
-                        layerOrder: 100
-                    ),
-                    LocationSceneAsset(
-                        id: "simulation-product-stand",
-                        source: .simulationProductStand,
-                        aspectRatio: nil,
-                        widthRatio: 1.0,
-                        position: LocationScenePosition(x: 0.5, y: 0.5),
-                        anchor: .center,
-                        layerOrder: 200
-                    ),
-                    LocationSceneAsset(
-                        id: "playback-interface",
-                        source: .playbackInterface,
-                        aspectRatio: nil,
-                        widthRatio: 1.0,
-                        position: LocationScenePosition(x: 0.5, y: 0.5),
-                        anchor: .center,
-                        layerOrder: 300
                     )
-                ]
+                ] + salesPlaybackOverlays
             )
         )
 
@@ -388,6 +394,67 @@ struct LocationCatalog {
         )
         self.beach = beach
 
+        let skiLodge = Location(
+            id: LocationID(rawValue: "ski-lodge"),
+            name: "Ski Lodge",
+            description: "Serve hot cocoa to skiers and lodge visitors throughout the winter season.",
+            presentation: LocationPresentation(
+                nightScene: LocationSceneAssets(
+                    assets: [
+                        LocationSceneAsset(
+                            id: "night-background",
+                            source: .image("ski_lodge_night"),
+                            aspectRatio: 828.0 / 1899.0,
+                            widthRatio: 1.0,
+                            position: LocationScenePosition(x: 0.5, y: 0.5),
+                            anchor: .center,
+                            layerOrder: 0
+                        )
+                    ]
+                ),
+                dayScene: LocationSceneAssets(
+                    assets: [
+                        LocationSceneAsset(
+                            id: "day-background",
+                            source: .image("ski_lodge_day_uphill"),
+                            aspectRatio: 829.0 / 1898.0,
+                            widthRatio: 1.0,
+                            position: LocationScenePosition(x: 0.5, y: 0.5),
+                            anchor: .center,
+                            layerOrder: 0
+                        ),
+                        LocationSceneAsset(
+                            id: "ski-lodge-product-stand",
+                            source: .productStand,
+                            aspectRatio: nil,
+                            widthRatio: 0.41,
+                            position: LocationScenePosition(x: 0.72, y: 0.76),
+                            anchor: .bottom,
+                            layerOrder: 200
+                        )
+                    ]
+                ),
+                simulationScene: LocationSceneAssets(
+                    assets: [
+                        LocationSceneAsset(
+                            id: "simulation-background",
+                            source: .weatherSimulationBackground(
+                                sunnyImageName: "ski_lodge_sim_sunny",
+                                rainImageName: "ski_lodge_sim_raining",
+                                snowImageName: nil
+                            ),
+                            aspectRatio: 852.0 / 1846.0,
+                            widthRatio: 1.0,
+                            position: LocationScenePosition(x: 0.5, y: 0.5),
+                            anchor: .center,
+                            layerOrder: 0
+                        )
+                    ] + salesPlaybackOverlays
+                )
+            )
+        )
+        self.skiLodge = skiLodge
+
         tierOne = LocationTier(
             id: LocationTierID(rawValue: "tier-one"),
             level: .tierOne,
@@ -410,6 +477,12 @@ struct LocationCatalog {
             id: LocationTierID(rawValue: "smoothie-tier-two"),
             level: .tierTwo,
             locations: [beach]
+        )
+
+        hotCocoaTierTwo = LocationTier(
+            id: LocationTierID(rawValue: "hot-cocoa-tier-two"),
+            level: .tierTwo,
+            locations: [skiLodge]
         )
     }
 }

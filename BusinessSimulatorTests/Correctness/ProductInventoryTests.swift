@@ -2,6 +2,27 @@ import SwiftUI
 import Testing
 @testable import BusinessSimulator
 
+extension ProductInventoryState {
+    /// Seeds stock at the original catalog price for inventory fixtures.
+    var fixtureBasePackagesByDay: [Int: Double] {
+        get {
+            inventoryByAge.purchasesByDay.mapValues(\.remainingUnits)
+        }
+        set {
+            let inventory = productInventory.inventory
+            let currentDay = inventoryByAge.currentDay
+            inventoryByAge.reset(currentDay: currentDay)
+            for (day, count) in newValue.sorted(by: { $0.key < $1.key }) {
+                inventoryByAge.recordPurchase(
+                    units: count,
+                    costPerUnit: inventory.pricePerUnit,
+                    on: day
+                )
+            }
+        }
+    }
+}
+
 @MainActor
 struct ProductInventoryTests {}
 
@@ -66,7 +87,7 @@ extension ProductInventoryTests {
         )
         let ingredientState = productState.productInventoryStates[0]
         ingredientState.recipeAmountMultiplier = 0.5
-        ingredientState.inventoryByAge.inventoryByPurchaseDay = [1: 1]
+        ingredientState.fixtureBasePackagesByDay = [1: 1]
         let dimension = InventoryDimension(productState: productState)
 
         let limits = dimension.calculateSalesLimits()
@@ -85,7 +106,7 @@ extension ProductInventoryTests {
         )
         let ingredientState = productState.productInventoryStates[0]
         ingredientState.recipeAmountMultiplier = 0.5
-        ingredientState.inventoryByAge.inventoryByPurchaseDay = [1: 1]
+        ingredientState.fixtureBasePackagesByDay = [1: 1]
         let dimension = InventoryDimension(productState: productState)
         let summary = DaySummary(day: 1, startingBalance: 100)
 
@@ -112,7 +133,7 @@ extension ProductInventoryTests {
         let ingredientState = productState.productInventoryStates[0]
         ingredientState.lifespanMultiplier = 2.0
         ingredientState.inventoryByAge.currentDay = 6
-        ingredientState.inventoryByAge.inventoryByPurchaseDay = [1: 1]
+        ingredientState.fixtureBasePackagesByDay = [1: 1]
         let expectedFreshness = 0.75
         let expectedDemand = SimulationBalance.freshness.multiplier(
             weight: 1.0,
@@ -166,8 +187,8 @@ extension ProductInventoryTests {
         )
         let baseState = baseProductState.productInventoryStates[0]
         let upgradedState = upgradedProductState.productInventoryStates[0]
-        baseState.inventoryByAge.inventoryByPurchaseDay = [1: 1]
-        upgradedState.inventoryByAge.inventoryByPurchaseDay = [1: 1]
+        baseState.fixtureBasePackagesByDay = [1: 1]
+        upgradedState.fixtureBasePackagesByDay = [1: 1]
         upgradedState.lifespanMultiplier = 2.0
         let baseSummary = DaySummary(day: 6, startingBalance: 100)
         let upgradedSummary = DaySummary(day: 6, startingBalance: 100)
@@ -195,9 +216,9 @@ extension ProductInventoryTests {
             !$0.isActive
         }!
         baseState.inventoryByAge.currentDay = 10
-        baseState.inventoryByAge.inventoryByPurchaseDay = [10: 1]
+        baseState.fixtureBasePackagesByDay = [10: 1]
         inactiveState.inventoryByAge.currentDay = 10
-        inactiveState.inventoryByAge.inventoryByPurchaseDay = [1: 1]
+        inactiveState.fixtureBasePackagesByDay = [1: 1]
 
         let score = BusinessReputationState()
             .calculateFreshnessEffectScore(
@@ -213,7 +234,7 @@ extension ProductInventoryTests {
         let dimension = InventoryDimension(productState: productState)
 
         for state in productState.productInventoryStates {
-            state.inventoryByAge.inventoryByPurchaseDay = [1: 100]
+            state.fixtureBasePackagesByDay = [1: 100]
         }
 
         let upgrade = try #require(
@@ -306,21 +327,21 @@ extension ProductInventoryTests {
         let beefState = try inventoryState(.beef, in: productState)
         let spicesState = try inventoryState(.spices, in: productState)
         let onionState = try inventoryState(.onion, in: productState)
-        hotDogState.inventoryByAge.inventoryByPurchaseDay = [1: 3]
-        beefState.inventoryByAge.inventoryByPurchaseDay = [1: 4]
-        spicesState.inventoryByAge.inventoryByPurchaseDay = [1: 5]
-        onionState.inventoryByAge.inventoryByPurchaseDay = [1: 6]
+        hotDogState.fixtureBasePackagesByDay = [1: 3]
+        beefState.fixtureBasePackagesByDay = [1: 4]
+        spicesState.fixtureBasePackagesByDay = [1: 5]
+        onionState.fixtureBasePackagesByDay = [1: 6]
 
         productState.applyIngredientUpgrade(upgrade)
 
         #expect(!hotDogState.isActive)
-        #expect(hotDogState.inventoryByAge.inventoryByPurchaseDay.isEmpty)
+        #expect(hotDogState.fixtureBasePackagesByDay.isEmpty)
         #expect(beefState.isActive)
         #expect(spicesState.isActive)
-        #expect(beefState.inventoryByAge.inventoryByPurchaseDay.isEmpty)
-        #expect(spicesState.inventoryByAge.inventoryByPurchaseDay.isEmpty)
+        #expect(beefState.fixtureBasePackagesByDay.isEmpty)
+        #expect(spicesState.fixtureBasePackagesByDay.isEmpty)
         #expect(onionState.isActive)
-        #expect(onionState.inventoryByAge.inventoryByPurchaseDay == [1: 6])
+        #expect(onionState.fixtureBasePackagesByDay == [1: 6])
         #expect(
             Set(productState.productInventoryStates.map(\.id)).contains(.beef)
         )
@@ -343,22 +364,22 @@ extension ProductInventoryTests {
         let flourState = try inventoryState(.flour, in: productState)
         let yeastState = try inventoryState(.yeast, in: productState)
         let condimentState = try inventoryState(.condiments, in: productState)
-        bunState.inventoryByAge.inventoryByPurchaseDay = [1: 3]
-        flourState.inventoryByAge.inventoryByPurchaseDay = [1: 4]
-        yeastState.inventoryByAge.inventoryByPurchaseDay = [1: 5]
-        condimentState.inventoryByAge.inventoryByPurchaseDay = [1: 6]
+        bunState.fixtureBasePackagesByDay = [1: 3]
+        flourState.fixtureBasePackagesByDay = [1: 4]
+        yeastState.fixtureBasePackagesByDay = [1: 5]
+        condimentState.fixtureBasePackagesByDay = [1: 6]
 
         productState.applyIngredientUpgrade(upgrade)
 
         #expect(!bunState.isActive)
-        #expect(bunState.inventoryByAge.inventoryByPurchaseDay.isEmpty)
+        #expect(bunState.fixtureBasePackagesByDay.isEmpty)
         #expect(flourState.isActive)
         #expect(yeastState.isActive)
-        #expect(flourState.inventoryByAge.inventoryByPurchaseDay.isEmpty)
-        #expect(yeastState.inventoryByAge.inventoryByPurchaseDay.isEmpty)
+        #expect(flourState.fixtureBasePackagesByDay.isEmpty)
+        #expect(yeastState.fixtureBasePackagesByDay.isEmpty)
         #expect(condimentState.isActive)
         #expect(
-            condimentState.inventoryByAge.inventoryByPurchaseDay == [1: 6]
+            condimentState.fixtureBasePackagesByDay == [1: 6]
         )
         #expect(
             Set(productState.productInventoryStates.map(\.id)).contains(.flour)

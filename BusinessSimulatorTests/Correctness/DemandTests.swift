@@ -163,14 +163,14 @@ extension DemandTests {
         let butterState = productState.productInventoryStates.first {
             $0.id == .butter
         }!
-        butterState.inventoryByAge.inventoryByPurchaseDay = [
+        butterState.fixtureBasePackagesByDay = [
             testCase.butterPurchaseDay: 1
         ]
 
         let appleState = productState.productInventoryStates.first {
             $0.id == .apple
         }!
-        appleState.inventoryByAge.inventoryByPurchaseDay = [
+        appleState.fixtureBasePackagesByDay = [
             testCase.applePurchaseDay: 1
         ]
 
@@ -597,38 +597,38 @@ private let weatherDemandCases = [
         expectedEffectScore: -43.0 / 22.0
     ),
     WeatherDemandCase(
-        name: "pies at neutral temperature",
-        productID: "pies",
+        name: "hot cocoa at neutral temperature",
+        productID: "hotChocolate",
         highTemperature: 65,
         expectedEffectScore: 0.0
     ),
     WeatherDemandCase(
-        name: "pies below neutral temperature",
-        productID: "pies",
+        name: "hot cocoa below neutral temperature",
+        productID: "hotChocolate",
         highTemperature: 55,
         expectedEffectScore: 0.5
     ),
     WeatherDemandCase(
-        name: "pies above neutral temperature",
-        productID: "pies",
+        name: "hot cocoa above neutral temperature",
+        productID: "hotChocolate",
         highTemperature: 75,
         expectedEffectScore: -0.5
     ),
     WeatherDemandCase(
-        name: "pies at maximum favorable temperature",
-        productID: "pies",
+        name: "hot cocoa at maximum favorable temperature",
+        productID: "hotChocolate",
         highTemperature: 45,
         expectedEffectScore: 1.0
     ),
     WeatherDemandCase(
-        name: "pies beyond maximum favorable temperature",
-        productID: "pies",
+        name: "hot cocoa beyond maximum favorable temperature",
+        productID: "hotChocolate",
         highTemperature: 25,
         expectedEffectScore: 1.0
     ),
     WeatherDemandCase(
-        name: "pies at extreme unfavorable temperature",
-        productID: "pies",
+        name: "hot cocoa at extreme unfavorable temperature",
+        productID: "hotChocolate",
         highTemperature: 106,
         expectedEffectScore: -2.05
     ),
@@ -708,6 +708,36 @@ extension DemandTests {
             abs(demand - expectedDemand) < 0.000_001,
             Comment(rawValue: testCase.name)
         )
+    }
+
+    @Test
+    func colderWeatherIncreasesHotCocoaDemand() {
+        let coldDayDemand = weatherDemand(
+            productID: ProductID.hotChocolate.rawValue,
+            highTemperature: 45,
+            lowTemperature: 25
+        )
+        let warmDayDemand = weatherDemand(
+            productID: ProductID.hotChocolate.rawValue,
+            highTemperature: 80,
+            lowTemperature: 60
+        )
+
+        #expect(coldDayDemand > warmDayDemand)
+    }
+
+    @Test(arguments: [25, 50, 60, 70, 75, 80, 87, 95, 106])
+    func piesAndHotDogsRespondTheSameWayToTemperature(temperature: Int) {
+        let pieDemand = weatherDemand(
+            productID: ProductID.pies.rawValue,
+            highTemperature: temperature
+        )
+        let hotDogDemand = weatherDemand(
+            productID: ProductID.hotDogs.rawValue,
+            highTemperature: temperature
+        )
+
+        #expect(pieDemand == hotDogDemand)
     }
 
     @Test

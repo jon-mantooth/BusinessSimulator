@@ -55,11 +55,11 @@ struct BuyView: View {
     }
 
     private var purchaseAmount: Double {
-        Double(purchaseQuantity * inventory.purchaseAmount)
+        Double(purchaseQuantity) * productInventoryState.effectivePurchaseAmount
     }
 
     private var purchaseCost: Double {
-        Double(purchaseQuantity) * inventory.pricePerUnit
+        Double(purchaseQuantity) * productInventoryState.effectivePurchasePrice
     }
 
     private var newTotal: Double {
@@ -163,14 +163,14 @@ struct BuyView: View {
             ) {
                 informationTile(
                     title: "Purchase Unit",
-                    value: inventory.purchaseAmountLabel,
+                    value: productInventoryState.effectivePurchaseAmountLabel,
                     systemName: "scalemass",
                     highlighted: tutorialHighlight == .purchaseDetails
                 )
 
                 informationTile(
                     title: "Unit Cost",
-                    value: inventory.pricePerUnit.formatted(
+                    value: productInventoryState.effectivePurchasePrice.formatted(
                         .currency(code: "USD")
                             .precision(.fractionLength(2))
                     ),

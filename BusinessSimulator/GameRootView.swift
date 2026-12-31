@@ -48,6 +48,7 @@ struct GameRootView: View {
     @State private var isEditingPrice = false
     @State private var summaryNoticeIndex: Int?
     @State private var prepNudgeTask: Task<Void, Never>?
+    @State private var isPrepPanelHidden = false
     @State private var showsFirstDayPrepTutorial = false
 
     let productCatalog = ProductCatalog()
@@ -286,6 +287,7 @@ struct GameRootView: View {
 
     private func showNewDayBackground() {
         cancelPrepNudge()
+        isPrepPanelHidden = false
         playedDepartmentSounds.removeAll()
         gameState.beginOperatingPeriodIfNeeded()
         selectedArea = .gameMode
@@ -299,6 +301,7 @@ struct GameRootView: View {
 
     private func showFirstDayPrepTutorial() {
         cancelPrepNudge()
+        isPrepPanelHidden = false
         playedDepartmentSounds.removeAll()
         gameState.beginOperatingPeriodIfNeeded()
         selectedArea = .gameMode
@@ -348,7 +351,13 @@ struct GameRootView: View {
 
         switch area {
         case .gameMode:
+            if selectedArea == .gameMode, currentScreen == .prep {
+                isPrepPanelHidden.toggle()
+                return
+            }
+
             selectedArea = area
+            isPrepPanelHidden = false
 
             if currentScreen == .neighborhood {
                 currentScreen = .prep
@@ -385,7 +394,7 @@ struct GameRootView: View {
             }
 
             switch productID {
-            case .hotDogs, .pies:
+            case .hotDogs, .pies, .hotChocolate:
                 return .productionCooking
             case .smoothies:
                 return .productionBlender
@@ -398,25 +407,18 @@ struct GameRootView: View {
 
     private func handleStartDay(
         purchaseAmounts: [InventoryType: Int],
-        price: String,
-        inventoryPurchaseCost: Double
+        price: String
     ) {
         isEditingPrice = false
         let stateBeforeDay = GameSave(gameState: gameState)
 
-        // Adds the current days inventory purchased to our inventoryByPurchaseDay object
-        // in inventoryByAge
-        for item in gameState.productState!.productInventoryStates {
-
-            let inventoryType = item.productInventory.inventory.type
-
-            let purchasedAmount =
-                purchaseAmounts[inventoryType, default: 0]
-
-            item.inventoryByAge.inventoryByPurchaseDay[
-                gameState.calendar.simulationDay
-            ] = Double(purchasedAmount)
-        }
+        let inventoryPurchaseCost = gameState.productState!
+            .productInventoryStates.reduce(0.0) { total, item in
+                total + item.purchasePackages(
+                    purchaseAmounts[item.id, default: 0],
+                    on: gameState.calendar.simulationDay
+                )
+            }
 
         //updates price to type double bc everything on for is string
         if let product = gameState.productState{
@@ -607,8 +609,8 @@ struct GameRootView: View {
             uniqueKeysWithValues: productInventoryStates.map {
                 (
                     $0.productInventory.inventory.type,
-                    $0.inventoryByAge.totalInventory *
-                        Double($0.productInventory.inventory.purchaseAmount)
+                    $0.inventoryByAge.totalInventory
+                        * Double($0.productInventory.inventory.purchaseAmount)
                 )
             }
         )
@@ -769,6 +771,10 @@ struct GameRootView: View {
                                         showsFirstDayPrepTutorial = false
                                     }
                                 )
+                                // Keep the prep draft and tutorial step alive while viewing the background.
+                                .opacity(isPrepPanelHidden ? 0 : 1)
+                                .allowsHitTesting(!isPrepPanelHidden)
+                                .accessibilityHidden(isPrepPanelHidden)
                             }
 
                         case .playback:
@@ -803,7 +809,9 @@ struct GameRootView: View {
                     && currentScreen != .summary
                     && !isEditingPrice {
                     FooterView(
-                        selectedArea: selectedArea,
+                        selectedArea: selectedArea == .gameMode
+                            && (currentScreen == .neighborhood || isPrepPanelHidden)
+                            ? nil : selectedArea,
                         onAreaTapped: selectGameArea
                     )
                 }
@@ -840,7 +848,8 @@ struct GameRootView: View {
                         locationCatalog.home,
                         locationCatalog.ballpark,
                         locationCatalog.farmersMarket,
-                        locationCatalog.beach
+                        locationCatalog.beach,
+                        locationCatalog.skiLodge
                     ],
                     activeLocationID: locationState.activeLocationID,
                     availableLocationIDs: Set(

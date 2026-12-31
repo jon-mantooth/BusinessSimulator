@@ -362,7 +362,8 @@ extension LaborTests {
         let expectedSpecialists: [ProductID: LaborID] = [
             .pies: laborCatalog.baker.id,
             .hotDogs: laborCatalog.grillMaster.id,
-            .smoothies: laborCatalog.mixologist.id
+            .smoothies: laborCatalog.mixologist.id,
+            .hotChocolate: laborCatalog.barista.id
         ]
 
         for product in productCatalog.products {
@@ -374,21 +375,23 @@ extension LaborTests {
     }
 
     @Test(arguments: laborProductIDs)
-    func everyProductReceivesAllSharedWorkers(
+    func everyProductReceivesItsThreeSupportingWorkers(
         productID: ProductID
     ) {
         let product = ProductCatalog().product(for: productID)
         let laborCatalog = LaborCatalog()
-        let laborIDs = Set(
-            laborCatalog.labor(for: product).map(\.id)
+        let supportingWorkerIDs = Set(
+            laborCatalog.labor(for: product).dropFirst().map(\.id)
         )
+        let serviceWorker = productID == .hotChocolate
+            ? laborCatalog.counterAssistant : laborCatalog.lineCook
         let expectedSharedIDs: Set<LaborID> = [
             laborCatalog.prepCook.id,
-            laborCatalog.lineCook.id,
+            serviceWorker.id,
             laborCatalog.cleanupWorker.id
         ]
 
-        #expect(expectedSharedIDs.isSubset(of: laborIDs))
+        #expect(supportingWorkerIDs == expectedSharedIDs)
     }
 
     @Test(arguments: laborProductIDs)
@@ -402,7 +405,8 @@ extension LaborTests {
         let allSpecialistIDs: Set<LaborID> = [
             laborCatalog.baker.id,
             laborCatalog.grillMaster.id,
-            laborCatalog.mixologist.id
+            laborCatalog.mixologist.id,
+            laborCatalog.barista.id
         ]
 
         #expect(labor.count == 4)
@@ -419,8 +423,10 @@ extension LaborTests {
             catalog.grillMaster,
             catalog.baker,
             catalog.mixologist,
+            catalog.barista,
             catalog.prepCook,
             catalog.lineCook,
+            catalog.counterAssistant,
             catalog.cleanupWorker
         ]
 
@@ -434,8 +440,10 @@ extension LaborTests {
             catalog.grillMaster,
             catalog.baker,
             catalog.mixologist,
+            catalog.barista,
             catalog.prepCook,
             catalog.lineCook,
+            catalog.counterAssistant,
             catalog.cleanupWorker
         ]
 
@@ -767,7 +775,8 @@ extension LaborTests {
 private let laborProductIDs: [ProductID] = [
     .pies,
     .hotDogs,
-    .smoothies
+    .smoothies,
+    .hotChocolate
 ]
 
 @MainActor

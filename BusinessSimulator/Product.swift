@@ -30,6 +30,7 @@ enum ProductID: String, Codable {
     case pies
     case smoothies
     case hotDogs
+    case hotChocolate
 }
 
 
@@ -98,6 +99,10 @@ final class ProductState: Identifiable {
         case .lifespan:
             inventoryState.lifespanMultiplier = 1.5
 
+        case .bulkPurchase:
+            inventoryState.purchaseAmountMultiplier = 1.5
+            inventoryState.purchaseUnitCostMultiplier = 0.75
+
         case .ingredientReplacement:
             replaceIngredient(
                 inventoryState,
@@ -124,7 +129,8 @@ final class ProductState: Identifiable {
         }
 
         replacedInventoryState.isActive = false
-        replacedInventoryState.inventoryByAge.inventoryByPurchaseDay = [:]
+        let currentDay = replacedInventoryState.inventoryByAge.currentDay
+        replacedInventoryState.inventoryByAge.reset(currentDay: currentDay)
 
         for replacementInventoryID in replacementInventoryIDs {
             guard let replacementState = allProductInventoryStates.first(
@@ -136,9 +142,7 @@ final class ProductState: Identifiable {
             }
 
             replacementState.isActive = true
-            replacementState.inventoryByAge.currentDay =
-                replacedInventoryState.inventoryByAge.currentDay
-            replacementState.inventoryByAge.inventoryByPurchaseDay = [:]
+            replacementState.inventoryByAge.reset(currentDay: currentDay)
         }
 
     }

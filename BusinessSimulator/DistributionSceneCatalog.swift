@@ -13,8 +13,19 @@ struct DistributionSceneCatalog: SceneCatalog {
     var productDependentAssets: ProductDependentSceneAssets { [
         .pies: [distributionBackground],
         .hotDogs: [distributionBackground],
-        .smoothies: [distributionBackground]
+        .smoothies: [distributionBackground],
+        .hotChocolate: [distributionBackground]
     ] }
+
+    private let hotCocoaStorage0 = DepartmentSceneAsset(
+        id: "hot_cocoa_storage_0",
+        imageName: "hot_cocoa_storage_0",
+        type: .element(
+            sourceWidth: 120,
+            position: CGPoint(x: 695, y: 905)
+        ),
+        layerOrder: 100
+    )
 
     private let pieStorage0 = DepartmentSceneAsset(
         id: "pie_storage_0",
@@ -46,6 +57,16 @@ struct DistributionSceneCatalog: SceneCatalog {
         layerOrder: 100
     )
 
+    private let hotCocoaStorage1 = DepartmentSceneAsset(
+        id: "hot_cocoa_storage_1",
+        imageName: "hot_cocoa_storage_1",
+        type: .element(
+            sourceWidth: 120,
+            position: CGPoint(x: 685, y: 935)
+        ),
+        layerOrder: 100
+    )
+
     private let pieStorage1 = DepartmentSceneAsset(
         id: "pie_storage_1",
         imageName: "pie_storage_1",
@@ -71,6 +92,16 @@ struct DistributionSceneCatalog: SceneCatalog {
         imageName: "smoothie_storage_1",
         type: .element(
             sourceWidth: 120,
+            position: CGPoint(x: 685, y: 935)
+        ),
+        layerOrder: 100
+    )
+
+    private let hotCocoaStorage2 = DepartmentSceneAsset(
+        id: "hot_cocoa_storage_2",
+        imageName: "hot_cocoa_storage_2",
+        type: .element(
+            sourceWidth: 180,
             position: CGPoint(x: 685, y: 935)
         ),
         layerOrder: 100
@@ -106,6 +137,16 @@ struct DistributionSceneCatalog: SceneCatalog {
         layerOrder: 100
     )
 
+    private let hotCocoaStorage3 = DepartmentSceneAsset(
+        id: "hot_cocoa_storage_3",
+        imageName: "hot_cocoa_storage_3",
+        type: .element(
+            sourceWidth: 120,
+            position: CGPoint(x: 685, y: 905)
+        ),
+        layerOrder: 100
+    )
+
     private let pieStorage3 = DepartmentSceneAsset(
         id: "pie_storage_3",
         imageName: "pie_storage_3",
@@ -131,6 +172,16 @@ struct DistributionSceneCatalog: SceneCatalog {
         imageName: "smoothie_storage_3",
         type: .element(
             sourceWidth: 120,
+            position: CGPoint(x: 685, y: 905)
+        ),
+        layerOrder: 100
+    )
+
+    private let hotCocoaStorage4 = DepartmentSceneAsset(
+        id: "hot_cocoa_storage_4",
+        imageName: "hot_cocoa_storage_4",
+        type: .element(
+            sourceWidth: 184,
             position: CGPoint(x: 685, y: 905)
         ),
         layerOrder: 100
@@ -166,6 +217,16 @@ struct DistributionSceneCatalog: SceneCatalog {
         layerOrder: 100
     )
 
+    private let hotCocoaStorage5 = DepartmentSceneAsset(
+        id: "hot_cocoa_storage_5",
+        imageName: "hot_cocoa_storage_5",
+        type: .element(
+            sourceWidth: 255,
+            position: CGPoint(x: 685, y: 908)
+        ),
+        layerOrder: 100
+    )
+
     private let pieStorage5 = DepartmentSceneAsset(
         id: "pie_storage_5",
         imageName: "pie_storage_5",
@@ -194,6 +255,56 @@ struct DistributionSceneCatalog: SceneCatalog {
             position: CGPoint(x: 685, y: 905)
         ),
         layerOrder: 100
+    )
+
+    private let hotCocoaCar = DepartmentSceneAsset(
+        id: "hot-cocoa-primary-transport-1",
+        imageName: "hot_cocoa_car",
+        type: .element(
+            sourceWidth: 455,
+            position: CGPoint(x: 205, y: 955)
+        ),
+        layerOrder: 300
+    )
+
+    private let hotCocoaVan = DepartmentSceneAsset(
+        id: "hot-cocoa-primary-transport-2",
+        imageName: "hot_cocoa_van",
+        type: .element(
+            sourceWidth: 546,
+            position: CGPoint(x: 205, y: 955)
+        ),
+        layerOrder: 300
+    )
+
+    private let hotCocoaTruck = DepartmentSceneAsset(
+        id: "hot-cocoa-primary-transport-3",
+        imageName: "hot_cocoa_truck",
+        type: .element(
+            sourceWidth: 546,
+            position: CGPoint(x: 205, y: 955)
+        ),
+        layerOrder: 300
+    )
+
+    private let hotCocoaSkis = DepartmentSceneAsset(
+        id: "hot-cocoa-secondary-transport-1",
+        imageName: "hot_cocoa_skis",
+        type: .element(
+            sourceWidth: 120,
+            position: CGPoint(x: 532, y: 895)
+        ),
+        layerOrder: 200
+    )
+
+    private let hotCocoaSnowboard = DepartmentSceneAsset(
+        id: "hot-cocoa-secondary-transport-2",
+        imageName: "hot_cocoa_snowboard",
+        type: .element(
+            sourceWidth: 120,
+            position: CGPoint(x: 532, y: 895)
+        ),
+        layerOrder: 200
     )
 
     private let pieCar = DepartmentSceneAsset(
@@ -402,6 +513,25 @@ struct DistributionSceneCatalog: SceneCatalog {
             .secondaryTransport: [
                 1: smoothieSecondaryTransport1,
                 2: smoothieSecondaryTransport2
+            ]
+        ],
+        .hotChocolate: [
+            .storage: [
+                0: hotCocoaStorage0,
+                1: hotCocoaStorage1,
+                2: hotCocoaStorage2,
+                3: hotCocoaStorage3,
+                4: hotCocoaStorage4,
+                5: hotCocoaStorage5
+            ],
+            .primaryTransport: [
+                1: hotCocoaCar,
+                2: hotCocoaVan,
+                3: hotCocoaTruck
+            ],
+            .secondaryTransport: [
+                1: hotCocoaSkis,
+                2: hotCocoaSnowboard
             ]
         ]
     ] }

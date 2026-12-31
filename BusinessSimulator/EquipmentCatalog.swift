@@ -38,6 +38,17 @@ struct EquipmentCatalog {
     let vacuumSealer: Equipment
     let iceCrusher: Equipment
     let produceCooler: Equipment
+    let stovetopCocoaPot: Equipment
+    let electricCocoaKettle: Equipment
+    let heatedCocoaDispenser: Equipment
+    let dualTankCocoaDispenser: Equipment
+    let commercialCocoaMachine: Equipment
+    let highCapacityCocoaStation: Equipment
+    let cocoaSifter: Equipment
+    let automaticMarshmallowDispenser: Equipment
+    let electricMilkFrother: Equipment
+    let whippedCreamStation: Equipment
+    let bulkCocoaHopper: Equipment
 
     func secondaryEquipment(
         for product: Product,
@@ -69,6 +80,14 @@ struct EquipmentCatalog {
                 vacuumSealer,
                 iceCrusher,
                 produceCooler
+            ]
+        case .hotChocolate:
+            equipment = [
+                cocoaSifter,
+                automaticMarshmallowDispenser,
+                electricMilkFrother,
+                whippedCreamStation,
+                bulkCocoaHopper
             ]
         }
 
@@ -169,6 +188,15 @@ struct EquipmentCatalog {
                 professionalBlender,
                 commercialBlendingStation,
                 highCapacityCommercialBlendingStation
+            ]
+        case .hotChocolate:
+            primaryEquipment = [
+                stovetopCocoaPot,
+                electricCocoaKettle,
+                heatedCocoaDispenser,
+                dualTankCocoaDispenser,
+                commercialCocoaMachine,
+                highCapacityCocoaStation
             ]
         }
 
@@ -529,6 +557,121 @@ struct EquipmentCatalog {
             category: .primary,
             demandLevel: 3,
             totalLevels: 3
+        )
+
+        stovetopCocoaPot = Equipment(
+            id: EquipmentID(rawValue: "stovetop-cocoa-pot"),
+            name: "Stovetop Cocoa Pot",
+            smallIcon: .asset("hot_cocoa_equipment_level_0"),
+            description: "A simple stovetop pot for making your first batches of hot cocoa.",
+            category: .primary,
+            demandLevel: 0,
+            totalLevels: 3
+        )
+
+        electricCocoaKettle = Equipment(
+            id: EquipmentID(rawValue: "electric-cocoa-kettle"),
+            name: "Electric Cocoa Kettle",
+            smallIcon: .asset("hot_cocoa_equipment_level_1"),
+            description: "A powered copper kettle that keeps cocoa warm and ready to serve.",
+            category: .primary,
+            demandLevel: 1,
+            totalLevels: 3
+        )
+
+        heatedCocoaDispenser = Equipment(
+            id: EquipmentID(rawValue: "heated-cocoa-dispenser"),
+            name: "Heated Cocoa Dispenser",
+            smallIcon: .asset("hot_cocoa_equipment_level_2"),
+            description: "A heated single-tank dispenser with a tap for quick, consistent pours.",
+            category: .primary,
+            demandLevel: 2,
+            totalLevels: 3
+        )
+
+        dualTankCocoaDispenser = Equipment(
+            id: EquipmentID(rawValue: "dual-tank-cocoa-dispenser"),
+            name: "Dual-Tank Cocoa Dispenser",
+            smallIcon: .asset("hot_cocoa_equipment_level_3"),
+            description: "Two heated tanks and taps let you serve more cocoa at once.",
+            category: .primary,
+            demandLevel: 2,
+            totalLevels: 3
+        )
+
+        commercialCocoaMachine = Equipment(
+            id: EquipmentID(rawValue: "commercial-cocoa-machine"),
+            name: "Commercial Cocoa Machine",
+            smallIcon: .asset("hot_cocoa_equipment_level_4"),
+            description: "A commercial machine with two push-button dispensers for busy service.",
+            category: .primary,
+            demandLevel: 3,
+            totalLevels: 3
+        )
+
+        highCapacityCocoaStation = Equipment(
+            id: EquipmentID(rawValue: "high-capacity-cocoa-station"),
+            name: "High-Capacity Cocoa Station",
+            smallIcon: .asset("hot_cocoa_equipment_level_5"),
+            description: "A large heated reservoir feeds three dispensers for your busiest days.",
+            category: .primary,
+            demandLevel: 3,
+            totalLevels: 3
+        )
+
+        cocoaSifter = Equipment(
+            id: EquipmentID(rawValue: "cocoa-sifter"),
+            name: "Cocoa Sifter",
+            smallIcon: .asset("cocoa_sifter_asset"),
+            description: "Sift cocoa powder quickly for smooth, even batches.",
+            price: 99,
+            category: .secondary(capacityStrength: .low),
+            demandLevel: 1
+        )
+
+        automaticMarshmallowDispenser = Equipment(
+            id: EquipmentID(rawValue: "automatic-marshmallow-dispenser"),
+            name: "Automatic Marshmallow Dispenser",
+            smallIcon: .asset("marshmallow_dispenser_asset"),
+            description: "Dispense a consistent serving of mini marshmallows with one press.",
+            price: 249,
+            category: .secondary(capacityStrength: .medium),
+            demandLevel: 1
+        )
+
+        electricMilkFrother = Equipment(
+            id: EquipmentID(rawValue: "electric-milk-frother"),
+            name: "Electric Milk Frother",
+            smallIcon: .asset("electric_milk_frother_asset"),
+            description: "Froth milk quickly for a smooth, creamy finish on each cup.",
+            price: 349,
+            category: .secondary(capacityStrength: .medium),
+            demandLevel: 1
+        )
+
+        whippedCreamStation = Equipment(
+            id: EquipmentID(rawValue: "whipped-cream-station"),
+            name: "Whipped Cream Station",
+            smallIcon: .asset("whipped_cream_station_asset"),
+            description: "Top each cup with a quick, consistent swirl of whipped cream.",
+            price: 499,
+            category: .secondary(capacityStrength: .high),
+            demandLevel: 1
+        )
+
+        bulkCocoaHopper = Equipment(
+            id: EquipmentID(rawValue: "bulk-cocoa-hopper"),
+            name: "Bulk Cocoa Hopper",
+            smallIcon: .asset("bulk_cocoa_hopper_asset"),
+            description: "Store and dispense large quantities of cocoa powder for faster batch prep.",
+            price: 699,
+            category: .secondary(capacityStrength: .high),
+            ingredientUpgrade: IngredientUpgrade(
+                effect: .bulkPurchase,
+                ingredientID: .cocoaPowder,
+                description: "Buy 72 tbsp of cocoa for $13.50: 50% more per bag at 25% less per tablespoon."
+            ),
+            demandLevel: 1
         )
 
         vacuumSealer = Equipment(

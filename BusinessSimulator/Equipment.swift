@@ -20,6 +20,7 @@ enum IngredientUpgradeEffect: String, Equatable, Codable {
     case recipeAmount
     case lifespan
     case ingredientReplacement
+    case bulkPurchase
 }
 
 /// Describes a product-inventory change unlocked by an equipment purchase.

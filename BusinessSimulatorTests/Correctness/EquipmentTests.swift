@@ -49,6 +49,14 @@ extension EquipmentTests {
                 equipmentCatalog.professionalBlender.id,
                 equipmentCatalog.commercialBlendingStation.id,
                 equipmentCatalog.highCapacityCommercialBlendingStation.id
+            ],
+            .hotChocolate: [
+                equipmentCatalog.stovetopCocoaPot.id,
+                equipmentCatalog.electricCocoaKettle.id,
+                equipmentCatalog.heatedCocoaDispenser.id,
+                equipmentCatalog.dualTankCocoaDispenser.id,
+                equipmentCatalog.commercialCocoaMachine.id,
+                equipmentCatalog.highCapacityCocoaStation.id
             ]
         ]
 
@@ -58,6 +66,20 @@ extension EquipmentTests {
                 .map(\.id)
 
             #expect(equipmentIDs == expectedEquipment[product.id])
+        }
+    }
+
+    @Test
+    func hotCocoaPrimaryTiersUseMatchingIcons() throws {
+        let product = try #require(
+            ProductCatalog().products.first { $0.id == .hotChocolate }
+        )
+        let tiers = EquipmentCatalog().primaryTiers(for: product)
+
+        for level in 0...5 {
+            let tier = try #require(tiers.first { $0.level == level })
+            let equipment = try #require(tier.equipment.first)
+            #expect(equipment.smallIcon == .asset("hot_cocoa_equipment_level_\(level)"))
         }
     }
 
@@ -137,6 +159,13 @@ extension EquipmentTests {
                 equipmentCatalog.vacuumSealer.id,
                 equipmentCatalog.iceCrusher.id,
                 equipmentCatalog.produceCooler.id
+            ],
+            .hotChocolate: [
+                equipmentCatalog.cocoaSifter.id,
+                equipmentCatalog.automaticMarshmallowDispenser.id,
+                equipmentCatalog.electricMilkFrother.id,
+                equipmentCatalog.whippedCreamStation.id,
+                equipmentCatalog.bulkCocoaHopper.id
             ]
         ]
 

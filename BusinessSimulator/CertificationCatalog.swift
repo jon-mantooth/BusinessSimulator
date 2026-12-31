@@ -103,10 +103,38 @@ struct PieCertificationGameConfiguration {
     }
 }
 
+struct HotCocoaCertificationGameConfiguration {
+    enum DropKind {
+        case marshmallow
+        case carrot
+        case broccoli
+        case tomato
+        case onion
+
+        var points: Int { self == .marshmallow ? 2 : -1 }
+
+        var obstacleEmoji: String? {
+            switch self {
+            case .marshmallow: nil
+            case .carrot: "🥕"
+            case .broccoli: "🥦"
+            case .tomato: "🍅"
+            case .onion: "🧅"
+            }
+        }
+    }
+
+    let level: CertificationLevel
+    let attemptSeconds: Int
+    let targetScore: Int
+    let dropKinds: [DropKind]
+}
+
 enum CertificationGameConfiguration {
     case hotDogs(HotDogCertificationGameConfiguration)
     case smoothies(SmoothieCertificationGameConfiguration)
     case pies(PieCertificationGameConfiguration)
+    case hotCocoa(HotCocoaCertificationGameConfiguration)
 }
 
 struct CertificationConfiguration {
@@ -128,6 +156,9 @@ struct CertificationCatalog {
     ]
     private let pieGameConfigurations: [
         CertificationLevel: PieCertificationGameConfiguration
+    ]
+    private let hotCocoaGameConfigurations: [
+        CertificationLevel: HotCocoaCertificationGameConfiguration
     ]
 
     init() {
@@ -224,6 +255,27 @@ struct CertificationCatalog {
             )
         ]
 
+        hotCocoaGameConfigurations = [
+            .levelOne: .init(
+                level: .levelOne,
+                attemptSeconds: 45,
+                targetScore: 10,
+                dropKinds: [.marshmallow, .carrot, .broccoli]
+            ),
+            .levelTwo: .init(
+                level: .levelTwo,
+                attemptSeconds: 45,
+                targetScore: 20,
+                dropKinds: [.marshmallow, .carrot, .broccoli, .tomato]
+            ),
+            .levelThree: .init(
+                level: .levelThree,
+                attemptSeconds: 45,
+                targetScore: 30,
+                dropKinds: [.marshmallow, .carrot, .broccoli, .tomato, .onion]
+            )
+        ]
+
         configurations = [
             .hotDogs: [
                 .levelOne: CertificationConfiguration(
@@ -264,6 +316,11 @@ struct CertificationCatalog {
                     price: 100,
                     attemptCount: 3
                 )
+            ],
+            .hotChocolate: [
+                .levelOne: .init(productID: .hotChocolate, level: .levelOne, price: 100, attemptCount: 3),
+                .levelTwo: .init(productID: .hotChocolate, level: .levelTwo, price: 100, attemptCount: 3),
+                .levelThree: .init(productID: .hotChocolate, level: .levelThree, price: 100, attemptCount: 3)
             ],
             .pies: [
                 .levelOne: CertificationConfiguration(
@@ -315,6 +372,11 @@ struct CertificationCatalog {
                 return nil
             }
             return .pies(configuration)
+        case .hotChocolate:
+            guard let configuration = hotCocoaGameConfigurations[level] else {
+                return nil
+            }
+            return .hotCocoa(configuration)
         }
     }
 }

@@ -335,12 +335,28 @@ final class GameState {
                 throw GameStateRestoreError.invalidInventoryData
             }
 
-            productInventoryState.inventoryByAge.inventoryByPurchaseDay =
-                savedInventory.inventoryByPurchaseDay
+            let purchases = savedInventory.purchasesByDay
+            let purchaseAmountMultiplier = savedInventory.purchaseAmountMultiplier
+            let purchaseUnitCostMultiplier = savedInventory.purchaseUnitCostMultiplier
+            guard purchaseAmountMultiplier.isFinite, purchaseAmountMultiplier > 0,
+                  purchaseUnitCostMultiplier.isFinite, purchaseUnitCostMultiplier > 0,
+                  purchases.values.allSatisfy({
+                      $0.remainingUnits.isFinite && $0.remainingUnits > 0
+                          && $0.costPerUnit.isFinite && $0.costPerUnit >= 0
+                  }) else {
+                throw GameStateRestoreError.invalidInventoryData
+            }
+
+            productInventoryState.inventoryByAge = InventoryByAge(
+                currentDay: calendar.simulationDay,
+                purchasesByDay: purchases
+            )
             productInventoryState.recipeAmountMultiplier =
                 savedInventory.recipeAmountMultiplier
             productInventoryState.lifespanMultiplier =
                 savedInventory.lifespanMultiplier
+            productInventoryState.purchaseAmountMultiplier = purchaseAmountMultiplier
+            productInventoryState.purchaseUnitCostMultiplier = purchaseUnitCostMultiplier
             productInventoryState.isActive = savedInventory.isActive
         }
 

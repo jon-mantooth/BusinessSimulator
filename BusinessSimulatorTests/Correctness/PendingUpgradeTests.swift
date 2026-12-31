@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import BusinessSimulator
 
@@ -97,6 +98,53 @@ extension PendingUpgradeTests {
 extension PendingUpgradeTests {
 
     @Test
+    func bulkCocoaHopperChangesOnlyFutureCocoaPurchases() throws {
+        let gameState = try makePendingUpgradeGameState(productID: .hotChocolate)
+        let equipmentState = try #require(gameState.equipmentState)
+        let hopper = EquipmentCatalog().bulkCocoaHopper
+        let upgrade = try #require(hopper.ingredientUpgrade)
+        let cocoa = try inventoryState(.cocoaPowder, in: gameState)
+        let currentDay = gameState.calendar.simulationDay
+        let workflow = PurchaseWorkflow(
+            gameState: gameState,
+            saveRepository: PendingUpgradeTestRepository()
+        )
+
+        let originalCost = cocoa.purchasePackages(1, on: currentDay)
+        #expect(originalCost == 12)
+        let originalPurchases = cocoa.inventoryByAge.purchasesByDay
+        let recipeAmount = cocoa.effectiveRecipeAmount
+        let lifespan = cocoa.effectiveLifespan
+
+        let result = workflow.completePurchase(
+            state: equipmentState,
+            item: hopper,
+            pendingUpgrade: .ingredient(upgrade)
+        )
+        guard case .completed = result else {
+            Issue.record("Expected the hopper purchase to complete.")
+            return
+        }
+
+        #expect(cocoa.effectivePurchaseAmount == 48)
+        #expect(cocoa.effectivePurchasePrice == 12)
+        GameRunner.prepForNextDay(gameState: gameState)
+        #expect(cocoa.effectivePurchaseAmount == 72)
+        #expect(cocoa.effectivePurchasePrice == 13.50)
+        #expect(cocoa.effectiveRecipeAmount == recipeAmount)
+        #expect(cocoa.effectiveLifespan == lifespan)
+        #expect(cocoa.inventoryByAge.purchasesByDay == originalPurchases)
+
+        let bulkDay = gameState.calendar.simulationDay
+        let bulkCost = cocoa.purchasePackages(1, on: bulkDay)
+        #expect(bulkCost == 13.50)
+        #expect(cocoa.inventoryByAge.totalInventory == 2.5)
+        #expect(cocoa.inventoryByAge.purchasesByDay[currentDay]?.costPerUnit == 12)
+        #expect(cocoa.inventoryByAge.purchasesByDay[bulkDay]?.costPerUnit == 9)
+
+    }
+
+    @Test
     func applyingPendingUpgradesProcessesEveryUpgradeAndClearsQueue() throws {
         let gameState = try makePendingUpgradeGameState(productID: .hotDogs)
         let catalog = EquipmentCatalog()
@@ -172,6 +220,79 @@ extension PendingUpgradeTests {
         #expect(!(try inventoryState(.hotDog, in: restoredState)).isActive)
         #expect((try inventoryState(.beef, in: restoredState)).isActive)
         #expect(restoredState.pendingUpgrades.isEmpty)
+    }
+
+    @Test
+    func hotCocoaAtSkiLodgeRoundTripsUpgradesAndCocoaBatchCosts() throws {
+        let originalState = try makePendingUpgradeGameState(productID: .hotChocolate)
+        let skiLodgeID = LocationCatalog().skiLodge.id
+        let location = try #require(originalState.locationState)
+        location.relocate(to: skiLodgeID)
+        originalState.calendar.prepareForNewOperatingPeriod()
+        originalState.beginOperatingPeriodIfNeeded()
+
+        let transport = try #require(originalState.transportState)
+        let transportCatalog = TransportCatalog()
+        transport.applyUpgrade(transportCatalog.car)
+        transport.applyUpgrade(transportCatalog.skiDelivery)
+        transport.applyUpgrade(transportCatalog.snowboardDelivery)
+
+        let certification = try #require(originalState.certificationState)
+        certification.award(.levelOne)
+
+        let equipment = try #require(originalState.equipmentState)
+        let hopper = EquipmentCatalog().bulkCocoaHopper
+        let upgrade = try #require(hopper.ingredientUpgrade)
+        let cocoa = try inventoryState(.cocoaPowder, in: originalState)
+        let beforeHopperDay = originalState.calendar.simulationDay
+        _ = cocoa.purchasePackages(1, on: beforeHopperDay)
+
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let repository = try FileGameSaveRepository(directoryURL: directory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let workflow = PurchaseWorkflow(gameState: originalState, saveRepository: repository)
+        let result = workflow.completePurchase(
+            state: equipment,
+            item: hopper,
+            pendingUpgrade: .ingredient(upgrade)
+        )
+        guard case .completed = result else {
+            Issue.record("Expected the hopper purchase to complete.")
+            return
+        }
+        GameRunner.prepForNextDay(gameState: originalState)
+        let afterHopperDay = originalState.calendar.simulationDay
+        _ = cocoa.purchasePackages(1, on: afterHopperDay)
+
+        let purchases = cocoa.inventoryByAge.purchasesByDay
+        let originalBatch = try #require(purchases[beforeHopperDay])
+        let bulkBatch = try #require(purchases[afterHopperDay])
+        #expect(originalBatch.costPerUnit > bulkBatch.costPerUnit)
+
+        try repository.save(GameSave(gameState: originalState))
+        let savedGame = try repository.load()
+        let loadedSave = try #require(savedGame)
+        let restoredState = GameState()
+        try restoredState.restoreBusiness(from: loadedSave)
+
+        #expect(restoredState.productState?.product.id == .hotChocolate)
+        #expect(restoredState.locationState?.activeLocationID == skiLodgeID)
+        #expect(restoredState.certificationState?.product == .hotChocolate)
+        #expect(restoredState.certificationState?.achievedLevel == .levelOne)
+        let restoredTransport = try #require(restoredState.transportState)
+        #expect(restoredTransport.activePrimaryTier?.transport.id == transportCatalog.car.id)
+        #expect(
+            restoredTransport.activeSecondaryTier?.transport.id
+                == transportCatalog.snowboardDelivery.id
+        )
+        let restoredEquipment = try #require(restoredState.equipmentState)
+        #expect(restoredEquipment.ownedSecondaryEquipment.contains(hopper))
+
+        let restoredCocoa = try inventoryState(.cocoaPowder, in: restoredState)
+        #expect(restoredCocoa.inventoryByAge.purchasesByDay == purchases)
+        #expect(restoredCocoa.effectivePurchaseAmount == cocoa.effectivePurchaseAmount)
+        #expect(restoredCocoa.effectivePurchasePrice == cocoa.effectivePurchasePrice)
     }
 }
 

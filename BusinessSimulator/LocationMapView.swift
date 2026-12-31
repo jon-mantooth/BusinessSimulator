@@ -11,7 +11,6 @@ struct LocationMapView: View {
     @State private var unavailableLocation: Location?
 
     private let parchment = Color(red: 0.96, green: 0.82, blue: 0.58)
-    private let darkBrown = Color(red: 0.24, green: 0.12, blue: 0.05)
 
     var body: some View {
         GeometryReader { geometry in
@@ -34,12 +33,6 @@ struct LocationMapView: View {
                                 * location.id.mapPlacement.y
                         )
                 }
-
-                mapHeader
-                    .position(
-                        x: geometry.size.width * 0.5,
-                        y: geometry.safeAreaInsets.top + 52
-                    )
 
                 closeButton
                     .position(
@@ -73,22 +66,6 @@ struct LocationMapView: View {
                 )
             }
         }
-    }
-
-    private var mapHeader: some View {
-        Text("LOCATIONS")
-            .font(.system(.title2, design: .serif))
-            .fontWeight(.black)
-            .foregroundStyle(darkBrown)
-            .padding(.horizontal, 34)
-            .padding(.vertical, 9)
-            .background(parchment)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay {
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(darkBrown.opacity(0.65), lineWidth: 2)
-            }
-            .shadow(color: .black.opacity(0.35), radius: 4, y: 3)
     }
 
     private var closeButton: some View {
@@ -149,6 +126,8 @@ struct LocationMapView: View {
             return "Pies"
         case "beach":
             return "Smoothies"
+        case "ski-lodge":
+            return "Hot Cocoa"
         default:
             return "this product"
         }
@@ -223,6 +202,8 @@ extension LocationID {
             return CGPoint(x: 0.27, y: 0.58)
         case "beach":
             return CGPoint(x: 0.73, y: 0.74)
+        case "ski-lodge":
+            return CGPoint(x: 0.53, y: 0.15)
         default:
             return CGPoint(x: 0.5, y: 0.5)
         }
@@ -238,6 +219,8 @@ extension LocationID {
             return ("basket.fill", .green)
         case "beach":
             return ("sun.max.fill", .orange)
+        case "ski-lodge":
+            return ("snowflake", .teal)
         default:
             return ("mappin", .gray)
         }

@@ -207,7 +207,7 @@ struct DepartmentSceneResolverTests {
 
     @Test
     func productionCatalogProvidesOneBackgroundForEveryPrimaryLevel() throws {
-        let productIDs: [ProductID] = [.pies, .hotDogs, .smoothies]
+        let productIDs: [ProductID] = [.pies, .hotDogs, .smoothies, .hotChocolate]
 
         for productID in productIDs {
             for level in 0...5 {
@@ -229,6 +229,13 @@ struct DepartmentSceneResolverTests {
                 #expect(backgroundLayer.assets.count == 1)
 
                 let background = try #require(backgroundLayer.assets.first)
+                if productID == .hotChocolate {
+                    #expect(background.imageName == "hot_cocoa_level_\(level)")
+                    #expect(layers.contains { layer in
+                        layer.layerOrder == 400
+                            && layer.assets.contains { $0.imageName == "hot_cocoa_center_island" }
+                    })
+                }
                 guard case .background = background.type else {
                     Issue.record(
                         "Expected a background for \(productID) level \(level)."
@@ -372,6 +379,42 @@ struct DepartmentSceneResolverTests {
         #expect(levelTwo.contains("hotdog-secondary-transport-2"))
     }
 
+    @Test
+    func hotCocoaDistributionResolvesVehiclesAndBothSecondaryUpgrades() {
+        let combinations = [
+            (primary: 1, secondary: 1, vehicle: "hot_cocoa_car", gear: "hot_cocoa_skis"),
+            (primary: 2, secondary: 2, vehicle: "hot_cocoa_van", gear: "hot_cocoa_snowboard"),
+            (primary: 3, secondary: 2, vehicle: "hot_cocoa_truck", gear: "hot_cocoa_snowboard")
+        ]
+        for combination in combinations {
+            let layers = DepartmentSceneResolver.assets(
+                for: .hotChocolate,
+                department: .distribution,
+                replacementAssetLevels: [
+                    ReplacementSceneAssetLevel(
+                        dimension: .primaryTransport,
+                        level: combination.primary
+                    ),
+                    ReplacementSceneAssetLevel(
+                        dimension: .secondaryTransport,
+                        level: combination.secondary
+                    )
+                ],
+                cumulativeAssetItems: []
+            )
+
+            #expect(layers.map(\.layerOrder) == [0, 200, 300])
+            #expect(
+                layers.first { $0.layerOrder == 200 }?.assets.map(\.imageName)
+                    == [combination.gear]
+            )
+            #expect(
+                layers.first { $0.layerOrder == 300 }?.assets.map(\.imageName)
+                    == [combination.vehicle]
+            )
+        }
+    }
+
     // MARK: - Marketing Scene
 
     @Test
@@ -454,7 +497,8 @@ struct DepartmentSceneResolverTests {
         let expectedBackgroundIDs: [ProductID: String] = [
             .pies: "marketing-background-pies",
             .hotDogs: "marketing-background-hotdogs",
-            .smoothies: "marketing-background-smoothies"
+            .smoothies: "marketing-background-smoothies",
+            .hotChocolate: "marketing-background-hot-cocoa"
         ]
 
         for productID in productIDs {
@@ -531,7 +575,7 @@ struct DepartmentSceneResolverTests {
     }
 
     private var productIDs: [ProductID] {
-        [.pies, .hotDogs, .smoothies]
+        [.pies, .hotDogs, .smoothies, .hotChocolate]
     }
 
     private func advertisementTiers(

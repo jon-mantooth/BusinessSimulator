@@ -51,10 +51,18 @@ struct MarketingSceneCatalog: SceneCatalog {
         layerOrder: 0
     )
 
+    private let hotCocoaBackground = DepartmentSceneAsset(
+        id: "marketing-background-hot-cocoa",
+        imageName: "marketing_background_hot_cocoa",
+        type: .background,
+        layerOrder: 0
+    )
+
     var productDependentAssets: ProductDependentSceneAssets { [
         .pies: [pieBackground],
         .hotDogs: [hotDogBackground],
-        .smoothies: [smoothieBackground]
+        .smoothies: [smoothieBackground],
+        .hotChocolate: [hotCocoaBackground]
     ] }
 
     var replacementAssets: ReplacementSceneAssets {
@@ -71,7 +79,8 @@ struct MarketingSceneCatalog: SceneCatalog {
         return [
             .pies: [.certification: certifications],
             .hotDogs: [.certification: certifications],
-            .smoothies: [.certification: certifications]
+            .smoothies: [.certification: certifications],
+            .hotChocolate: [.certification: certifications]
         ]
     }
 
@@ -255,6 +264,34 @@ struct MarketingSceneCatalog: SceneCatalog {
         "billboard-advertisement": billboardAdvertisement
     ] }
 
+    private let winterFestivalSponsorship = DepartmentSceneAsset(
+        id: "winter-festival-sponsorship",
+        imageName: "winter_festival_asset",
+        type: .element(
+            sourceWidth: Layout.levelFourSourceWidth,
+            position: Layout.levelFourPosition
+        ),
+        layerOrder: 100
+    )
+
+    private let bookReviewerPartnership = DepartmentSceneAsset(
+        id: "book-reviewer-partnership",
+        imageName: "book_reviewer_asset",
+        type: .element(
+            sourceWidth: Layout.levelFourSourceWidth,
+            position: Layout.levelFourPosition
+        ),
+        layerOrder: 100
+    )
+
+    private var hotCocoaLevelFourAdvertisements: [
+        String: DepartmentSceneAsset
+    ] { [
+        "winter-festival-sponsorship": winterFestivalSponsorship,
+        "book-reviewer-partnership": bookReviewerPartnership,
+        "billboard-advertisement": billboardAdvertisement
+    ] }
+
     private let radioAdvertisement = DepartmentSceneAsset(
         id: "radio-advertisement",
         imageName: "radio_asset",
@@ -304,6 +341,11 @@ struct MarketingSceneCatalog: SceneCatalog {
         .smoothies: [
             .advertisement: advertisements(
                 including: smoothieLevelFourAdvertisements
+            )
+        ],
+        .hotChocolate: [
+            .advertisement: advertisements(
+                including: hotCocoaLevelFourAdvertisements
             )
         ]
     ] }

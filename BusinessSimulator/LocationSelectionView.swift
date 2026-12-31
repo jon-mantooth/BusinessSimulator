@@ -70,6 +70,8 @@ struct LocationSelectionView: View {
             return "baseball_image"
         case "farmers-market":
             return "farmers_market_image"
+        case "ski-lodge":
+            return "ski_lodge_image"
         case "beach":
             return "beach_image"
         default:
@@ -319,6 +321,8 @@ struct LocationSelectionView: View {
             return "Meet shoppers looking for something fresh."
         case "beach":
             return "Build your business beside the boardwalk."
+        case "ski-lodge":
+            return "Warm up skiers at the base of the slopes."
         default:
             return location.description
         }
@@ -342,6 +346,11 @@ struct LocationSelectionView: View {
         case "beach":
             return (
                 ("Beach Traffic", "Reach busy warm-weather crowds."),
+                ("New Growth", "Unlock the next stage of your business.")
+            )
+        case "ski-lodge":
+            return (
+                ("Winter Crowds", "Reach skiers and lodge visitors all winter."),
                 ("New Growth", "Unlock the next stage of your business.")
             )
         default:

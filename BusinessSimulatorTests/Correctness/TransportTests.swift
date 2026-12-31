@@ -53,15 +53,24 @@ struct TransportTests {
             )
         }
 
-        #expect(primaryIDs[.pies] == primaryIDs[.hotDogs])
-        #expect(primaryIDs[.pies] == primaryIDs[.smoothies])
-        #expect(secondaryIDs[.pies]!.isDisjoint(with: secondaryIDs[.hotDogs]!))
-        #expect(secondaryIDs[.pies]!.isDisjoint(with: secondaryIDs[.smoothies]!))
-        #expect(
-            secondaryIDs[.hotDogs]!.isDisjoint(
-                with: secondaryIDs[.smoothies]!
-            )
-        )
+        for productID in transportProductIDs {
+            #expect(primaryIDs[productID] == primaryIDs[.pies])
+        }
+        let allSecondaryIDs = secondaryIDs.values.flatMap { $0 }
+        #expect(Set(allSecondaryIDs).count == allSecondaryIDs.count)
+    }
+
+    @Test
+    func hotCocoaSecondaryTrackUpgradesFromSkisToSnowboard() throws {
+        let catalog = TransportCatalog()
+        let state = transportState(productID: .hotChocolate)
+        try apply(track: .primary, level: 1, to: state)
+        try apply(track: .secondary, level: 1, to: state)
+        #expect(state.activeSecondaryTier?.transport.id == catalog.skiDelivery.id)
+
+        try apply(track: .secondary, level: 2, to: state)
+        #expect(state.activeSecondaryTier?.transport.id == catalog.snowboardDelivery.id)
+        #expect(state.activePrimaryTier?.transport.id == catalog.car.id)
     }
 
     @Test
@@ -170,7 +179,8 @@ private struct TrackLevel: Hashable {
 private let transportProductIDs: [ProductID] = [
     .pies,
     .hotDogs,
-    .smoothies
+    .smoothies,
+    .hotChocolate
 ]
 
 @MainActor

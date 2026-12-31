@@ -70,9 +70,9 @@ extension CertificationTests {
 
 extension CertificationTests {
 
-    @Test
-    func passingCertificationAwardsAndPersistsTargetLevel() throws {
-        let gameState = makeCertificationGameState()
+    @Test(arguments: [ProductID.smoothies, .hotChocolate])
+    func passingCertificationAwardsAndPersistsTargetLevel(productID: ProductID) throws {
+        let gameState = makeCertificationGameState(productID: productID)
         let certificationState = try #require(gameState.certificationState)
         let repository = CertificationTestSaveRepository()
         let workflow = try makeCertificationWorkflow(
@@ -333,7 +333,8 @@ extension CertificationTests {
 private let certificationProductIDs: [ProductID] = [
     .hotDogs,
     .smoothies,
-    .pies
+    .pies,
+    .hotChocolate
 ]
 
 private let certificationLevels: [CertificationLevel] = [
@@ -352,6 +353,8 @@ private func gameConfigurationLevel(
         configuration.level
     case let .pies(configuration):
         configuration.level
+    case let .hotCocoa(configuration):
+        configuration.level
     }
 }
 
@@ -365,6 +368,8 @@ private func gameConfigurationProduct(
         .smoothies
     case .pies:
         .pies
+    case .hotCocoa:
+        .hotChocolate
     }
 }
 
@@ -398,8 +403,8 @@ private func certificationTestDate(month: Int) -> Date {
     )!
 }
 
-private func makeCertificationGameState() -> GameState {
-    let product = ProductCatalog().product(for: .smoothies)
+private func makeCertificationGameState(productID: ProductID = .smoothies) -> GameState {
+    let product = ProductCatalog().product(for: productID)
     let gameState = GameState()
     gameState.initializeBusiness(product: product)
     gameState.beginOperatingPeriodIfNeeded()

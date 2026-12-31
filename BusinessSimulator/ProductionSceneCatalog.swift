@@ -127,6 +127,148 @@ struct ProductionSceneCatalog: SceneCatalog {
         layerOrder: 0
     )
 
+    private let hotCocoaLevelZeroBackground = DepartmentSceneAsset(
+        id: "hot-cocoa-level-0-background",
+        imageName: "hot_cocoa_level_0",
+        type: .background,
+        layerOrder: 0
+    )
+
+    private let hotCocoaLevelOneBackground = DepartmentSceneAsset(
+        id: "hot-cocoa-level-1-background",
+        imageName: "hot_cocoa_level_1",
+        type: .background,
+        layerOrder: 0
+    )
+
+    private let hotCocoaLevelTwoBackground = DepartmentSceneAsset(
+        id: "hot-cocoa-level-2-background",
+        imageName: "hot_cocoa_level_2",
+        type: .background,
+        layerOrder: 0
+    )
+
+    private let hotCocoaLevelThreeBackground = DepartmentSceneAsset(
+        id: "hot-cocoa-level-3-background",
+        imageName: "hot_cocoa_level_3",
+        type: .background,
+        layerOrder: 0
+    )
+
+    private let hotCocoaLevelFourBackground = DepartmentSceneAsset(
+        id: "hot-cocoa-level-4-background",
+        imageName: "hot_cocoa_level_4",
+        type: .background,
+        layerOrder: 0
+    )
+
+    private let hotCocoaLevelFiveBackground = DepartmentSceneAsset(
+        id: "hot-cocoa-level-5-background",
+        imageName: "hot_cocoa_level_5",
+        type: .background,
+        layerOrder: 0
+    )
+
+    private let cocoaSifter = DepartmentSceneAsset(
+        id: "hot-cocoa-sifter",
+        imageName: "cocoa_sifter_asset",
+        type: .element(
+            sourceWidth: 88,
+            position: CGPoint(x: 575, y: 490)
+        ),
+        layerOrder: 100
+    )
+
+    private let marshmallowDispenser = DepartmentSceneAsset(
+        id: "hot-cocoa-marshmallow-dispenser",
+        imageName: "marshmallow_dispenser_asset",
+        type: .element(
+            sourceWidth: 110,
+            position: CGPoint(x: 665, y: 478)
+        ),
+        layerOrder: 100
+    )
+
+    private let electricMilkFrother = DepartmentSceneAsset(
+        id: "hot-cocoa-electric-milk-frother",
+        imageName: "electric_milk_frother_asset",
+        type: .element(
+            sourceWidth: 105,
+            position: CGPoint(x: 630, y: 773)
+        ),
+        layerOrder: 100
+    )
+
+    private let whippedCreamStation = DepartmentSceneAsset(
+        id: "hot-cocoa-whipped-cream-station",
+        imageName: "whipped_cream_station_asset",
+        type: .element(
+            sourceWidth: 188,
+            position: CGPoint(x: 440, y: 1_088)
+        ),
+        layerOrder: 500
+    )
+
+    private let bulkCocoaHopper = DepartmentSceneAsset(
+        id: "hot-cocoa-bulk-cocoa-hopper",
+        imageName: "bulk_cocoa_hopper_asset",
+        type: .element(
+            sourceWidth: 194,
+            position: CGPoint(x: 678, y: 1_081)
+        ),
+        layerOrder: 500
+    )
+
+    private let hotCocoaBarista = DepartmentSceneAsset(
+        id: "hot-cocoa-barista",
+        imageName: "barista_asset",
+        type: .element(
+            sourceWidth: 235,
+            position: CGPoint(x: 426, y: 814)
+        ),
+        layerOrder: 200
+    )
+
+    private let hotCocoaPrepCook = DepartmentSceneAsset(
+        id: "hot-cocoa-prep-cook",
+        imageName: "prep_specialist_asset",
+        type: .element(
+            sourceWidth: 264,
+            position: CGPoint(x: 558, y: 850)
+        ),
+        layerOrder: 200
+    )
+
+    private let hotCocoaCounterAssistant = DepartmentSceneAsset(
+        id: "hot-cocoa-counter-assistant",
+        imageName: "line_cook_asset",
+        type: .element(
+            sourceWidth: 360,
+            position: CGPoint(x: 266, y: 1_050)
+        ),
+        layerOrder: 300
+    )
+
+    private let hotCocoaCleanupWorker = DepartmentSceneAsset(
+        id: "hot-cocoa-cleanup-worker",
+        imageName: "cleanup_specialist_hotdog",
+        type: .element(
+            sourceWidth: 455,
+            position: CGPoint(x: 680, y: 1_040)
+        ),
+        layerOrder: 300
+    )
+
+    private let hotCocoaCenterIsland = DepartmentSceneAsset(
+        id: "hot-cocoa-center-island",
+        imageName: "hot_cocoa_center_island",
+        type: .element(
+            sourceWidth: 860,
+            position: CGPoint(x: 425.5, y: 1_318)
+        ),
+        layerOrder: 400
+    )
+
     private let pieCenterCounter = DepartmentSceneAsset(
         id: "pie-center-counter",
         imageName: "center_counter",
@@ -432,7 +574,8 @@ struct ProductionSceneCatalog: SceneCatalog {
     var productDependentAssets: ProductDependentSceneAssets { [
         .pies: [pieCenterCounter],
         .hotDogs: [hotDogCenterIsland],
-        .smoothies: [smoothieCenterIsland]
+        .smoothies: [smoothieCenterIsland],
+        .hotChocolate: [hotCocoaCenterIsland]
     ] }
 
     var replacementAssets: ReplacementSceneAssets { [
@@ -464,6 +607,16 @@ struct ProductionSceneCatalog: SceneCatalog {
                 3: smoothieLevelThreeBackground,
                 4: smoothieLevelFourBackground,
                 5: smoothieLevelFiveBackground
+            ]
+        ],
+        .hotChocolate: [
+            .primaryEquipment: [
+                0: hotCocoaLevelZeroBackground,
+                1: hotCocoaLevelOneBackground,
+                2: hotCocoaLevelTwoBackground,
+                3: hotCocoaLevelThreeBackground,
+                4: hotCocoaLevelFourBackground,
+                5: hotCocoaLevelFiveBackground
             ]
         ]
     ] }
@@ -512,6 +665,21 @@ struct ProductionSceneCatalog: SceneCatalog {
                 "mixologist": smoothieMixologist,
                 "line-cook": smoothieLineCook,
                 "prep-cook": smoothiePrepWorker
+            ]
+        ],
+        .hotChocolate: [
+            .secondaryEquipment: [
+                "cocoa-sifter": cocoaSifter,
+                "automatic-marshmallow-dispenser": marshmallowDispenser,
+                "electric-milk-frother": electricMilkFrother,
+                "whipped-cream-station": whippedCreamStation,
+                "bulk-cocoa-hopper": bulkCocoaHopper
+            ],
+            .labor: [
+                "barista": hotCocoaBarista,
+                "prep-cook": hotCocoaPrepCook,
+                "counter-assistant": hotCocoaCounterAssistant,
+                "cleanup-worker": hotCocoaCleanupWorker
             ]
         ]
     ] }

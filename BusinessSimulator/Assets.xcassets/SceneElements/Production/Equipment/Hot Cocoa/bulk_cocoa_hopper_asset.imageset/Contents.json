@@ -1,0 +1,6 @@
+{
+  "images" : [
+    { "filename" : "bulk_cocoa_hopper_asset.png", "idiom" : "universal" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}

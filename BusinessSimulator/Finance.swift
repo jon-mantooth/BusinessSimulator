@@ -280,7 +280,8 @@ enum FinanceLocationNames {
         LocationID(rawValue: "home"): "Neighborhood",
         LocationID(rawValue: "ballpark"): "Ballpark",
         LocationID(rawValue: "beach"): "Beach",
-        LocationID(rawValue: "farmers-market"): "Farmer's Market"
+        LocationID(rawValue: "farmers-market"): "Farmer's Market",
+        LocationID(rawValue: "ski-lodge"): "Ski Lodge"
     ]
 
     static func name(for locationID: LocationID) -> String {
