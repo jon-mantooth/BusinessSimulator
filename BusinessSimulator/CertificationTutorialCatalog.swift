@@ -13,7 +13,42 @@ struct CertificationTutorialCatalog {
 
         case let .pies(configuration):
             pieTutorial(configuration: configuration)
+
+        case .hotCocoa:
+            hotCocoaTutorial()
         }
+    }
+
+    private static func hotCocoaTutorial() -> SequentialTutorial {
+        typealias DropKind = HotCocoaCertificationGameConfiguration.DropKind
+        let marshmallowPoints = DropKind.marshmallow.points
+        let obstaclePenalty = abs(DropKind.carrot.points)
+
+        return SequentialTutorial(
+            id: "hot-cocoa-certification",
+            steps: [
+                SequentialTutorialStep(
+                    id: "introduction",
+                    text: "The key to great Hot Cocoa is marshmallows. The more, the better.",
+                    instruction: .showScene(id: "hot-cocoa-background")
+                ),
+                SequentialTutorialStep(
+                    id: "move-mug",
+                    text: "Tap and drag to move the mug.",
+                    instruction: .playDemonstration(id: "hot-cocoa-move-mug")
+                ),
+                SequentialTutorialStep(
+                    id: "catch-marshmallows",
+                    text: "Collect as many marshmallows as you can before time runs out, but beware of other items!",
+                    instruction: .playDemonstration(id: "hot-cocoa-falling-items")
+                ),
+                SequentialTutorialStep(
+                    id: "scoring",
+                    text: "Get \(marshmallowPoints) points for every marshmallow you collect, but lose \(obstaclePenalty) point for catching anything else.",
+                    instruction: .showScene(id: "hot-cocoa-scorecard")
+                )
+            ]
+        )
     }
 
     private static func hotDogTutorial(
