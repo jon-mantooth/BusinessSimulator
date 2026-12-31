@@ -321,7 +321,7 @@ struct ProductCatalog {
                 baseIdealPrice: 12.80,
                 idealUnitsSold: 38,
                 priceSensitivity: 6.0,
-                temperatureInterpolationFormula: .coldWeather,
+                temperatureInterpolationFormula: .temperateWeather,
                 recurringOperatingPeriodStartDate: OperatingPeriodCalendarDate(month: 9, day: 1),
                 recurringOperatingPeriodEndDate: OperatingPeriodCalendarDate(month: 11, day: 30)
             ),
