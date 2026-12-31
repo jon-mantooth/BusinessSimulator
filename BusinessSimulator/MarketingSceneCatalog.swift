@@ -79,7 +79,8 @@ struct MarketingSceneCatalog: SceneCatalog {
         return [
             .pies: [.certification: certifications],
             .hotDogs: [.certification: certifications],
-            .smoothies: [.certification: certifications]
+            .smoothies: [.certification: certifications],
+            .hotChocolate: [.certification: certifications]
         ]
     }
 
