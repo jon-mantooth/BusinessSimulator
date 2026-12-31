@@ -3,6 +3,12 @@ import SwiftUI
 import UIKit
 
 final class HotCocoaCertificationScene: SKScene {
+    private enum DropKind: CaseIterable {
+        case marshmallow
+        case carrot
+        case broccoli
+    }
+
     private let backdrop = SKSpriteNode(
         imageNamed: "hot_cocoa_certification_background"
     )
@@ -31,27 +37,39 @@ final class HotCocoaCertificationScene: SKScene {
     override func didMove(to view: SKView) {
         let dropLoop = SKAction.sequence([
             .wait(forDuration: 0.8),
-            .run { [weak self] in self?.dropMarshmallow() }
+            .run { [weak self] in self?.dropItem() }
         ])
-        run(.repeatForever(dropLoop), withKey: "marshmallowDrops")
+        run(.repeatForever(dropLoop), withKey: "itemDrops")
     }
 
-    private func dropMarshmallow() {
+    private func dropItem() {
+        guard let kind = DropKind.allCases.randomElement() else { return }
         let lane = Int.random(in: 0..<5)
         let left = clampedMugX(0)
         let right = clampedMugX(size.width)
         let x = left + (right - left) * CGFloat(lane) / 4
         let width = mug.size.width * 0.34
-        let marshmallow = SKSpriteNode(
-            texture: marshmallowTexture,
-            size: CGSize(width: width, height: width)
-        )
-        marshmallow.position = CGPoint(
+        let item: SKNode
+        switch kind {
+        case .marshmallow:
+            item = SKSpriteNode(
+                texture: marshmallowTexture,
+                size: CGSize(width: width, height: width)
+            )
+        case .carrot, .broccoli:
+            let obstacle = SKLabelNode(fontNamed: "AppleColorEmoji")
+            obstacle.text = kind == .carrot ? "🥕" : "🥦"
+            obstacle.fontSize = width * 0.8
+            obstacle.verticalAlignmentMode = .center
+            item = obstacle
+        }
+
+        item.position = CGPoint(
             x: x,
             y: backdrop.position.y + backdrop.size.height * 0.19
         )
-        addChild(marshmallow)
-        marshmallow.run(.sequence([
+        addChild(item)
+        item.run(.sequence([
             .moveTo(y: counterY + width * 0.32, duration: 2),
             .removeFromParent()
         ]))
